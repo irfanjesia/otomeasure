@@ -1,0 +1,32 @@
+export type AnnotationTarget = 'membrane' | 'perforation'
+
+export type DrawingTool = 'select' | 'pan' | 'freehand' | 'polygon' | 'ellipse'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+interface BaseAnnotation {
+  id: string
+  target: AnnotationTarget
+}
+
+export interface PathAnnotation extends BaseAnnotation {
+  type: 'freehand' | 'polygon'
+  points: Point[]
+}
+
+export interface EllipseAnnotation extends BaseAnnotation {
+  type: 'ellipse'
+  center: Point
+  radiusX: number
+  radiusY: number
+}
+
+export type Annotation = PathAnnotation | EllipseAnnotation
+
+export interface ViewportTransform {
+  scale: number
+  position: Point
+}

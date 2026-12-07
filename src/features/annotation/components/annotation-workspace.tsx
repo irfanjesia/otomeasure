@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import type { ReadyExamination } from '@/features/examination/types/examination'
+
+import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
+import type { AnnotationTarget, DrawingTool } from '../types/annotation'
+
+import { AnnotationCanvas } from './annotation-canvas'
+import { AnnotationPanel } from './annotation-panel'
+import { AnnotationToolbar } from './annotation-toolbar'
+import { MeasurementPanel } from './measurement-panel'
+
+interface AnnotationWorkspaceProps {
+  examination: ReadyExamination
+  onBack: () => void
+}
+
+export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspaceProps) {
+  const { earSide, image } = examination
+
+  const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
+
+  const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
+
+  return (
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onBack}
+            aria-label="Back to examination setup"
+          >
+            <ArrowLeft />
+          </Button>
+
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+              Examination workspace
+            </h1>
+
+            <p className="truncate text-sm text-muted-foreground">{image.file.name}</p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary">
+          {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+        </div>
+      </header>
+
+      <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 xl:flex-1 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)]">
+        <AnnotationToolbar activeTool={activeTool} onToolChange={setActiveTool} />
+
+        <div className="min-h-0 min-w-0 xl:h-full">
+          <AnnotationCanvas examinationImage={image} activeTool={activeTool} />
+        </div>
+
+        <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:flex xl:h-full xl:scrollbar-thin xl:flex-col xl:items-stretch xl:overflow-y-auto xl:pr-1 xl:*:shrink-0">
+          <AnnotationPanel activeTarget={activeTarget} onTargetChange={setActiveTarget} />
+
+          <MeasurementPanel />
+        </div>
+      </div>
+    </div>
+  )
+}
