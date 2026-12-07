@@ -3,6 +3,8 @@ import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
+import { AnnotationCanvas } from './annotation-canvas'
+
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
   onBack: () => void
@@ -38,15 +40,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         </div>
       </header>
 
-      <div className="flex min-h-96 items-center justify-center rounded-xl border bg-card p-6">
-        <div className="space-y-2 text-center">
-          <p className="font-medium">Annotation workspace</p>
-
-          <p className="text-sm text-muted-foreground">
-            Image dimensions: {image.width} × {image.height} px
-          </p>
-        </div>
-      </div>
+      <AnnotationCanvas examinationImage={image} />
     </div>
   )
 }
