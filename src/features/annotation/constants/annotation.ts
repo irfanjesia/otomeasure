@@ -40,3 +40,5 @@ export const POLYGON_START_VERTEX_RADIUS = 5
 export const ELLIPSE_MIN_RADIUS = 3
 
 export const ELLIPSE_MIN_AREA = 16
+
+export const MAX_ANNOTATION_HISTORY = 50
