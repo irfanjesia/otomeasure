@@ -1,4 +1,5 @@
-import type { ViewportTransform } from '../types/annotation'
+import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
+import type { Point, ViewportTransform } from '../types/annotation'
 
 const VIEWPORT_PADDING = 24
 
@@ -19,6 +20,40 @@ export function getFitToViewTransform(
     position: {
       x: (containerWidth - imageWidth * scale) / 2,
       y: (containerHeight - imageHeight * scale) / 2,
+    },
+  }
+}
+
+export function clampZoom(zoom: number): number {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
+}
+
+export function screenToImagePoint(point: Point, transform: ViewportTransform): Point {
+  return {
+    x: (point.x - transform.position.x) / transform.scale,
+    y: (point.y - transform.position.y) / transform.scale,
+  }
+}
+
+export function imageToScreenPoint(point: Point, transform: ViewportTransform): Point {
+  return {
+    x: point.x * transform.scale + transform.position.x,
+    y: point.y * transform.scale + transform.position.y,
+  }
+}
+
+export function getZoomedTransform(
+  transform: ViewportTransform,
+  nextScale: number,
+  anchor: Point,
+): ViewportTransform {
+  const imagePoint = screenToImagePoint(anchor, transform)
+
+  return {
+    scale: nextScale,
+    position: {
+      x: anchor.x - imagePoint.x * nextScale,
+      y: anchor.y - imagePoint.y * nextScale,
     },
   }
 }
