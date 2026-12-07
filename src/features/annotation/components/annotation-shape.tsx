@@ -12,6 +12,7 @@ interface AnnotationShapeProps {
   isSelected?: boolean
   isSelectable?: boolean
   scale?: number
+  showBoundingBox?: boolean
   onSelect?: (id: string) => void
 }
 
@@ -21,6 +22,7 @@ export function AnnotationShape({
   isSelected = false,
   isSelectable = false,
   scale = 1,
+  showBoundingBox = true,
   onSelect,
 }: AnnotationShapeProps) {
   const color = ANNOTATION_COLORS[annotation.target]
@@ -69,7 +71,7 @@ export function AnnotationShape({
         />
       )}
 
-      {showSelection && (
+      {showSelection && showBoundingBox && (
         <Rect
           x={bounds.x}
           y={bounds.y}

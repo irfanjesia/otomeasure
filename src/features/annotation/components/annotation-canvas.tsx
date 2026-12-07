@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
 
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
@@ -6,6 +6,7 @@ import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
 import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
@@ -26,6 +27,7 @@ import type {
 
 import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
+import { AnnotationVertexHandles } from './annotation-vertex-handles'
 import { CanvasControls } from './canvas-controls'
 import { PolygonActions } from './polygon-actions'
 import { PolygonDraft } from './polygon-draft'
@@ -77,6 +79,18 @@ export function AnnotationCanvas({
   const canRender = width > 0 && height > 0 && image !== null
 
   const isSelectMode = activeTool === 'select'
+
+  const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
+
+  const selectedAnnotation =
+    annotations.find(
+      (annotation) =>
+        annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
+    ) ?? null
+
+  const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
+
+  const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
 
   const {
     isPanMode,
@@ -141,6 +155,27 @@ export function AnnotationCanvas({
     return hit.id() as ResizeHandle
   }
 
+  function getVertexIndex(point: Point): number | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-vertex-handle') {
+      return null
+    }
+
+    const index = Number(hit.id())
+
+    if (
+      selectedAnnotation?.type !== 'polygon' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= selectedAnnotation.points.length
+    ) {
+      return null
+    }
+
+    return index
+  }
+
   const movement = useAnnotationMovement({
     enabled: canRender && isSelectMode,
     annotations,
@@ -151,18 +186,14 @@ export function AnnotationCanvas({
     imageWidth: examinationImage.width,
     imageHeight: examinationImage.height,
     transform,
+    isVertexEditMode,
     getAnnotationId,
     getResizeHandle,
+    getVertexIndex,
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
     onUpdate: onAnnotationUpdate,
   })
-
-  const selectedAnnotation =
-    annotations.find(
-      (annotation) =>
-        annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
-    ) ?? null
 
   const displayedSelectedAnnotation =
     selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
@@ -201,19 +232,53 @@ export function AnnotationCanvas({
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
 
   const instruction = isSelectMode
-    ? movement.isResizing
-      ? 'Drag to resize · Esc to cancel'
-      : movement.isMoving
-        ? 'Drag to move · Esc to cancel'
-        : selectedAnnotationId
-          ? 'Drag to move · Use handles to resize'
-          : 'Click or tap an annotation to select'
+    ? movement.isEditingVertex
+      ? 'Drag point · Esc to cancel'
+      : movement.isResizing
+        ? 'Drag to resize · Esc to cancel'
+        : movement.isMoving
+          ? 'Drag to move · Esc to cancel'
+          : isVertexEditMode
+            ? 'Drag individual boundary points to adjust'
+            : selectedAnnotationId
+              ? 'Drag to move · Use handles to resize'
+              : 'Click or tap an annotation to select'
     : canvasMessage
 
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <p className="text-sm font-medium">Otoscopic image</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-medium">Otoscopic image</p>
+
+          {isPolygonSelected && (
+            <div
+              role="group"
+              aria-label="Polygon editing mode"
+              className="flex items-center gap-1 rounded-lg border bg-muted/50 p-0.5"
+            >
+              <Button
+                variant={isVertexEditMode ? 'ghost' : 'secondary'}
+                size="xs"
+                disabled={movement.isMoving}
+                aria-pressed={!isVertexEditMode}
+                onClick={() => setVertexEditingId(null)}
+              >
+                Transform
+              </Button>
+
+              <Button
+                variant={isVertexEditMode ? 'secondary' : 'ghost'}
+                size="xs"
+                disabled={movement.isMoving}
+                aria-pressed={isVertexEditMode}
+                onClick={() => setVertexEditingId(selectedAnnotationId)}
+              >
+                Edit points
+              </Button>
+            </div>
+          )}
+        </div>
 
         <p className="text-xs text-muted-foreground">
           {examinationImage.width} × {examinationImage.height} px
@@ -225,8 +290,8 @@ export function AnnotationCanvas({
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isSelectMode && 'cursor-default touch-none',
-          movement.isMoving && !movement.isResizing && 'cursor-move',
-          movement.isResizing && 'cursor-crosshair',
+          movement.isMoving && !movement.isResizing && !movement.isEditingVertex && 'cursor-move',
+          (movement.isResizing || movement.isEditingVertex) && 'cursor-crosshair',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
@@ -305,6 +370,7 @@ export function AnnotationCanvas({
                         annotation={displayedAnnotation}
                         isSelected={annotation.id === selectedAnnotationId}
                         isSelectable={isSelectMode}
+                        showBoundingBox={!isVertexEditMode}
                         scale={transform.scale}
                       />
                     )
@@ -326,12 +392,19 @@ export function AnnotationCanvas({
                   <AnnotationShape annotation={ellipseDraft} isDraft />
                 )}
 
-                {isSelectMode && displayedSelectedAnnotation && (
-                  <AnnotationResizeHandles
-                    annotation={displayedSelectedAnnotation}
-                    scale={transform.scale}
-                  />
-                )}
+                {isSelectMode &&
+                  displayedSelectedAnnotation &&
+                  (isVertexEditMode ? (
+                    <AnnotationVertexHandles
+                      annotation={displayedSelectedAnnotation}
+                      scale={transform.scale}
+                    />
+                  ) : (
+                    <AnnotationResizeHandles
+                      annotation={displayedSelectedAnnotation}
+                      scale={transform.scale}
+                    />
+                  ))}
               </Group>
             </Layer>
           </Stage>

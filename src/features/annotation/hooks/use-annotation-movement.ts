@@ -6,6 +6,7 @@ import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../type
 import {
   constrainAnnotationTranslation,
   getPointDistance,
+  movePolygonVertex,
   resizeAnnotation,
   translateAnnotation,
 } from '../utils/geometry'
@@ -21,6 +22,7 @@ interface MovementSession {
   annotation: Annotation | null
   hitId: string | null
   resizeHandle: ResizeHandle | null
+  vertexIndex: number | null
   moved: boolean
 }
 
@@ -34,8 +36,10 @@ interface UseAnnotationMovementOptions {
   imageWidth: number
   imageHeight: number
   transform: ViewportTransform
+  isVertexEditMode: boolean
   getAnnotationId: (point: Point) => string | null
   getResizeHandle: (point: Point) => ResizeHandle | null
+  getVertexIndex: (point: Point) => number | null
   onSelect: (id: string) => void
   onDeselect: () => void
   onUpdate: (annotation: Annotation) => void
@@ -51,8 +55,10 @@ export function useAnnotationMovement({
   imageWidth,
   imageHeight,
   transform,
+  isVertexEditMode,
   getAnnotationId,
   getResizeHandle,
+  getVertexIndex,
   onSelect,
   onDeselect,
   onUpdate,
@@ -65,6 +71,8 @@ export function useAnnotationMovement({
 
   const [isResizing, setIsResizing] = useState(false)
 
+  const [isEditingVertex, setIsEditingVertex] = useState(false)
+
   const cancelMovement = useCallback(() => {
     const session = sessionRef.current
 
@@ -75,6 +83,7 @@ export function useAnnotationMovement({
     setPreview(null)
     setIsMoving(false)
     setIsResizing(false)
+    setIsEditingVertex(false)
 
     if (session.element.hasPointerCapture(session.pointerId)) {
       session.element.releasePointerCapture(session.pointerId)
@@ -88,6 +97,7 @@ export function useAnnotationMovement({
     annotations,
     hiddenAnnotationIds,
     selectedAnnotationId,
+    isVertexEditMode,
     width,
     height,
     imageWidth,
@@ -138,6 +148,10 @@ export function useAnnotationMovement({
       return annotation
     }
 
+    if (session.vertexIndex !== null) {
+      return movePolygonVertex(annotation, session.vertexIndex, delta, imageWidth, imageHeight)
+    }
+
     if (session.resizeHandle) {
       return resizeAnnotation(annotation, session.resizeHandle, delta, imageWidth, imageHeight)
     }
@@ -163,12 +177,17 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
-    const resizeHandle = selectedAnnotationId ? getResizeHandle(point) : null
+    const vertexIndex = selectedAnnotationId && isVertexEditMode ? getVertexIndex(point) : null
 
-    const hitId = resizeHandle ? selectedAnnotationId : getAnnotationId(point)
+    const resizeHandle = selectedAnnotationId && !isVertexEditMode ? getResizeHandle(point) : null
+
+    const hitId =
+      vertexIndex !== null || resizeHandle !== null ? selectedAnnotationId : getAnnotationId(point)
+
+    const canTransform = !isVertexEditMode || vertexIndex !== null
 
     const annotation =
-      hitId !== null && hitId === selectedAnnotationId
+      canTransform && hitId !== null && hitId === selectedAnnotationId
         ? (annotations.find((item) => item.id === hitId && !hiddenAnnotationIds.has(item.id)) ??
           null)
         : null
@@ -180,6 +199,7 @@ export function useAnnotationMovement({
       annotation,
       hitId,
       resizeHandle,
+      vertexIndex,
       moved: false,
     }
 
@@ -188,6 +208,7 @@ export function useAnnotationMovement({
     if (annotation) {
       setIsMoving(true)
       setIsResizing(resizeHandle !== null)
+      setIsEditingVertex(vertexIndex !== null)
     }
   }
 
@@ -267,6 +288,7 @@ export function useAnnotationMovement({
     preview,
     isMoving,
     isResizing,
+    isEditingVertex,
     cancelMovement,
     handlePointerDown,
     handlePointerMove,

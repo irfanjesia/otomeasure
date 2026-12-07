@@ -242,3 +242,35 @@ export function resizeAnnotation(
     })),
   }
 }
+
+export function movePolygonVertex(
+  annotation: Annotation,
+  vertexIndex: number,
+  delta: Point,
+  imageWidth: number,
+  imageHeight: number,
+): Annotation {
+  if (annotation.type !== 'polygon') {
+    return annotation
+  }
+
+  const point = annotation.points[vertexIndex]
+
+  if (!point) {
+    return annotation
+  }
+
+  const nextPoint: Point = {
+    x: Math.max(0, Math.min(imageWidth, point.x + delta.x)),
+    y: Math.max(0, Math.min(imageHeight, point.y + delta.y)),
+  }
+
+  if (point.x === nextPoint.x && point.y === nextPoint.y) {
+    return annotation
+  }
+
+  return {
+    ...annotation,
+    points: annotation.points.map((item, index) => (index === vertexIndex ? nextPoint : item)),
+  }
+}
