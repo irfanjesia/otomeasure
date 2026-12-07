@@ -14,8 +14,12 @@ interface AnnotationPanelProps {
   perforationCount: number
   annotations: Annotation[]
   selectedAnnotationId: string | null
+  hiddenAnnotationIds: ReadonlySet<string>
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
+  onAnnotationToggleVisibility: (id: string) => void
+  onAnnotationDelete: (id: string) => void
+  onAnnotationsClear: () => void
 }
 
 const ANNOTATION_TARGETS = [
@@ -38,8 +42,12 @@ export function AnnotationPanel({
   perforationCount,
   annotations,
   selectedAnnotationId,
+  hiddenAnnotationIds,
   onAnnotationSelect,
   onAnnotationDeselect,
+  onAnnotationToggleVisibility,
+  onAnnotationDelete,
+  onAnnotationsClear,
 }: AnnotationPanelProps) {
   return (
     <Card>
@@ -111,8 +119,12 @@ export function AnnotationPanel({
         <AnnotationList
           annotations={annotations}
           selectedAnnotationId={selectedAnnotationId}
+          hiddenAnnotationIds={hiddenAnnotationIds}
           onSelect={onAnnotationSelect}
           onDeselect={onAnnotationDeselect}
+          onToggleVisibility={onAnnotationToggleVisibility}
+          onDelete={onAnnotationDelete}
+          onClearAll={onAnnotationsClear}
         />
       </CardContent>
     </Card>

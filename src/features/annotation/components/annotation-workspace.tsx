@@ -26,12 +26,17 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
-  const { annotations, membrane, perforations, addAnnotation } = useAnnotations()
+  const { annotations, membrane, perforations, addAnnotation, removeAnnotation, clearAnnotations } =
+    useAnnotations()
+
+  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
 
   function handleAnnotationSelect(id: string) {
+    if (hiddenAnnotationIds.has(id)) return
+
     selectAnnotation(id)
     setActiveTool('select')
   }
@@ -42,6 +47,82 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     if (tool === 'freehand' || tool === 'polygon' || tool === 'ellipse') {
       clearSelection()
     }
+  }
+
+  function handleToggleVisibility(id: string) {
+    if (!annotations.some((annotation) => annotation.id === id)) {
+      return
+    }
+
+    const isCurrentlyHidden = hiddenAnnotationIds.has(id)
+
+    setHiddenAnnotationIds((previous) => {
+      const next = new Set(previous)
+
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+
+      return next
+    })
+
+    if (!isCurrentlyHidden && selectedAnnotationId === id) {
+      clearSelection()
+    }
+  }
+
+  function handleDeleteAnnotation(id: string) {
+    const annotation = annotations.find((item) => item.id === id)
+
+    if (!annotation) return
+
+    if (annotation.target === 'membrane') {
+      const message =
+        perforations.length > 0
+          ? `Deleting the tympanic membrane will also delete ${perforations.length} ${
+              perforations.length === 1 ? 'perforation' : 'perforations'
+            }. Continue?`
+          : 'Delete the tympanic membrane annotation?'
+
+      if (!window.confirm(message)) return
+
+      clearSelection()
+      setHiddenAnnotationIds(new Set())
+      setActiveTarget('membrane')
+    } else {
+      if (selectedAnnotationId === id) {
+        clearSelection()
+      }
+
+      setHiddenAnnotationIds((previous) => {
+        const next = new Set(previous)
+
+        next.delete(id)
+
+        return next
+      })
+    }
+
+    setActiveTool('select')
+
+    removeAnnotation(id)
+  }
+
+  function handleClearAnnotations() {
+    if (annotations.length === 0) return
+
+    if (!window.confirm('Clear all annotations from this examination?')) {
+      return
+    }
+
+    clearSelection()
+    setHiddenAnnotationIds(new Set())
+    setActiveTool('select')
+    setActiveTarget('membrane')
+
+    clearAnnotations()
   }
 
   function handleBack() {
@@ -92,6 +173,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             activeTarget={activeTarget}
             annotations={annotations}
             selectedAnnotationId={selectedAnnotationId}
+            hiddenAnnotationIds={hiddenAnnotationIds}
             onAnnotationComplete={addAnnotation}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
@@ -106,8 +188,12 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             perforationCount={perforations.length}
             annotations={annotations}
             selectedAnnotationId={selectedAnnotationId}
+            hiddenAnnotationIds={hiddenAnnotationIds}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
+            onAnnotationToggleVisibility={handleToggleVisibility}
+            onAnnotationDelete={handleDeleteAnnotation}
+            onAnnotationsClear={handleClearAnnotations}
           />
 
           <MeasurementPanel />

@@ -1,4 +1,4 @@
-import { CheckCircle2, Layers } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, Layers, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
@@ -9,8 +9,12 @@ import type { Annotation } from '../types/annotation'
 interface AnnotationListProps {
   annotations: Annotation[]
   selectedAnnotationId: string | null
+  hiddenAnnotationIds: ReadonlySet<string>
   onSelect: (id: string) => void
   onDeselect: () => void
+  onToggleVisibility: (id: string) => void
+  onDelete: (id: string) => void
+  onClearAll: () => void
 }
 
 const ANNOTATION_TYPE_LABELS = {
@@ -22,8 +26,12 @@ const ANNOTATION_TYPE_LABELS = {
 export function AnnotationList({
   annotations,
   selectedAnnotationId,
+  hiddenAnnotationIds,
   onSelect,
   onDeselect,
+  onToggleVisibility,
+  onDelete,
+  onClearAll,
 }: AnnotationListProps) {
   const membrane = annotations.find((annotation) => annotation.target === 'membrane')
 
@@ -69,38 +77,75 @@ export function AnnotationList({
           {items.map(({ annotation, label }) => {
             const isSelected = selectedAnnotationId === annotation.id
 
+            const isHidden = hiddenAnnotationIds.has(annotation.id)
+
+            const visibilityLabel = isHidden ? `Show ${label}` : `Hide ${label}`
+
             return (
-              <button
+              <div
                 key={annotation.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => onSelect(annotation.id)}
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
-                  'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                  isSelected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted',
+                  'flex items-center gap-1 rounded-lg border pr-1.5 transition-colors',
+                  isSelected ? 'border-primary bg-primary/5' : 'border-border',
                 )}
               >
-                <span
-                  className="size-3 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor: ANNOTATION_COLORS[annotation.target],
-                  }}
-                  aria-hidden="true"
-                />
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  disabled={isHidden}
+                  onClick={() => onSelect(annotation.id)}
+                  className={cn(
+                    'flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 py-2 text-left transition-colors',
+                    'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                    isHidden ? 'cursor-default opacity-50' : 'cursor-pointer hover:bg-muted',
+                  )}
+                >
+                  <span
+                    className="size-3 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: ANNOTATION_COLORS[annotation.target],
+                    }}
+                    aria-hidden="true"
+                  />
 
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-sm font-medium">{label}</p>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-sm font-medium">{label}</p>
 
-                  <p className="text-xs text-muted-foreground">
-                    {ANNOTATION_TYPE_LABELS[annotation.type]}
-                  </p>
+                    <p className="text-xs text-muted-foreground">
+                      {ANNOTATION_TYPE_LABELS[annotation.type]}
+                      {isHidden && ' · Hidden'}
+                    </p>
+                  </div>
+
+                  {isSelected && (
+                    <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  )}
+                </button>
+
+                <div className="flex shrink-0 items-center">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label={visibilityLabel}
+                    title={visibilityLabel}
+                    onClick={() => onToggleVisibility(annotation.id)}
+                  >
+                    {isHidden ? <EyeOff /> : <Eye />}
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Delete ${label}`}
+                    title={`Delete ${label}`}
+                    onClick={() => onDelete(annotation.id)}
+                  >
+                    <Trash2 />
+                  </Button>
                 </div>
-
-                {isSelected && (
-                  <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                )}
-              </button>
+              </div>
             )
           })}
         </div>
@@ -112,6 +157,25 @@ export function AnnotationList({
 
           <Button variant="ghost" size="xs" onClick={onDeselect}>
             Deselect
+          </Button>
+        </div>
+      )}
+
+      {annotations.length > 0 && (
+        <div className="flex items-center justify-between gap-2 border-t pt-2">
+          <p className="text-xs text-muted-foreground">
+            {annotations.filter((annotation) => hiddenAnnotationIds.has(annotation.id)).length}{' '}
+            hidden
+          </p>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={onClearAll}
+          >
+            <Trash2 />
+            Clear all
           </Button>
         </div>
       )}

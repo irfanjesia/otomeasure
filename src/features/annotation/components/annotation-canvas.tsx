@@ -22,6 +22,7 @@ interface AnnotationCanvasProps {
   activeTarget: AnnotationTarget
   annotations: Annotation[]
   selectedAnnotationId: string | null
+  hiddenAnnotationIds: ReadonlySet<string>
   onAnnotationComplete: (annotation: Annotation) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
@@ -33,6 +34,7 @@ export function AnnotationCanvas({
   activeTarget,
   annotations,
   selectedAnnotationId,
+  hiddenAnnotationIds,
   onAnnotationComplete,
   onAnnotationSelect,
   onAnnotationDeselect,
@@ -178,16 +180,18 @@ export function AnnotationCanvas({
                   listening={false}
                 />
 
-                {annotations.map((annotation) => (
-                  <AnnotationShape
-                    key={annotation.id}
-                    annotation={annotation}
-                    isSelected={annotation.id === selectedAnnotationId}
-                    isSelectable={isSelectMode}
-                    scale={transform.scale}
-                    onSelect={onAnnotationSelect}
-                  />
-                ))}
+                {annotations
+                  .filter((annotation) => !hiddenAnnotationIds.has(annotation.id))
+                  .map((annotation) => (
+                    <AnnotationShape
+                      key={annotation.id}
+                      annotation={annotation}
+                      isSelected={annotation.id === selectedAnnotationId}
+                      isSelectable={isSelectMode}
+                      scale={transform.scale}
+                      onSelect={onAnnotationSelect}
+                    />
+                  ))}
 
                 {draft && isFreehandMode && draft.target === activeTarget && (
                   <AnnotationShape annotation={draft} isDraft />
