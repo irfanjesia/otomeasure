@@ -6,6 +6,7 @@ import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 import { useAnnotations } from '../hooks/use-annotations'
+import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import type { AnnotationTarget, DrawingTool } from '../types/annotation'
 
 import { AnnotationCanvas } from './annotation-canvas'
@@ -27,6 +28,22 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const { annotations, membrane, perforations, addAnnotation } = useAnnotations()
 
+  const { selectedAnnotationId, selectAnnotation, clearSelection } =
+    useAnnotationSelection(annotations)
+
+  function handleAnnotationSelect(id: string) {
+    selectAnnotation(id)
+    setActiveTool('select')
+  }
+
+  function handleToolChange(tool: DrawingTool) {
+    setActiveTool(tool)
+
+    if (tool === 'freehand' || tool === 'polygon' || tool === 'ellipse') {
+      clearSelection()
+    }
+  }
+
   function handleBack() {
     if (
       annotations.length > 0 &&
@@ -37,6 +54,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
     onBack()
   }
+
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
@@ -65,7 +83,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       </header>
 
       <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 xl:flex-1 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)]">
-        <AnnotationToolbar activeTool={activeTool} onToolChange={setActiveTool} />
+        <AnnotationToolbar activeTool={activeTool} onToolChange={handleToolChange} />
 
         <div className="min-h-0 min-w-0 xl:h-full">
           <AnnotationCanvas
@@ -73,7 +91,10 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
+            selectedAnnotationId={selectedAnnotationId}
             onAnnotationComplete={addAnnotation}
+            onAnnotationSelect={handleAnnotationSelect}
+            onAnnotationDeselect={clearSelection}
           />
         </div>
 
@@ -83,6 +104,10 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             onTargetChange={setActiveTarget}
             hasMembrane={membrane !== null}
             perforationCount={perforations.length}
+            annotations={annotations}
+            selectedAnnotationId={selectedAnnotationId}
+            onAnnotationSelect={handleAnnotationSelect}
+            onAnnotationDeselect={clearSelection}
           />
 
           <MeasurementPanel />

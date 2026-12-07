@@ -1,0 +1,120 @@
+import { CheckCircle2, Layers } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
+
+import { ANNOTATION_COLORS } from '../constants/annotation'
+import type { Annotation } from '../types/annotation'
+
+interface AnnotationListProps {
+  annotations: Annotation[]
+  selectedAnnotationId: string | null
+  onSelect: (id: string) => void
+  onDeselect: () => void
+}
+
+const ANNOTATION_TYPE_LABELS = {
+  freehand: 'Freehand',
+  polygon: 'Polygon',
+  ellipse: 'Ellipse',
+} as const
+
+export function AnnotationList({
+  annotations,
+  selectedAnnotationId,
+  onSelect,
+  onDeselect,
+}: AnnotationListProps) {
+  const membrane = annotations.find((annotation) => annotation.target === 'membrane')
+
+  const perforations = annotations.filter((annotation) => annotation.target === 'perforation')
+
+  const items = [
+    ...(membrane
+      ? [
+          {
+            annotation: membrane,
+            label: 'Tympanic membrane',
+          },
+        ]
+      : []),
+    ...perforations.map((annotation, index) => ({
+      annotation,
+      label: `Perforation ${String(index + 1).padStart(2, '0')}`,
+    })),
+  ]
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium">Annotation objects</p>
+
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {annotations.length} {annotations.length === 1 ? 'object' : 'objects'}
+        </span>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-3 py-5 text-center">
+          <Layers className="size-5 text-muted-foreground" aria-hidden="true" />
+
+          <p className="text-xs font-medium">No annotations yet</p>
+
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Draw a boundary to add an annotation object.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          {items.map(({ annotation, label }) => {
+            const isSelected = selectedAnnotationId === annotation.id
+
+            return (
+              <button
+                key={annotation.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelect(annotation.id)}
+                className={cn(
+                  'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
+                  'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                  isSelected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted',
+                )}
+              >
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: ANNOTATION_COLORS[annotation.target],
+                  }}
+                  aria-hidden="true"
+                />
+
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="text-sm font-medium">{label}</p>
+
+                  <p className="text-xs text-muted-foreground">
+                    {ANNOTATION_TYPE_LABELS[annotation.type]}
+                  </p>
+                </div>
+
+                {isSelected && (
+                  <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {selectedAnnotationId !== null && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">1 object selected</p>
+
+          <Button variant="ghost" size="xs" onClick={onDeselect}>
+            Deselect
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

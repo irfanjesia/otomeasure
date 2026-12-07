@@ -1,14 +1,21 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { cn } from 'cn'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
-import type { AnnotationTarget } from '../types/annotation'
+import type { Annotation, AnnotationTarget } from '../types/annotation'
+
+import { AnnotationList } from './annotation-list'
 
 interface AnnotationPanelProps {
   activeTarget: AnnotationTarget
   onTargetChange: (target: AnnotationTarget) => void
   hasMembrane: boolean
   perforationCount: number
+  annotations: Annotation[]
+  selectedAnnotationId: string | null
+  onAnnotationSelect: (id: string) => void
+  onAnnotationDeselect: () => void
 }
 
 const ANNOTATION_TARGETS = [
@@ -29,6 +36,10 @@ export function AnnotationPanel({
   onTargetChange,
   hasMembrane,
   perforationCount,
+  annotations,
+  selectedAnnotationId,
+  onAnnotationSelect,
+  onAnnotationDeselect,
 }: AnnotationPanelProps) {
   return (
     <Card>
@@ -94,6 +105,15 @@ export function AnnotationPanel({
           Outline the entire tympanic membrane, including the perforated area, before outlining the
           perforation.
         </p>
+
+        <Separator />
+
+        <AnnotationList
+          annotations={annotations}
+          selectedAnnotationId={selectedAnnotationId}
+          onSelect={onAnnotationSelect}
+          onDeselect={onAnnotationDeselect}
+        />
       </CardContent>
     </Card>
   )

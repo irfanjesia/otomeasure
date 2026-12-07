@@ -1,4 +1,4 @@
-import type { Point } from '../types/annotation'
+import type { Annotation, Point } from '../types/annotation'
 
 export function flattenPoints(points: Point[]): number[] {
   return points.flatMap(({ x, y }) => [x, y])
@@ -50,4 +50,44 @@ export function getEllipseGeometry(start: Point, end: Point, constrainToCircle =
 
 export function getEllipseArea(radiusX: number, radiusY: number): number {
   return Math.PI * radiusX * radiusY
+}
+
+export function getAnnotationBounds(annotation: Annotation) {
+  if (annotation.type === 'ellipse') {
+    return {
+      x: annotation.center.x - annotation.radiusX,
+      y: annotation.center.y - annotation.radiusY,
+      width: annotation.radiusX * 2,
+      height: annotation.radiusY * 2,
+    }
+  }
+
+  if (annotation.points.length === 0) {
+    return {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    }
+  }
+
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+
+  for (const point of annotation.points) {
+    minX = Math.min(minX, point.x)
+    minY = Math.min(minY, point.y)
+
+    maxX = Math.max(maxX, point.x)
+    maxY = Math.max(maxY, point.y)
+  }
+
+  return {
+    x: minX,
+    y: minY,
+    width: maxX - minX,
+    height: maxY - minY,
+  }
 }

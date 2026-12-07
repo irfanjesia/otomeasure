@@ -21,7 +21,10 @@ interface AnnotationCanvasProps {
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
+  selectedAnnotationId: string | null
   onAnnotationComplete: (annotation: Annotation) => void
+  onAnnotationSelect: (id: string) => void
+  onAnnotationDeselect: () => void
 }
 
 export function AnnotationCanvas({
@@ -29,7 +32,10 @@ export function AnnotationCanvas({
   activeTool,
   activeTarget,
   annotations,
+  selectedAnnotationId,
   onAnnotationComplete,
+  onAnnotationSelect,
+  onAnnotationDeselect,
 }: AnnotationCanvasProps) {
   const { containerRef, width, height } = useContainerSize()
 
@@ -45,6 +51,8 @@ export function AnnotationCanvas({
   const { zoom, transform, zoomIn, zoomOut, resetViewport } = viewport
 
   const canRender = width > 0 && height > 0 && image !== null
+
+  const isSelectMode = activeTool === 'select'
 
   const {
     isPanMode,
@@ -84,6 +92,12 @@ export function AnnotationCanvas({
     viewport,
   })
 
+  const instruction = isSelectMode
+    ? selectedAnnotationId
+      ? 'Annotation selected'
+      : 'Click or tap an annotation to select'
+    : canvasMessage
+
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
@@ -98,6 +112,7 @@ export function AnnotationCanvas({
         ref={containerRef}
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
+          isSelectMode && 'cursor-default',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
@@ -134,7 +149,21 @@ export function AnnotationCanvas({
         )}
 
         {canRender && (
-          <Stage width={width} height={height} onWheel={handleWheel}>
+          <Stage
+            width={width}
+            height={height}
+            onWheel={handleWheel}
+            onClick={(event) => {
+              if (isSelectMode && event.target === event.target.getStage()) {
+                onAnnotationDeselect()
+              }
+            }}
+            onTap={(event) => {
+              if (isSelectMode && event.target === event.target.getStage()) {
+                onAnnotationDeselect()
+              }
+            }}
+          >
             <Layer>
               <Group
                 x={transform.position.x}
@@ -150,7 +179,14 @@ export function AnnotationCanvas({
                 />
 
                 {annotations.map((annotation) => (
-                  <AnnotationShape key={annotation.id} annotation={annotation} />
+                  <AnnotationShape
+                    key={annotation.id}
+                    annotation={annotation}
+                    isSelected={annotation.id === selectedAnnotationId}
+                    isSelectable={isSelectMode}
+                    scale={transform.scale}
+                    onSelect={onAnnotationSelect}
+                  />
                 ))}
 
                 {draft && isFreehandMode && draft.target === activeTarget && (
@@ -173,12 +209,12 @@ export function AnnotationCanvas({
           </Stage>
         )}
 
-        {canRender && canvasMessage && (
+        {canRender && instruction && (
           <div
             role="status"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {canvasMessage}
+            {instruction}
           </div>
         )}
       </div>
