@@ -10,6 +10,7 @@ import { ZOOM_FACTOR } from '../constants/annotation'
 import type {
   Annotation,
   AnnotationTarget,
+  DraftHistoryState,
   DrawingTool,
   Point,
   ViewportTransform,
@@ -94,10 +95,16 @@ export function useCanvasInteraction({
     draft: polygonDraft,
     previewPoint: polygonPreviewPoint,
     setPreviewPoint: setPolygonPreviewPoint,
+
+    canUndoPoint: canUndoPolygonPoint,
+    canRedoPoint: canRedoPolygonPoint,
+
     addPoint: addPolygonPoint,
     finishDrawing: finishPolygonDrawing,
     removeLastPoint: removeLastPolygonPoint,
+    restoreLastPoint: restoreLastPolygonPoint,
     cancelDrawing: cancelPolygonDrawing,
+    hasActiveDrawing: hasActivePolygonDrawing,
   } = usePolygonDrawing()
 
   const {
@@ -119,8 +126,22 @@ export function useCanvasInteraction({
       ? 'The tympanic membrane is already annotated.'
       : 'Outline the tympanic membrane first.'
 
-  const hasPolygonDraft =
+  const hasPolygonSession =
     isPolygonMode && polygonDraft !== null && polygonDraft.target === activeTarget
+
+  const hasPolygonDraft = hasPolygonSession && polygonDraft.points.length > 0
+
+  const hasContinuousDraft =
+    (isFreehandMode && draft !== null && draft.target === activeTarget) ||
+    (isEllipseMode && ellipseDraft !== null && ellipseDraft.target === activeTarget)
+
+  const draftHistory: DraftHistoryState = {
+    isActive: hasPolygonSession || hasContinuousDraft,
+
+    canUndo: (hasPolygonSession && canUndoPolygonPoint) || hasContinuousDraft,
+
+    canRedo: hasPolygonSession && canRedoPolygonPoint,
+  }
 
   useEffect(() => {
     cancelDrawing()
@@ -133,6 +154,19 @@ export function useCanvasInteraction({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat) {
+        return
+      }
+
+      const target = event.target
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      ) {
+        return
+      }
+
       if (event.key === 'Escape') {
         cancelCurrentDrawing()
         handlePolygonCancel()
@@ -141,12 +175,7 @@ export function useCanvasInteraction({
 
       if (!hasPolygonDraft) return
 
-      const target = event.target
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      ) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
         return
       }
 
@@ -250,6 +279,34 @@ export function useCanvasInteraction({
     removeLastPolygonPoint()
     setPolygonPreviewPoint(null)
     setDrawingMessage(null)
+  }
+
+  function handlePolygonRestoreLastPoint() {
+    restoreLastPolygonPoint()
+    setPolygonPreviewPoint(null)
+    setDrawingMessage(null)
+  }
+
+  function handleDraftUndo() {
+    if (isPolygonMode && hasActivePolygonDrawing()) {
+      polygonPressRef.current = null
+
+      handlePolygonRemoveLastPoint()
+
+      return
+    }
+
+    if (hasActiveDrawing() || hasActiveEllipseDrawing()) {
+      cancelCurrentDrawing()
+    }
+  }
+
+  function handleDraftRedo() {
+    if (isPolygonMode && hasActivePolygonDrawing()) {
+      polygonPressRef.current = null
+
+      handlePolygonRestoreLastPoint()
+    }
   }
 
   function clearPolygonPreview() {
@@ -580,8 +637,12 @@ export function useCanvasInteraction({
         : (drawingMessage ??
           (isPolygonMode
             ? hasPolygonDraft
-              ? `${polygonDraft.points.length} points · Click start or finish`
-              : 'Click or tap to place boundary points'
+              ? `${polygonDraft.points.length} points · ${
+                  polygonDraft.points.length >= 3 ? 'Click start or finish' : 'Add more points'
+                }`
+              : hasPolygonSession
+                ? 'Redo to restore points or start a new boundary'
+                : 'Click or tap to place boundary points'
             : isEllipseMode
               ? 'Drag to draw · Shift for circle'
               : 'Drag to trace · Esc to cancel'))
@@ -602,6 +663,9 @@ export function useCanvasInteraction({
     polygonPreviewPoint,
     ellipseDraft,
     hasPolygonDraft,
+    hasPolygonSession,
+
+    draftHistory,
 
     handleWheel,
     handlePointerDown,
@@ -612,6 +676,9 @@ export function useCanvasInteraction({
     handlePolygonComplete,
     handlePolygonCancel,
     handlePolygonRemoveLastPoint,
+
+    handleDraftUndo,
+    handleDraftRedo,
 
     clearPolygonPreview,
   }

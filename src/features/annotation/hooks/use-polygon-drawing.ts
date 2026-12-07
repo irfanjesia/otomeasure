@@ -13,19 +13,33 @@ import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 export function usePolygonDrawing() {
   const draftRef = useRef<PathAnnotation | null>(null)
+  const redoPointsRef = useRef<Point[]>([])
 
   const [draft, setDraft] = useState<PathAnnotation | null>(null)
   const [previewPoint, setPreviewPoint] = useState<Point | null>(null)
+  const [redoPointCount, setRedoPointCount] = useState(0)
+
+  const canUndoPoint = (draft?.points.length ?? 0) > 0
+
+  const canRedoPoint = redoPointCount > 0
 
   function updateDraft(annotation: PathAnnotation) {
     draftRef.current = annotation
     setDraft(annotation)
   }
 
+  function updateRedoPoints(points: Point[]) {
+    redoPointsRef.current = points
+    setRedoPointCount(points.length)
+  }
+
   const cancelDrawing = useCallback(() => {
     draftRef.current = null
+    redoPointsRef.current = []
+
     setDraft(null)
     setPreviewPoint(null)
+    setRedoPointCount(0)
   }, [])
 
   function finishDrawing(scale: number): PathAnnotation | null {
@@ -49,7 +63,9 @@ export function usePolygonDrawing() {
   function addPoint(point: Point, target: AnnotationTarget, scale: number): PathAnnotation | null {
     const annotation = draftRef.current
 
-    if (!annotation || annotation.target !== target) {
+    if (!annotation || annotation.target !== target || annotation.points.length === 0) {
+      updateRedoPoints([])
+
       setPreviewPoint(null)
 
       updateDraft({
@@ -79,6 +95,8 @@ export function usePolygonDrawing() {
       return null
     }
 
+    updateRedoPoints([])
+
     updateDraft({
       ...annotation,
       points: [...points, point],
@@ -90,31 +108,66 @@ export function usePolygonDrawing() {
   function removeLastPoint() {
     const annotation = draftRef.current
 
-    if (!annotation) return
-
-    if (annotation.points.length <= 1) {
-      cancelDrawing()
+    if (!annotation || annotation.points.length === 0) {
       return
     }
+
+    const lastPoint = annotation.points[annotation.points.length - 1]
+
+    updateRedoPoints([lastPoint, ...redoPointsRef.current])
 
     updateDraft({
       ...annotation,
       points: annotation.points.slice(0, -1),
     })
+
+    setPreviewPoint(null)
+  }
+
+  function restoreLastPoint(): boolean {
+    const annotation = draftRef.current
+
+    if (!annotation || redoPointsRef.current.length === 0) {
+      return false
+    }
+
+    const [nextPoint, ...remainingPoints] = redoPointsRef.current
+
+    updateRedoPoints(remainingPoints)
+
+    updateDraft({
+      ...annotation,
+      points: [...annotation.points, nextPoint],
+    })
+
+    setPreviewPoint(null)
+
+    return true
   }
 
   function hasActiveDrawing(): boolean {
     return draftRef.current !== null
   }
 
+  function hasRedoPoints(): boolean {
+    return redoPointsRef.current.length > 0
+  }
+
   return {
     draft,
     previewPoint,
     setPreviewPoint,
+
+    canUndoPoint,
+    canRedoPoint,
+
     addPoint,
     finishDrawing,
     removeLastPoint,
+    restoreLastPoint,
     cancelDrawing,
+
     hasActiveDrawing,
+    hasRedoPoints,
   }
 }

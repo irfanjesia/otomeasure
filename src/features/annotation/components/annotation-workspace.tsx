@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
+
 import { useAnnotations } from '../hooks/use-annotations'
+import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
-import type { AnnotationTarget, DrawingTool } from '../types/annotation'
+
+import type {
+  AnnotationTarget,
+  DraftHistoryActions,
+  DraftHistoryState,
+  DrawingTool,
+} from '../types/annotation'
 
 import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationPanel } from './annotation-panel'
@@ -26,8 +34,33 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
-  const { annotations, membrane, perforations, addAnnotation, removeAnnotation, clearAnnotations } =
-    useAnnotations()
+  const {
+    annotations,
+    membrane,
+    perforations,
+
+    canUndo,
+    canRedo,
+
+    addAnnotation,
+    removeAnnotation,
+    clearAnnotations,
+
+    undo,
+    redo,
+  } = useAnnotations()
+
+  const draftHistoryRef = useRef<DraftHistoryActions>(null)
+
+  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
+    isActive: false,
+    canUndo: false,
+    canRedo: false,
+  })
+
+  const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
+
+  const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
 
   const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
@@ -125,16 +158,69 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     clearAnnotations()
   }
 
+  function prepareHistoryAction() {
+    clearSelection()
+    setActiveTool('select')
+
+    const currentAnnotationIds = new Set(annotations.map((annotation) => annotation.id))
+
+    setHiddenAnnotationIds((previous) => {
+      return new Set([...previous].filter((id) => currentAnnotationIds.has(id)))
+    })
+  }
+
+  function handleUndo() {
+    if (draftHistory.isActive) {
+      if (draftHistory.canUndo) {
+        draftHistoryRef.current?.undo()
+      }
+
+      return
+    }
+
+    if (!canUndo) return
+
+    prepareHistoryAction()
+    undo()
+  }
+
+  function handleRedo() {
+    if (draftHistory.isActive) {
+      if (draftHistory.canRedo) {
+        draftHistoryRef.current?.redo()
+      }
+
+      return
+    }
+
+    if (!canRedo) return
+
+    prepareHistoryAction()
+    redo()
+  }
+
   function handleBack() {
+    const hasAnnotationHistory =
+      annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
+
     if (
-      annotations.length > 0 &&
-      !window.confirm('Returning to examination setup will discard your annotations. Continue?')
+      hasAnnotationHistory &&
+      !window.confirm(
+        'Returning to examination setup will discard your annotations and history. Continue?',
+      )
     ) {
       return
     }
 
     onBack()
   }
+
+  useAnnotationHistoryShortcuts({
+    canUndo: canPerformUndo,
+    canRedo: canPerformRedo,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
@@ -164,7 +250,14 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       </header>
 
       <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 xl:flex-1 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)]">
-        <AnnotationToolbar activeTool={activeTool} onToolChange={handleToolChange} />
+        <AnnotationToolbar
+          activeTool={activeTool}
+          onToolChange={handleToolChange}
+          canUndo={canPerformUndo}
+          canRedo={canPerformRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+        />
 
         <div className="min-h-0 min-w-0 xl:h-full">
           <AnnotationCanvas
@@ -174,6 +267,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             annotations={annotations}
             selectedAnnotationId={selectedAnnotationId}
             hiddenAnnotationIds={hiddenAnnotationIds}
+            draftHistoryRef={draftHistoryRef}
+            onDraftHistoryChange={setDraftHistory}
             onAnnotationComplete={addAnnotation}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}

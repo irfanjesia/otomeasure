@@ -30,3 +30,14 @@ export interface ViewportTransform {
   scale: number
   position: Point
 }
+
+export interface DraftHistoryState {
+  isActive: boolean
+  canUndo: boolean
+  canRedo: boolean
+}
+
+export interface DraftHistoryActions {
+  undo: () => void
+  redo: () => void
+}

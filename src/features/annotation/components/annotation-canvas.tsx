@@ -1,3 +1,6 @@
+import { useEffect, useImperativeHandle } from 'react'
+import type { Ref } from 'react'
+
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
@@ -9,7 +12,13 @@ import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
 
-import type { Annotation, AnnotationTarget, DrawingTool } from '../types/annotation'
+import type {
+  Annotation,
+  AnnotationTarget,
+  DraftHistoryActions,
+  DraftHistoryState,
+  DrawingTool,
+} from '../types/annotation'
 
 import { AnnotationShape } from './annotation-shape'
 import { CanvasControls } from './canvas-controls'
@@ -23,6 +32,8 @@ interface AnnotationCanvasProps {
   annotations: Annotation[]
   selectedAnnotationId: string | null
   hiddenAnnotationIds: ReadonlySet<string>
+  draftHistoryRef: Ref<DraftHistoryActions>
+  onDraftHistoryChange: (state: DraftHistoryState) => void
   onAnnotationComplete: (annotation: Annotation) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
@@ -35,6 +46,8 @@ export function AnnotationCanvas({
   annotations,
   selectedAnnotationId,
   hiddenAnnotationIds,
+  draftHistoryRef,
+  onDraftHistoryChange,
   onAnnotationComplete,
   onAnnotationSelect,
   onAnnotationDeselect,
@@ -70,6 +83,9 @@ export function AnnotationCanvas({
     polygonPreviewPoint,
     ellipseDraft,
     hasPolygonDraft,
+    hasPolygonSession,
+
+    draftHistory,
 
     handleWheel,
     handlePointerDown,
@@ -79,7 +95,9 @@ export function AnnotationCanvas({
 
     handlePolygonComplete,
     handlePolygonCancel,
-    handlePolygonRemoveLastPoint,
+
+    handleDraftUndo,
+    handleDraftRedo,
 
     clearPolygonPreview,
   } = useCanvasInteraction({
@@ -93,6 +111,25 @@ export function AnnotationCanvas({
     canRender,
     viewport,
   })
+
+  useImperativeHandle(draftHistoryRef, () => ({
+    undo: handleDraftUndo,
+    redo: handleDraftRedo,
+  }))
+
+  const {
+    isActive: isDraftHistoryActive,
+    canUndo: canUndoDraft,
+    canRedo: canRedoDraft,
+  } = draftHistory
+
+  useEffect(() => {
+    onDraftHistoryChange({
+      isActive: isDraftHistoryActive,
+      canUndo: canUndoDraft,
+      canRedo: canRedoDraft,
+    })
+  }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
 
   const instruction = isSelectMode
     ? selectedAnnotationId
@@ -223,11 +260,11 @@ export function AnnotationCanvas({
         )}
       </div>
 
-      {hasPolygonDraft && polygonDraft && (
+      {hasPolygonSession && polygonDraft && (
         <PolygonActions
           pointCount={polygonDraft.points.length}
           disabled={!canRender || drawingBlocked}
-          onUndoPoint={handlePolygonRemoveLastPoint}
+          onUndoPoint={handleDraftUndo}
           onCancel={handlePolygonCancel}
           onFinish={handlePolygonComplete}
         />

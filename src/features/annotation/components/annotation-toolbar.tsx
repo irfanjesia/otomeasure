@@ -1,4 +1,4 @@
-import { Hand, MousePointer2, Pencil, Pentagon, Circle } from 'lucide-react'
+import { Hand, MousePointer2, Pencil, Pentagon, Circle, Undo2, Redo2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -8,6 +8,10 @@ import type { DrawingTool } from '../types/annotation'
 interface AnnotationToolbarProps {
   activeTool: DrawingTool
   onToolChange: (tool: DrawingTool) => void
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
 }
 
 const NAVIGATION_TOOLS = [
@@ -41,11 +45,18 @@ const DRAWING_TOOLS = [
   },
 ] as const
 
-export function AnnotationToolbar({ activeTool, onToolChange }: AnnotationToolbarProps) {
+export function AnnotationToolbar({
+  activeTool,
+  onToolChange,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: AnnotationToolbarProps) {
   return (
     <aside
       aria-label="Annotation tools"
-      className="flex items-center gap-1 rounded-xl border bg-card p-2 xl:flex-col"
+      className="flex flex-wrap items-center gap-1 rounded-xl border bg-card p-2 xl:flex-col xl:flex-nowrap"
     >
       {NAVIGATION_TOOLS.map(({ value, label, icon: Icon }) => (
         <Button
@@ -78,6 +89,34 @@ export function AnnotationToolbar({ activeTool, onToolChange }: AnnotationToolba
           <Icon />
         </Button>
       ))}
+
+      <Separator orientation="vertical" className="mx-1 h-6 xl:hidden" />
+
+      <Separator className="my-1 hidden xl:block" />
+
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        disabled={!canUndo}
+        onClick={onUndo}
+        aria-label="Undo annotation"
+        aria-keyshortcuts="Control+Z Meta+Z"
+        title="Undo (Ctrl/Cmd + Z)"
+      >
+        <Undo2 />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        disabled={!canRedo}
+        onClick={onRedo}
+        aria-label="Redo annotation"
+        aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Y Meta+Shift+Z"
+        title="Redo (Ctrl + Y / Ctrl/Cmd + Shift + Z)"
+      >
+        <Redo2 />
+      </Button>
     </aside>
   )
 }
