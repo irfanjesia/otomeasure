@@ -66,7 +66,7 @@ export function AnnotationToolbar({ activeTool, onToolChange }: AnnotationToolba
       <Separator className="my-1 hidden xl:block" />
 
       {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => {
-        const isSupported = value === 'freehand'
+        const isSupported = value === 'freehand' || value === 'polygon'
 
         return (
           <Button

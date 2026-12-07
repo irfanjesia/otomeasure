@@ -5,13 +5,15 @@ import type { KonvaEventObject } from 'konva/lib/Node'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
+import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
-import { ZOOM_FACTOR } from '../constants/annotation'
+import { POLYGON_MIN_POINTS, ZOOM_FACTOR } from '../constants/annotation'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useFreehandDrawing } from '../hooks/use-freehand-drawing'
 import { useLocalImage } from '../hooks/use-local-image'
+import { usePolygonDrawing } from '../hooks/use-polygon-drawing'
 import { useViewport } from '../hooks/use-viewport'
 
 import type {
@@ -22,11 +24,12 @@ import type {
   ViewportTransform,
 } from '../types/annotation'
 
-import { isPointInsideImage } from '../utils/geometry'
+import { getPointDistance, isPointInsideImage } from '../utils/geometry'
 import { screenToImagePoint } from '../utils/viewport'
 
 import { AnnotationShape } from './annotation-shape'
 import { CanvasControls } from './canvas-controls'
+import { PolygonDraft } from './polygon-draft'
 
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
@@ -49,6 +52,9 @@ export function AnnotationCanvas({
 
   const isPanMode = activeTool === 'pan'
   const isFreehandMode = activeTool === 'freehand'
+  const isPolygonMode = activeTool === 'polygon'
+
+  const isDrawingMode = isFreehandMode || isPolygonMode
 
   const [isPanning, setIsPanning] = useState(false)
   const [drawingMessage, setDrawingMessage] = useState<string | null>(null)
@@ -63,6 +69,16 @@ export function AnnotationCanvas({
     target: AnnotationTarget
     width: number
     height: number
+  } | null>(null)
+
+  const polygonPressRef = useRef<{
+    pointerId: number
+    position: Point
+    target: AnnotationTarget
+    transform: ViewportTransform
+    width: number
+    height: number
+    moved: boolean
   } | null>(null)
 
   const { zoom, transform, zoomBy, zoomIn, zoomOut, panBy, resetViewport } = useViewport({
@@ -82,6 +98,16 @@ export function AnnotationCanvas({
     hasActiveDrawing,
   } = useFreehandDrawing()
 
+  const {
+    draft: polygonDraft,
+    previewPoint: polygonPreviewPoint,
+    setPreviewPoint: setPolygonPreviewPoint,
+    addPoint: addPolygonPoint,
+    finishDrawing: finishPolygonDrawing,
+    removeLastPoint: removeLastPolygonPoint,
+    cancelDrawing: cancelPolygonDrawing,
+  } = usePolygonDrawing()
+
   const canRender = width > 0 && height > 0 && image !== null
 
   const hasMembrane = annotations.some((annotation) => annotation.target === 'membrane')
@@ -93,13 +119,49 @@ export function AnnotationCanvas({
       ? 'The tympanic membrane is already annotated.'
       : 'Outline the tympanic membrane first.'
 
+  const hasPolygonDraft =
+    isPolygonMode && polygonDraft !== null && polygonDraft.target === activeTarget
+
+  useEffect(() => {
+    cancelDrawing()
+    cancelPolygonDrawing()
+
+    drawingTransformRef.current = null
+    polygonPressRef.current = null
+  }, [activeTool, activeTarget, cancelDrawing, cancelPolygonDrawing])
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key === 'Escape') {
+        cancelCurrentDrawing()
+        handlePolygonCancel()
+        return
+      }
 
-      cancelDrawing()
-      drawingTransformRef.current = null
-      setDrawingMessage(null)
+      if (!hasPolygonDraft) return
+
+      const target = event.target
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      ) {
+        return
+      }
+
+      if (event.key === 'Enter') {
+        if (target instanceof HTMLElement && target.closest('button, a, [role="button"]')) {
+          return
+        }
+
+        event.preventDefault()
+        handlePolygonComplete()
+      }
+
+      if (event.key === 'Backspace') {
+        event.preventDefault()
+        handlePolygonRemoveLastPoint()
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -107,7 +169,7 @@ export function AnnotationCanvas({
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [cancelDrawing])
+  })
 
   function getImagePoint(event: ReactPointerEvent<HTMLDivElement>): Point {
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -153,13 +215,41 @@ export function AnnotationCanvas({
     setDrawingMessage(message)
   }
 
+  function handlePolygonComplete() {
+    if (!canRender || !hasPolygonDraft || drawingBlocked) return
+
+    const annotation = finishPolygonDrawing(transform.scale)
+
+    if (!annotation) {
+      setDrawingMessage('Add at least three points enclosing a valid area.')
+      return
+    }
+
+    polygonPressRef.current = null
+
+    onAnnotationComplete(annotation)
+    setDrawingMessage(null)
+  }
+
+  function handlePolygonCancel() {
+    cancelPolygonDrawing()
+    polygonPressRef.current = null
+    setDrawingMessage(null)
+  }
+
+  function handlePolygonRemoveLastPoint() {
+    removeLastPolygonPoint()
+    setPolygonPreviewPoint(null)
+    setDrawingMessage(null)
+  }
+
   function handleWheel(event: KonvaEventObject<WheelEvent>) {
     // Preserve the browser's own zoom shortcuts.
     if (event.evt.ctrlKey || event.evt.metaKey) return
 
     event.evt.preventDefault()
 
-    if (hasActiveDrawing() || dragRef.current) return
+    if (hasActiveDrawing() || dragRef.current || polygonPressRef.current) return
 
     const stage = event.target.getStage()
     const pointer = stage?.getPointerPosition()
@@ -168,6 +258,7 @@ export function AnnotationCanvas({
 
     const factor = event.evt.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR
 
+    setPolygonPreviewPoint(null)
     zoomBy(factor, pointer)
   }
 
@@ -176,7 +267,7 @@ export function AnnotationCanvas({
       return
     }
 
-    if (dragRef.current || hasActiveDrawing()) return
+    if (dragRef.current || hasActiveDrawing() || polygonPressRef.current) return
 
     setDrawingMessage(null)
 
@@ -192,6 +283,31 @@ export function AnnotationCanvas({
       }
 
       setIsPanning(true)
+      return
+    }
+
+    if (isPolygonMode) {
+      if (drawingBlocked) return
+
+      const point = getImagePoint(event)
+
+      if (!isInsideImage(point)) return
+
+      event.currentTarget.setPointerCapture(event.pointerId)
+
+      polygonPressRef.current = {
+        pointerId: event.pointerId,
+        position: {
+          x: event.clientX,
+          y: event.clientY,
+        },
+        target: activeTarget,
+        transform,
+        width,
+        height,
+        moved: false,
+      }
+
       return
     }
 
@@ -235,6 +351,33 @@ export function AnnotationCanvas({
       return
     }
 
+    if (isPolygonMode) {
+      if (!event.isPrimary) return
+
+      const press = polygonPressRef.current
+
+      if (press?.pointerId === event.pointerId) {
+        const movement = getPointDistance(press.position, {
+          x: event.clientX,
+          y: event.clientY,
+        })
+
+        if (movement > 5) {
+          press.moved = true
+        }
+      }
+
+      if (drawingBlocked || !hasPolygonDraft || event.pointerType === 'touch') {
+        return
+      }
+
+      const point = getImagePoint(event)
+
+      setPolygonPreviewPoint(isInsideImage(point) ? point : null)
+
+      return
+    }
+
     if (!isDrawingPointer(event.pointerId)) return
 
     if (!isDrawingContextValid()) {
@@ -266,6 +409,51 @@ export function AnnotationCanvas({
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
     if (dragRef.current?.pointerId === event.pointerId) {
       stopPanning(event)
+      return
+    }
+
+    const polygonPress = polygonPressRef.current
+
+    if (polygonPress?.pointerId === event.pointerId) {
+      polygonPressRef.current = null
+
+      releasePointer(event)
+
+      if (!canRender || !isPolygonMode || drawingBlocked || polygonPress.target !== activeTarget) {
+        return
+      }
+
+      if (
+        polygonPress.width !== width ||
+        polygonPress.height !== height ||
+        polygonPress.transform.scale !== transform.scale ||
+        polygonPress.transform.position.x !== transform.position.x ||
+        polygonPress.transform.position.y !== transform.position.y
+      ) {
+        setPolygonPreviewPoint(null)
+        return
+      }
+
+      const movement = getPointDistance(polygonPress.position, {
+        x: event.clientX,
+        y: event.clientY,
+      })
+
+      if (polygonPress.moved || movement > 5) return
+
+      const point = getImagePoint(event)
+
+      if (!isInsideImage(point)) return
+
+      const annotation = addPolygonPoint(point, activeTarget, transform.scale)
+
+      setDrawingMessage(null)
+      setPolygonPreviewPoint(null)
+
+      if (annotation) {
+        onAnnotationComplete(annotation)
+      }
+
       return
     }
 
@@ -303,6 +491,11 @@ export function AnnotationCanvas({
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+    if (polygonPressRef.current?.pointerId === event.pointerId) {
+      polygonPressRef.current = null
+      setPolygonPreviewPoint(null)
+    }
+
     if (isDrawingPointer(event.pointerId)) {
       cancelCurrentDrawing()
     }
@@ -313,10 +506,15 @@ export function AnnotationCanvas({
 
   const canvasMessage = isPanMode
     ? 'Drag to pan'
-    : isFreehandMode
+    : isDrawingMode
       ? drawingBlocked
         ? drawingBlockedMessage
-        : (drawingMessage ?? 'Drag to trace · Esc to cancel')
+        : (drawingMessage ??
+          (isPolygonMode
+            ? hasPolygonDraft
+              ? `${polygonDraft.points.length} points · Click start or finish`
+              : 'Click or tap to place boundary points'
+            : 'Drag to trace · Esc to cancel'))
       : null
 
   return (
@@ -335,15 +533,16 @@ export function AnnotationCanvas({
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
-          isFreehandMode && 'touch-none',
-          isFreehandMode && !drawingBlocked && 'cursor-crosshair',
-          isFreehandMode && drawingBlocked && 'cursor-not-allowed',
+          isDrawingMode && 'touch-none',
+          isDrawingMode && !drawingBlocked && 'cursor-crosshair',
+          isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onLostPointerCapture={handlePointerCancel}
+        onPointerLeave={() => setPolygonPreviewPoint(null)}
       >
         {isLoading && (
           <div
@@ -390,6 +589,14 @@ export function AnnotationCanvas({
                 {draft && isFreehandMode && draft.target === activeTarget && (
                   <AnnotationShape annotation={draft} isDraft />
                 )}
+
+                {hasPolygonDraft && (
+                  <PolygonDraft
+                    annotation={polygonDraft}
+                    previewPoint={polygonPreviewPoint}
+                    scale={transform.scale}
+                  />
+                )}
               </Group>
             </Layer>
           </Stage>
@@ -405,12 +612,49 @@ export function AnnotationCanvas({
         )}
       </div>
 
+      {hasPolygonDraft && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2">
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {polygonDraft.points.length} {polygonDraft.points.length === 1 ? 'point' : 'points'}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={handlePolygonRemoveLastPoint}>
+              Undo point
+            </Button>
+
+            <Button variant="outline" size="sm" onClick={handlePolygonCancel}>
+              Cancel
+            </Button>
+
+            <Button
+              size="sm"
+              disabled={
+                !canRender || polygonDraft.points.length < POLYGON_MIN_POINTS || drawingBlocked
+              }
+              onClick={handlePolygonComplete}
+            >
+              Finish polygon
+            </Button>
+          </div>
+        </div>
+      )}
+
       <CanvasControls
         zoom={zoom}
         disabled={!canRender || draft !== null || isPanning}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onReset={resetViewport}
+        onZoomIn={() => {
+          setPolygonPreviewPoint(null)
+          zoomIn()
+        }}
+        onZoomOut={() => {
+          setPolygonPreviewPoint(null)
+          zoomOut()
+        }}
+        onReset={() => {
+          setPolygonPreviewPoint(null)
+          resetViewport()
+        }}
       />
     </div>
   )
