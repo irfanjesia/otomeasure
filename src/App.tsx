@@ -14,7 +14,7 @@ function App() {
   const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
 
   return (
-    <AppLayout>
+    <AppLayout workspaceMode={activeExamination !== null}>
       {activeExamination ? (
         <AnnotationWorkspace
           examination={activeExamination}

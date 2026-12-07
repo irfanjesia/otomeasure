@@ -12,19 +12,21 @@ import { ZOOM_FACTOR } from '../constants/annotation'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
-import type { Point } from '../types/annotation'
+import type { DrawingTool, Point } from '../types/annotation'
 import { CanvasControls } from './canvas-controls'
 
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
+  activeTool: DrawingTool
 }
 
-export function AnnotationCanvas({ examinationImage }: AnnotationCanvasProps) {
+export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCanvasProps) {
   const { containerRef, width, height } = useContainerSize()
 
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
 
-  const [isPanMode, setIsPanMode] = useState(false)
+  const isPanMode = activeTool === 'pan'
+
   const [isPanning, setIsPanning] = useState(false)
 
   const dragRef = useRef<{
@@ -106,8 +108,8 @@ export function AnnotationCanvas({ examinationImage }: AnnotationCanvasProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <p className="text-sm font-medium">Otoscopic image</p>
 
         <p className="text-xs text-muted-foreground">
@@ -118,7 +120,7 @@ export function AnnotationCanvas({ examinationImage }: AnnotationCanvasProps) {
       <div
         ref={containerRef}
         className={cn(
-          'relative h-[clamp(320px,65dvh,800px)] w-full overflow-hidden bg-[#101923]',
+          'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
         )}
@@ -179,9 +181,7 @@ export function AnnotationCanvas({ examinationImage }: AnnotationCanvasProps) {
 
       <CanvasControls
         zoom={zoom}
-        isPanMode={isPanMode}
         disabled={!canRender}
-        onPanModeChange={setIsPanMode}
         onZoomIn={zoomIn}
         onZoomOut={zoomOut}
         onReset={resetViewport}

@@ -1,4 +1,4 @@
-import { Hand, Maximize, MousePointer2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -7,9 +7,7 @@ import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
 
 interface CanvasControlsProps {
   zoom: number
-  isPanMode: boolean
   disabled?: boolean
-  onPanModeChange: (enabled: boolean) => void
   onZoomIn: () => void
   onZoomOut: () => void
   onReset: () => void
@@ -17,42 +15,14 @@ interface CanvasControlsProps {
 
 export function CanvasControls({
   zoom,
-  isPanMode,
   disabled = false,
-  onPanModeChange,
   onZoomIn,
   onZoomOut,
   onReset,
 }: CanvasControlsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
       <div className="flex items-center gap-1">
-        <Button
-          variant={!isPanMode ? 'default' : 'ghost'}
-          size="icon"
-          disabled={disabled}
-          onClick={() => onPanModeChange(false)}
-          aria-label="Select mode"
-          aria-pressed={!isPanMode}
-          title="Select mode"
-        >
-          <MousePointer2 />
-        </Button>
-
-        <Button
-          variant={isPanMode ? 'default' : 'ghost'}
-          size="icon"
-          disabled={disabled}
-          onClick={() => onPanModeChange(true)}
-          aria-label="Pan mode"
-          aria-pressed={isPanMode}
-          title="Pan mode"
-        >
-          <Hand />
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -81,8 +51,10 @@ export function CanvasControls({
         >
           <ZoomIn />
         </Button>
+      </div>
 
-        <Separator orientation="vertical" className="h-6" />
+      <div className="flex items-center gap-2">
+        <Separator orientation="vertical" className="h-6 sm:hidden" />
 
         <Button
           variant="outline"
