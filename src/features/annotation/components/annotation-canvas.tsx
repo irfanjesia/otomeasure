@@ -12,15 +12,21 @@ import { ZOOM_FACTOR } from '../constants/annotation'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
-import type { DrawingTool, Point } from '../types/annotation'
+import type { Annotation, DrawingTool, Point } from '../types/annotation'
+import { AnnotationShape } from './annotation-shape'
 import { CanvasControls } from './canvas-controls'
 
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
   activeTool: DrawingTool
+  annotations: Annotation[]
 }
 
-export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCanvasProps) {
+export function AnnotationCanvas({
+  examinationImage,
+  activeTool,
+  annotations,
+}: AnnotationCanvasProps) {
   const { containerRef, width, height } = useContainerSize()
 
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
@@ -167,6 +173,10 @@ export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCan
                   height={examinationImage.height}
                   listening={false}
                 />
+
+                {annotations.map((annotation) => (
+                  <AnnotationShape key={annotation.id} annotation={annotation} />
+                ))}
               </Group>
             </Layer>
           </Stage>

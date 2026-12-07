@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
+import { useAnnotations } from '../hooks/use-annotations'
 import type { AnnotationTarget, DrawingTool } from '../types/annotation'
 
 import { AnnotationCanvas } from './annotation-canvas'
@@ -23,6 +24,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
+
+  const { annotations, membrane, perforations } = useAnnotations()
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
@@ -55,11 +58,20 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         <AnnotationToolbar activeTool={activeTool} onToolChange={setActiveTool} />
 
         <div className="min-h-0 min-w-0 xl:h-full">
-          <AnnotationCanvas examinationImage={image} activeTool={activeTool} />
+          <AnnotationCanvas
+            examinationImage={image}
+            activeTool={activeTool}
+            annotations={annotations}
+          />
         </div>
 
         <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:flex xl:h-full xl:scrollbar-thin xl:flex-col xl:items-stretch xl:overflow-y-auto xl:pr-1 xl:*:shrink-0">
-          <AnnotationPanel activeTarget={activeTarget} onTargetChange={setActiveTarget} />
+          <AnnotationPanel
+            activeTarget={activeTarget}
+            onTargetChange={setActiveTarget}
+            hasMembrane={membrane !== null}
+            perforationCount={perforations.length}
+          />
 
           <MeasurementPanel />
         </div>
