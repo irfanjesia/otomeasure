@@ -1,4 +1,4 @@
-import type { Annotation, Point } from '../types/annotation'
+import type { Annotation, Point, ResizeHandle } from '../types/annotation'
 
 export function flattenPoints(points: Point[]): number[] {
   return points.flatMap(({ x, y }) => [x, y])
@@ -129,5 +129,116 @@ export function constrainAnnotationTranslation(
   return {
     x: minX <= maxX ? Math.min(maxX, Math.max(minX, delta.x)) : 0,
     y: minY <= maxY ? Math.min(maxY, Math.max(minY, delta.y)) : 0,
+  }
+}
+
+export function getResizeHandlePositions(annotation: Annotation): Record<ResizeHandle, Point> {
+  const { x, y, width, height } = getAnnotationBounds(annotation)
+
+  return {
+    'top-left': {
+      x,
+      y,
+    },
+    top: {
+      x: x + width / 2,
+      y,
+    },
+    'top-right': {
+      x: x + width,
+      y,
+    },
+    right: {
+      x: x + width,
+      y: y + height / 2,
+    },
+    'bottom-right': {
+      x: x + width,
+      y: y + height,
+    },
+    bottom: {
+      x: x + width / 2,
+      y: y + height,
+    },
+    'bottom-left': {
+      x,
+      y: y + height,
+    },
+    left: {
+      x,
+      y: y + height / 2,
+    },
+  }
+}
+
+export function resizeAnnotation(
+  annotation: Annotation,
+  handle: ResizeHandle,
+  delta: Point,
+  imageWidth: number,
+  imageHeight: number,
+  minimumSize = 4,
+): Annotation {
+  const bounds = getAnnotationBounds(annotation)
+
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return annotation
+  }
+
+  const minWidth = Math.min(minimumSize, bounds.width)
+  const minHeight = Math.min(minimumSize, bounds.height)
+
+  const clamp = (value: number, minimum: number, maximum: number) =>
+    Math.min(maximum, Math.max(minimum, value))
+
+  let left = bounds.x
+  let top = bounds.y
+  let right = bounds.x + bounds.width
+  let bottom = bounds.y + bounds.height
+
+  if (handle.includes('left')) {
+    left = clamp(left + delta.x, 0, right - minWidth)
+  }
+
+  if (handle.includes('right')) {
+    right = clamp(right + delta.x, left + minWidth, imageWidth)
+  }
+
+  if (handle.includes('top')) {
+    top = clamp(top + delta.y, 0, bottom - minHeight)
+  }
+
+  if (handle.includes('bottom')) {
+    bottom = clamp(bottom + delta.y, top + minHeight, imageHeight)
+  }
+
+  const width = right - left
+  const height = bottom - top
+
+  if (left === bounds.x && top === bounds.y && width === bounds.width && height === bounds.height) {
+    return annotation
+  }
+
+  if (annotation.type === 'ellipse') {
+    return {
+      ...annotation,
+      center: {
+        x: left + width / 2,
+        y: top + height / 2,
+      },
+      radiusX: width / 2,
+      radiusY: height / 2,
+    }
+  }
+
+  const scaleX = width / bounds.width
+  const scaleY = height / bounds.height
+
+  return {
+    ...annotation,
+    points: annotation.points.map((point) => ({
+      x: left + (point.x - bounds.x) * scaleX,
+      y: top + (point.y - bounds.y) * scaleY,
+    })),
   }
 }

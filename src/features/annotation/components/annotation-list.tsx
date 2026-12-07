@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, EyeOff, Layers, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Layers, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
@@ -116,10 +116,6 @@ export function AnnotationList({
                       {isHidden && ' · Hidden'}
                     </p>
                   </div>
-
-                  {isSelected && (
-                    <CheckCircle2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  )}
                 </button>
 
                 <div className="flex shrink-0 items-center">

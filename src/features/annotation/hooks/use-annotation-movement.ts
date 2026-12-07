@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
-import type { Annotation, Point, ViewportTransform } from '../types/annotation'
+import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
 
 import {
   constrainAnnotationTranslation,
   getPointDistance,
+  resizeAnnotation,
   translateAnnotation,
 } from '../utils/geometry'
 
@@ -19,6 +20,7 @@ interface MovementSession {
   start: Point
   annotation: Annotation | null
   hitId: string | null
+  resizeHandle: ResizeHandle | null
   moved: boolean
 }
 
@@ -33,6 +35,7 @@ interface UseAnnotationMovementOptions {
   imageHeight: number
   transform: ViewportTransform
   getAnnotationId: (point: Point) => string | null
+  getResizeHandle: (point: Point) => ResizeHandle | null
   onSelect: (id: string) => void
   onDeselect: () => void
   onUpdate: (annotation: Annotation) => void
@@ -49,6 +52,7 @@ export function useAnnotationMovement({
   imageHeight,
   transform,
   getAnnotationId,
+  getResizeHandle,
   onSelect,
   onDeselect,
   onUpdate,
@@ -59,6 +63,8 @@ export function useAnnotationMovement({
 
   const [isMoving, setIsMoving] = useState(false)
 
+  const [isResizing, setIsResizing] = useState(false)
+
   const cancelMovement = useCallback(() => {
     const session = sessionRef.current
 
@@ -68,6 +74,7 @@ export function useAnnotationMovement({
 
     setPreview(null)
     setIsMoving(false)
+    setIsResizing(false)
 
     if (session.element.hasPointerCapture(session.pointerId)) {
       session.element.releasePointerCapture(session.pointerId)
@@ -114,24 +121,39 @@ export function useAnnotationMovement({
     }
   }
 
-  function getTranslation(session: MovementSession, point: Point): Point {
-    if (!session.annotation) {
-      return { x: 0, y: 0 }
-    }
+  function getUpdatedAnnotation(session: MovementSession, point: Point): Annotation | null {
+    const annotation = session.annotation
+
+    if (!annotation) return null
 
     const start = screenToImagePoint(session.start, transform)
-
     const end = screenToImagePoint(point, transform)
 
-    return constrainAnnotationTranslation(
-      session.annotation,
-      {
-        x: end.x - start.x,
-        y: end.y - start.y,
-      },
+    const delta: Point = {
+      x: end.x - start.x,
+      y: end.y - start.y,
+    }
+
+    if (delta.x === 0 && delta.y === 0) {
+      return annotation
+    }
+
+    if (session.resizeHandle) {
+      return resizeAnnotation(annotation, session.resizeHandle, delta, imageWidth, imageHeight)
+    }
+
+    const constrainedDelta = constrainAnnotationTranslation(
+      annotation,
+      delta,
       imageWidth,
       imageHeight,
     )
+
+    if (constrainedDelta.x === 0 && constrainedDelta.y === 0) {
+      return annotation
+    }
+
+    return translateAnnotation(annotation, constrainedDelta)
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -141,7 +163,9 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
-    const hitId = getAnnotationId(point)
+    const resizeHandle = selectedAnnotationId ? getResizeHandle(point) : null
+
+    const hitId = resizeHandle ? selectedAnnotationId : getAnnotationId(point)
 
     const annotation =
       hitId !== null && hitId === selectedAnnotationId
@@ -155,6 +179,7 @@ export function useAnnotationMovement({
       start: point,
       annotation,
       hitId,
+      resizeHandle,
       moved: false,
     }
 
@@ -162,6 +187,7 @@ export function useAnnotationMovement({
 
     if (annotation) {
       setIsMoving(true)
+      setIsResizing(resizeHandle !== null)
     }
   }
 
@@ -187,9 +213,9 @@ export function useAnnotationMovement({
       return
     }
 
-    const delta = getTranslation(session, point)
+    const annotation = getUpdatedAnnotation(session, point)
 
-    setPreview(translateAnnotation(session.annotation, delta))
+    setPreview(annotation)
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -220,18 +246,11 @@ export function useAnnotationMovement({
       return
     }
 
-    if (!session.annotation) {
-      cancelMovement()
-      return
-    }
-
-    const delta = getTranslation(session, point)
-
-    const annotation = translateAnnotation(session.annotation, delta)
+    const annotation = getUpdatedAnnotation(session, point)
 
     cancelMovement()
 
-    if (delta.x === 0 && delta.y === 0) {
+    if (!annotation || annotation === session.annotation) {
       return
     }
 
@@ -247,6 +266,7 @@ export function useAnnotationMovement({
   return {
     preview,
     isMoving,
+    isResizing,
     cancelMovement,
     handlePointerDown,
     handlePointerMove,

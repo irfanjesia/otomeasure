@@ -2,6 +2,9 @@ export type AnnotationTarget = 'membrane' | 'perforation'
 
 export type DrawingTool = 'select' | 'pan' | 'freehand' | 'polygon' | 'ellipse'
 
+export type ResizeHandle =
+  'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left'
+
 export interface Point {
   x: number
   y: number

@@ -31,8 +31,6 @@ export function AnnotationShape({
 
   const bounds = getAnnotationBounds(annotation)
 
-  const selectionPadding = scale > 0 ? 6 / scale : 0
-
   const commonProps = {
     stroke: color,
     strokeWidth: showSelection ? ANNOTATION_STROKE_WIDTH + 1 : ANNOTATION_STROKE_WIDTH,
@@ -73,10 +71,10 @@ export function AnnotationShape({
 
       {showSelection && (
         <Rect
-          x={bounds.x - selectionPadding}
-          y={bounds.y - selectionPadding}
-          width={bounds.width + selectionPadding * 2}
-          height={bounds.height + selectionPadding * 2}
+          x={bounds.x}
+          y={bounds.y}
+          width={bounds.width}
+          height={bounds.height}
           stroke="#FFFFFF"
           strokeWidth={1}
           strokeScaleEnabled={false}

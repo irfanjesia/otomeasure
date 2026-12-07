@@ -21,8 +21,10 @@ import type {
   DraftHistoryState,
   DrawingTool,
   Point,
+  ResizeHandle,
 } from '../types/annotation'
 
+import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
 import { CanvasControls } from './canvas-controls'
 import { PolygonActions } from './polygon-actions'
@@ -129,6 +131,16 @@ export function AnnotationCanvas({
     return annotationGroup?.id() ?? null
   }
 
+  function getResizeHandle(point: Point): ResizeHandle | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-resize-handle') {
+      return null
+    }
+
+    return hit.id() as ResizeHandle
+  }
+
   const movement = useAnnotationMovement({
     enabled: canRender && isSelectMode,
     annotations,
@@ -140,10 +152,22 @@ export function AnnotationCanvas({
     imageHeight: examinationImage.height,
     transform,
     getAnnotationId,
+    getResizeHandle,
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
     onUpdate: onAnnotationUpdate,
   })
+
+  const selectedAnnotation =
+    annotations.find(
+      (annotation) =>
+        annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
+    ) ?? null
+
+  const displayedSelectedAnnotation =
+    selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
+      ? movement.preview
+      : selectedAnnotation
 
   useImperativeHandle(draftHistoryRef, () => ({
     undo: () => {
@@ -177,11 +201,13 @@ export function AnnotationCanvas({
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
 
   const instruction = isSelectMode
-    ? movement.isMoving
-      ? 'Drag to move · Esc to cancel'
-      : selectedAnnotationId
-        ? 'Drag selected annotation to move'
-        : 'Click or tap an annotation to select'
+    ? movement.isResizing
+      ? 'Drag to resize · Esc to cancel'
+      : movement.isMoving
+        ? 'Drag to move · Esc to cancel'
+        : selectedAnnotationId
+          ? 'Drag to move · Use handles to resize'
+          : 'Click or tap an annotation to select'
     : canvasMessage
 
   return (
@@ -199,7 +225,8 @@ export function AnnotationCanvas({
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isSelectMode && 'cursor-default touch-none',
-          movement.isMoving && 'cursor-move',
+          movement.isMoving && !movement.isResizing && 'cursor-move',
+          movement.isResizing && 'cursor-crosshair',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
@@ -297,6 +324,13 @@ export function AnnotationCanvas({
 
                 {ellipseDraft && isEllipseMode && ellipseDraft.target === activeTarget && (
                   <AnnotationShape annotation={ellipseDraft} isDraft />
+                )}
+
+                {isSelectMode && displayedSelectedAnnotation && (
+                  <AnnotationResizeHandles
+                    annotation={displayedSelectedAnnotation}
+                    scale={transform.scale}
+                  />
                 )}
               </Group>
             </Layer>
