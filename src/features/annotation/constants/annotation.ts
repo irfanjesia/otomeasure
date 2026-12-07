@@ -18,3 +18,25 @@ export const MAX_ZOOM = 8
 export const ZOOM_FACTOR = 1.2
 
 export const ANNOTATION_STROKE_WIDTH = 2
+
+export const FREEHAND_MIN_POINTS = 3
+
+export const FREEHAND_POINT_DISTANCE = 2
+
+export const FREEHAND_MIN_AREA = 16
+
+export const POLYGON_MIN_POINTS = 3
+
+export const POLYGON_MIN_POINT_DISTANCE = 2
+
+export const POLYGON_CLOSE_DISTANCE = 10
+
+export const POLYGON_MIN_AREA = 16
+
+export const POLYGON_VERTEX_RADIUS = 3
+
+export const POLYGON_START_VERTEX_RADIUS = 5
+
+export const ELLIPSE_MIN_RADIUS = 3
+
+export const ELLIPSE_MIN_AREA = 16

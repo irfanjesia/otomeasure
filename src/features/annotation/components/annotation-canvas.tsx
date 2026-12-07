@@ -1,111 +1,88 @@
-import { useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
-
-import type { KonvaEventObject } from 'konva/lib/Node'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
 import { cn } from 'cn'
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
-import { ZOOM_FACTOR } from '../constants/annotation'
+import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
-import type { DrawingTool, Point } from '../types/annotation'
+
+import type { Annotation, AnnotationTarget, DrawingTool } from '../types/annotation'
+
+import { AnnotationShape } from './annotation-shape'
 import { CanvasControls } from './canvas-controls'
+import { PolygonActions } from './polygon-actions'
+import { PolygonDraft } from './polygon-draft'
 
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
   activeTool: DrawingTool
+  activeTarget: AnnotationTarget
+  annotations: Annotation[]
+  onAnnotationComplete: (annotation: Annotation) => void
 }
 
-export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCanvasProps) {
+export function AnnotationCanvas({
+  examinationImage,
+  activeTool,
+  activeTarget,
+  annotations,
+  onAnnotationComplete,
+}: AnnotationCanvasProps) {
   const { containerRef, width, height } = useContainerSize()
 
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
 
-  const isPanMode = activeTool === 'pan'
-
-  const [isPanning, setIsPanning] = useState(false)
-
-  const dragRef = useRef<{
-    pointerId: number
-    position: Point
-  } | null>(null)
-
-  const { zoom, transform, zoomBy, zoomIn, zoomOut, panBy, resetViewport } = useViewport({
+  const viewport = useViewport({
     width,
     height,
     imageWidth: examinationImage.width,
     imageHeight: examinationImage.height,
   })
 
+  const { zoom, transform, zoomIn, zoomOut, resetViewport } = viewport
+
   const canRender = width > 0 && height > 0 && image !== null
 
-  function handleWheel(event: KonvaEventObject<WheelEvent>) {
-    event.evt.preventDefault()
+  const {
+    isPanMode,
+    isFreehandMode,
+    isEllipseMode,
+    isDrawingMode,
+    isPanning,
+    drawingBlocked,
+    canvasMessage,
 
-    const stage = event.target.getStage()
-    const pointer = stage?.getPointerPosition()
+    draft,
+    polygonDraft,
+    polygonPreviewPoint,
+    ellipseDraft,
+    hasPolygonDraft,
 
-    if (!pointer || event.evt.deltaY === 0) return
+    handleWheel,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
 
-    const factor = event.evt.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR
+    handlePolygonComplete,
+    handlePolygonCancel,
+    handlePolygonRemoveLastPoint,
 
-    zoomBy(factor, pointer)
-  }
-
-  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!canRender || !isPanMode || event.button !== 0) return
-
-    if (dragRef.current) return
-
-    event.currentTarget.setPointerCapture(event.pointerId)
-
-    dragRef.current = {
-      pointerId: event.pointerId,
-      position: {
-        x: event.clientX,
-        y: event.clientY,
-      },
-    }
-
-    setIsPanning(true)
-  }
-
-  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current
-
-    if (!drag || drag.pointerId !== event.pointerId) return
-
-    const position = {
-      x: event.clientX,
-      y: event.clientY,
-    }
-
-    panBy({
-      x: position.x - drag.position.x,
-      y: position.y - drag.position.y,
-    })
-
-    dragRef.current = {
-      pointerId: event.pointerId,
-      position,
-    }
-  }
-
-  function stopPanning(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.pointerId !== event.pointerId) return
-
-    dragRef.current = null
-
-    setIsPanning(false)
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }
+    clearPolygonPreview,
+  } = useCanvasInteraction({
+    examinationImage,
+    activeTool,
+    activeTarget,
+    annotations,
+    onAnnotationComplete,
+    width,
+    height,
+    canRender,
+    viewport,
+  })
 
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
@@ -123,12 +100,16 @@ export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCan
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
+          isDrawingMode && 'touch-none',
+          isDrawingMode && !drawingBlocked && 'cursor-crosshair',
+          isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={stopPanning}
-        onPointerCancel={stopPanning}
-        onLostPointerCapture={stopPanning}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onLostPointerCapture={handlePointerCancel}
+        onPointerLeave={clearPolygonPreview}
       >
         {isLoading && (
           <div
@@ -167,24 +148,66 @@ export function AnnotationCanvas({ examinationImage, activeTool }: AnnotationCan
                   height={examinationImage.height}
                   listening={false}
                 />
+
+                {annotations.map((annotation) => (
+                  <AnnotationShape key={annotation.id} annotation={annotation} />
+                ))}
+
+                {draft && isFreehandMode && draft.target === activeTarget && (
+                  <AnnotationShape annotation={draft} isDraft />
+                )}
+
+                {hasPolygonDraft && polygonDraft && (
+                  <PolygonDraft
+                    annotation={polygonDraft}
+                    previewPoint={polygonPreviewPoint}
+                    scale={transform.scale}
+                  />
+                )}
+
+                {ellipseDraft && isEllipseMode && ellipseDraft.target === activeTarget && (
+                  <AnnotationShape annotation={ellipseDraft} isDraft />
+                )}
               </Group>
             </Layer>
           </Stage>
         )}
 
-        {canRender && isPanMode && (
-          <div className="pointer-events-none absolute top-3 left-3 rounded-md bg-black/40 px-2.5 py-1.5 text-xs text-white">
-            Drag to pan
+        {canRender && canvasMessage && (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
+          >
+            {canvasMessage}
           </div>
         )}
       </div>
 
+      {hasPolygonDraft && polygonDraft && (
+        <PolygonActions
+          pointCount={polygonDraft.points.length}
+          disabled={!canRender || drawingBlocked}
+          onUndoPoint={handlePolygonRemoveLastPoint}
+          onCancel={handlePolygonCancel}
+          onFinish={handlePolygonComplete}
+        />
+      )}
+
       <CanvasControls
         zoom={zoom}
-        disabled={!canRender}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onReset={resetViewport}
+        disabled={!canRender || draft !== null || ellipseDraft !== null || isPanning}
+        onZoomIn={() => {
+          clearPolygonPreview()
+          zoomIn()
+        }}
+        onZoomOut={() => {
+          clearPolygonPreview()
+          zoomOut()
+        }}
+        onReset={() => {
+          clearPolygonPreview()
+          resetViewport()
+        }}
       />
     </div>
   )

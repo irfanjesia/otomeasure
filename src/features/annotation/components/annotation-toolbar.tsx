@@ -68,11 +68,12 @@ export function AnnotationToolbar({ activeTool, onToolChange }: AnnotationToolba
       {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => (
         <Button
           key={value}
-          variant="ghost"
+          variant={activeTool === value ? 'default' : 'ghost'}
           size="icon-lg"
-          disabled
+          onClick={() => onToolChange(value)}
           aria-label={label}
-          title={`${label} — coming soon`}
+          aria-pressed={activeTool === value}
+          title={label}
         >
           <Icon />
         </Button>

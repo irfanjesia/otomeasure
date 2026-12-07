@@ -7,6 +7,8 @@ import type { AnnotationTarget } from '../types/annotation'
 interface AnnotationPanelProps {
   activeTarget: AnnotationTarget
   onTargetChange: (target: AnnotationTarget) => void
+  hasMembrane: boolean
+  perforationCount: number
 }
 
 const ANNOTATION_TARGETS = [
@@ -22,7 +24,12 @@ const ANNOTATION_TARGETS = [
   },
 ] as const
 
-export function AnnotationPanel({ activeTarget, onTargetChange }: AnnotationPanelProps) {
+export function AnnotationPanel({
+  activeTarget,
+  onTargetChange,
+  hasMembrane,
+  perforationCount,
+}: AnnotationPanelProps) {
   return (
     <Card>
       <CardHeader>
@@ -35,6 +42,14 @@ export function AnnotationPanel({ activeTarget, onTargetChange }: AnnotationPane
         <div className="space-y-2">
           {ANNOTATION_TARGETS.map(({ value, label, description }) => {
             const isActive = activeTarget === value
+
+            const isAnnotated = value === 'membrane' ? hasMembrane : perforationCount > 0
+
+            const status = isAnnotated
+              ? value === 'membrane'
+                ? 'Annotated'
+                : `${perforationCount} ${perforationCount === 1 ? 'annotation' : 'annotations'}`
+              : 'Not annotated'
 
             return (
               <button
@@ -61,7 +76,14 @@ export function AnnotationPanel({ activeTarget, onTargetChange }: AnnotationPane
 
                   <p className="text-xs text-muted-foreground">{description}</p>
 
-                  <p className="text-xs text-muted-foreground">Not annotated</p>
+                  <p
+                    className={cn(
+                      'text-xs',
+                      isAnnotated ? 'text-success' : 'text-muted-foreground',
+                    )}
+                  >
+                    {status}
+                  </p>
                 </div>
               </button>
             )
