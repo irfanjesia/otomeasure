@@ -65,24 +65,19 @@ export function AnnotationToolbar({ activeTool, onToolChange }: AnnotationToolba
 
       <Separator className="my-1 hidden xl:block" />
 
-      {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => {
-        const isSupported = value === 'freehand' || value === 'polygon'
-
-        return (
-          <Button
-            key={value}
-            variant={activeTool === value ? 'default' : 'ghost'}
-            size="icon-lg"
-            disabled={!isSupported}
-            onClick={() => onToolChange(value)}
-            aria-label={label}
-            aria-pressed={activeTool === value}
-            title={isSupported ? label : `${label} — coming soon`}
-          >
-            <Icon />
-          </Button>
-        )
-      })}
+      {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => (
+        <Button
+          key={value}
+          variant={activeTool === value ? 'default' : 'ghost'}
+          size="icon-lg"
+          onClick={() => onToolChange(value)}
+          aria-label={label}
+          aria-pressed={activeTool === value}
+          title={label}
+        >
+          <Icon />
+        </Button>
+      ))}
     </aside>
   )
 }

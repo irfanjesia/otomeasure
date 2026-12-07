@@ -36,3 +36,7 @@ export const POLYGON_MIN_AREA = 16
 export const POLYGON_VERTEX_RADIUS = 3
 
 export const POLYGON_START_VERTEX_RADIUS = 5
+
+export const ELLIPSE_MIN_RADIUS = 3
+
+export const ELLIPSE_MIN_AREA = 16

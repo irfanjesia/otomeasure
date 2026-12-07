@@ -11,6 +11,7 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { POLYGON_MIN_POINTS, ZOOM_FACTOR } from '../constants/annotation'
 import { useContainerSize } from '../hooks/use-container-size'
+import { useEllipseDrawing } from '../hooks/use-ellipse-drawing'
 import { useFreehandDrawing } from '../hooks/use-freehand-drawing'
 import { useLocalImage } from '../hooks/use-local-image'
 import { usePolygonDrawing } from '../hooks/use-polygon-drawing'
@@ -53,8 +54,9 @@ export function AnnotationCanvas({
   const isPanMode = activeTool === 'pan'
   const isFreehandMode = activeTool === 'freehand'
   const isPolygonMode = activeTool === 'polygon'
+  const isEllipseMode = activeTool === 'ellipse'
 
-  const isDrawingMode = isFreehandMode || isPolygonMode
+  const isDrawingMode = isFreehandMode || isPolygonMode || isEllipseMode
 
   const [isPanning, setIsPanning] = useState(false)
   const [drawingMessage, setDrawingMessage] = useState<string | null>(null)
@@ -108,6 +110,16 @@ export function AnnotationCanvas({
     cancelDrawing: cancelPolygonDrawing,
   } = usePolygonDrawing()
 
+  const {
+    draft: ellipseDraft,
+    startDrawing: startEllipseDrawing,
+    updateDrawing: updateEllipseDrawing,
+    finishDrawing: finishEllipseDrawing,
+    cancelDrawing: cancelEllipseDrawing,
+    isDrawingPointer: isEllipseDrawingPointer,
+    hasActiveDrawing: hasActiveEllipseDrawing,
+  } = useEllipseDrawing()
+
   const canRender = width > 0 && height > 0 && image !== null
 
   const hasMembrane = annotations.some((annotation) => annotation.target === 'membrane')
@@ -125,10 +137,11 @@ export function AnnotationCanvas({
   useEffect(() => {
     cancelDrawing()
     cancelPolygonDrawing()
+    cancelEllipseDrawing()
 
     drawingTransformRef.current = null
     polygonPressRef.current = null
-  }, [activeTool, activeTarget, cancelDrawing, cancelPolygonDrawing])
+  }, [activeTool, activeTarget, cancelDrawing, cancelPolygonDrawing, cancelEllipseDrawing])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -192,7 +205,8 @@ export function AnnotationCanvas({
 
     return (
       session !== null &&
-      isFreehandMode &&
+      canRender &&
+      (isFreehandMode || isEllipseMode) &&
       !drawingBlocked &&
       session.target === activeTarget &&
       session.width === width &&
@@ -211,7 +225,10 @@ export function AnnotationCanvas({
 
   function cancelCurrentDrawing(message: string | null = null) {
     cancelDrawing()
+    cancelEllipseDrawing()
+
     drawingTransformRef.current = null
+
     setDrawingMessage(message)
   }
 
@@ -233,7 +250,9 @@ export function AnnotationCanvas({
 
   function handlePolygonCancel() {
     cancelPolygonDrawing()
+
     polygonPressRef.current = null
+
     setDrawingMessage(null)
   }
 
@@ -249,7 +268,14 @@ export function AnnotationCanvas({
 
     event.evt.preventDefault()
 
-    if (hasActiveDrawing() || dragRef.current || polygonPressRef.current) return
+    if (
+      hasActiveDrawing() ||
+      hasActiveEllipseDrawing() ||
+      dragRef.current ||
+      polygonPressRef.current
+    ) {
+      return
+    }
 
     const stage = event.target.getStage()
     const pointer = stage?.getPointerPosition()
@@ -267,7 +293,14 @@ export function AnnotationCanvas({
       return
     }
 
-    if (dragRef.current || hasActiveDrawing() || polygonPressRef.current) return
+    if (
+      dragRef.current ||
+      hasActiveDrawing() ||
+      hasActiveEllipseDrawing() ||
+      polygonPressRef.current
+    ) {
+      return
+    }
 
     setDrawingMessage(null)
 
@@ -311,7 +344,9 @@ export function AnnotationCanvas({
       return
     }
 
-    if (!isFreehandMode || drawingBlocked) return
+    if ((!isFreehandMode && !isEllipseMode) || drawingBlocked) {
+      return
+    }
 
     const point = getImagePoint(event)
 
@@ -324,6 +359,12 @@ export function AnnotationCanvas({
       target: activeTarget,
       width,
       height,
+    }
+
+    if (isEllipseMode) {
+      startEllipseDrawing(point, activeTarget, event.pointerId, transform.scale)
+
+      return
     }
 
     startDrawing(point, activeTarget, event.pointerId, transform.scale)
@@ -378,7 +419,11 @@ export function AnnotationCanvas({
       return
     }
 
-    if (!isDrawingPointer(event.pointerId)) return
+    const isEllipsePointer = isEllipseDrawingPointer(event.pointerId)
+
+    if (!isDrawingPointer(event.pointerId) && !isEllipsePointer) {
+      return
+    }
 
     if (!isDrawingContextValid()) {
       cancelCurrentDrawing('Drawing cancelled. Please try again.')
@@ -391,6 +436,12 @@ export function AnnotationCanvas({
     if (!isInsideImage(point)) {
       cancelCurrentDrawing('Keep the boundary inside the image.')
       releasePointer(event)
+      return
+    }
+
+    if (isEllipsePointer) {
+      updateEllipseDrawing(point, event.pointerId, event.shiftKey)
+
       return
     }
 
@@ -457,7 +508,9 @@ export function AnnotationCanvas({
       return
     }
 
-    if (!isDrawingPointer(event.pointerId)) {
+    const isEllipsePointer = isEllipseDrawingPointer(event.pointerId)
+
+    if (!isDrawingPointer(event.pointerId) && !isEllipsePointer) {
       releasePointer(event)
       return
     }
@@ -476,7 +529,9 @@ export function AnnotationCanvas({
       return
     }
 
-    const annotation = finishDrawing(point, event.pointerId)
+    const annotation = isEllipsePointer
+      ? finishEllipseDrawing(point, event.pointerId, event.shiftKey)
+      : finishDrawing(point, event.pointerId)
 
     drawingTransformRef.current = null
 
@@ -486,7 +541,9 @@ export function AnnotationCanvas({
       onAnnotationComplete(annotation)
       setDrawingMessage(null)
     } else {
-      setDrawingMessage('Draw a larger closed boundary.')
+      setDrawingMessage(
+        isEllipsePointer ? 'Draw a larger ellipse.' : 'Draw a larger closed boundary.',
+      )
     }
   }
 
@@ -496,7 +553,7 @@ export function AnnotationCanvas({
       setPolygonPreviewPoint(null)
     }
 
-    if (isDrawingPointer(event.pointerId)) {
+    if (isDrawingPointer(event.pointerId) || isEllipseDrawingPointer(event.pointerId)) {
       cancelCurrentDrawing()
     }
 
@@ -514,7 +571,9 @@ export function AnnotationCanvas({
             ? hasPolygonDraft
               ? `${polygonDraft.points.length} points · Click start or finish`
               : 'Click or tap to place boundary points'
-            : 'Drag to trace · Esc to cancel'))
+            : isEllipseMode
+              ? 'Drag to draw · Shift for circle'
+              : 'Drag to trace · Esc to cancel'))
       : null
 
   return (
@@ -597,6 +656,10 @@ export function AnnotationCanvas({
                     scale={transform.scale}
                   />
                 )}
+
+                {ellipseDraft && isEllipseMode && ellipseDraft.target === activeTarget && (
+                  <AnnotationShape annotation={ellipseDraft} isDraft />
+                )}
               </Group>
             </Layer>
           </Stage>
@@ -642,7 +705,7 @@ export function AnnotationCanvas({
 
       <CanvasControls
         zoom={zoom}
-        disabled={!canRender || draft !== null || isPanning}
+        disabled={!canRender || draft !== null || ellipseDraft !== null || isPanning}
         onZoomIn={() => {
           setPolygonPreviewPoint(null)
           zoomIn()

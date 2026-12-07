@@ -26,3 +26,28 @@ export function getPolygonArea(points: Point[]): number {
 
   return Math.abs(area) / 2
 }
+
+export function getEllipseGeometry(start: Point, end: Point, constrainToCircle = false) {
+  let deltaX = end.x - start.x
+  let deltaY = end.y - start.y
+
+  if (constrainToCircle) {
+    const diameter = Math.min(Math.abs(deltaX), Math.abs(deltaY))
+
+    deltaX = Math.sign(deltaX) * diameter
+    deltaY = Math.sign(deltaY) * diameter
+  }
+
+  return {
+    center: {
+      x: start.x + deltaX / 2,
+      y: start.y + deltaY / 2,
+    },
+    radiusX: Math.abs(deltaX) / 2,
+    radiusY: Math.abs(deltaY) / 2,
+  }
+}
+
+export function getEllipseArea(radiusX: number, radiusY: number): number {
+  return Math.PI * radiusX * radiusY
+}
