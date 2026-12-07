@@ -18,3 +18,9 @@ export const MAX_ZOOM = 8
 export const ZOOM_FACTOR = 1.2
 
 export const ANNOTATION_STROKE_WIDTH = 2
+
+export const FREEHAND_MIN_POINTS = 3
+
+export const FREEHAND_POINT_DISTANCE = 2
+
+export const FREEHAND_MIN_AREA = 16

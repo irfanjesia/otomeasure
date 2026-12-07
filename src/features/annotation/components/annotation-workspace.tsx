@@ -25,8 +25,18 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
-  const { annotations, membrane, perforations } = useAnnotations()
+  const { annotations, membrane, perforations, addAnnotation } = useAnnotations()
 
+  function handleBack() {
+    if (
+      annotations.length > 0 &&
+      !window.confirm('Returning to examination setup will discard your annotations. Continue?')
+    ) {
+      return
+    }
+
+    onBack()
+  }
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
@@ -34,7 +44,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           <Button
             variant="outline"
             size="icon"
-            onClick={onBack}
+            onClick={handleBack}
             aria-label="Back to examination setup"
           >
             <ArrowLeft />
@@ -61,7 +71,9 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           <AnnotationCanvas
             examinationImage={image}
             activeTool={activeTool}
+            activeTarget={activeTarget}
             annotations={annotations}
+            onAnnotationComplete={addAnnotation}
           />
         </div>
 
