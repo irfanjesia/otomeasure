@@ -48,7 +48,7 @@ export function AnnotationShape({
   }
 
   return (
-    <Group listening={canSelect}>
+    <Group id={annotation.id} name="annotation-object" listening={canSelect}>
       {annotation.type === 'ellipse' ? (
         <Ellipse
           {...commonProps}

@@ -43,6 +43,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     canRedo,
 
     addAnnotation,
+    updateAnnotation,
     removeAnnotation,
     clearAnnotations,
 
@@ -270,6 +271,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             draftHistoryRef={draftHistoryRef}
             onDraftHistoryChange={setDraftHistory}
             onAnnotationComplete={addAnnotation}
+            onAnnotationUpdate={updateAnnotation}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
           />

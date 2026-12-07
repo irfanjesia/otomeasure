@@ -1,12 +1,14 @@
-import { useEffect, useImperativeHandle } from 'react'
+import { useEffect, useImperativeHandle, useRef } from 'react'
 import type { Ref } from 'react'
 
+import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
 import { cn } from 'cn'
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
+import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
@@ -18,6 +20,7 @@ import type {
   DraftHistoryActions,
   DraftHistoryState,
   DrawingTool,
+  Point,
 } from '../types/annotation'
 
 import { AnnotationShape } from './annotation-shape'
@@ -35,6 +38,7 @@ interface AnnotationCanvasProps {
   draftHistoryRef: Ref<DraftHistoryActions>
   onDraftHistoryChange: (state: DraftHistoryState) => void
   onAnnotationComplete: (annotation: Annotation) => void
+  onAnnotationUpdate: (annotation: Annotation) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
 }
@@ -49,9 +53,12 @@ export function AnnotationCanvas({
   draftHistoryRef,
   onDraftHistoryChange,
   onAnnotationComplete,
+  onAnnotationUpdate,
   onAnnotationSelect,
   onAnnotationDeselect,
 }: AnnotationCanvasProps) {
+  const stageRef = useRef<KonvaStage>(null)
+
   const { containerRef, width, height } = useContainerSize()
 
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
@@ -112,16 +119,54 @@ export function AnnotationCanvas({
     viewport,
   })
 
+  function getAnnotationId(point: Point): string | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit) return null
+
+    const annotationGroup = hit.getAncestors().find((node) => node.name() === 'annotation-object')
+
+    return annotationGroup?.id() ?? null
+  }
+
+  const movement = useAnnotationMovement({
+    enabled: canRender && isSelectMode,
+    annotations,
+    hiddenAnnotationIds,
+    selectedAnnotationId,
+    width,
+    height,
+    imageWidth: examinationImage.width,
+    imageHeight: examinationImage.height,
+    transform,
+    getAnnotationId,
+    onSelect: onAnnotationSelect,
+    onDeselect: onAnnotationDeselect,
+    onUpdate: onAnnotationUpdate,
+  })
+
   useImperativeHandle(draftHistoryRef, () => ({
-    undo: handleDraftUndo,
-    redo: handleDraftRedo,
+    undo: () => {
+      if (movement.isMoving) {
+        movement.cancelMovement()
+        return
+      }
+
+      handleDraftUndo()
+    },
+
+    redo: () => {
+      if (movement.isMoving) return
+
+      handleDraftRedo()
+    },
   }))
 
-  const {
-    isActive: isDraftHistoryActive,
-    canUndo: canUndoDraft,
-    canRedo: canRedoDraft,
-  } = draftHistory
+  const isDraftHistoryActive = movement.isMoving || draftHistory.isActive
+
+  const canUndoDraft = movement.isMoving || draftHistory.canUndo
+
+  const canRedoDraft = !movement.isMoving && draftHistory.canRedo
 
   useEffect(() => {
     onDraftHistoryChange({
@@ -132,9 +177,11 @@ export function AnnotationCanvas({
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
 
   const instruction = isSelectMode
-    ? selectedAnnotationId
-      ? 'Annotation selected'
-      : 'Click or tap an annotation to select'
+    ? movement.isMoving
+      ? 'Drag to move · Esc to cancel'
+      : selectedAnnotationId
+        ? 'Drag selected annotation to move'
+        : 'Click or tap an annotation to select'
     : canvasMessage
 
   return (
@@ -151,18 +198,19 @@ export function AnnotationCanvas({
         ref={containerRef}
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
-          isSelectMode && 'cursor-default',
+          isSelectMode && 'cursor-default touch-none',
+          movement.isMoving && 'cursor-move',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-        onLostPointerCapture={handlePointerCancel}
+        onPointerDown={isSelectMode ? movement.handlePointerDown : handlePointerDown}
+        onPointerMove={isSelectMode ? movement.handlePointerMove : handlePointerMove}
+        onPointerUp={isSelectMode ? movement.handlePointerUp : handlePointerUp}
+        onPointerCancel={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
+        onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
         onPointerLeave={clearPolygonPreview}
       >
         {isLoading && (
@@ -189,18 +237,19 @@ export function AnnotationCanvas({
 
         {canRender && (
           <Stage
+            ref={stageRef}
             width={width}
             height={height}
-            onWheel={handleWheel}
-            onClick={(event) => {
-              if (isSelectMode && event.target === event.target.getStage()) {
-                onAnnotationDeselect()
+            onWheel={(event) => {
+              if (movement.isMoving) {
+                if (!event.evt.ctrlKey && !event.evt.metaKey) {
+                  event.evt.preventDefault()
+                }
+
+                return
               }
-            }}
-            onTap={(event) => {
-              if (isSelectMode && event.target === event.target.getStage()) {
-                onAnnotationDeselect()
-              }
+
+              handleWheel(event)
             }}
           >
             <Layer>
@@ -219,16 +268,20 @@ export function AnnotationCanvas({
 
                 {annotations
                   .filter((annotation) => !hiddenAnnotationIds.has(annotation.id))
-                  .map((annotation) => (
-                    <AnnotationShape
-                      key={annotation.id}
-                      annotation={annotation}
-                      isSelected={annotation.id === selectedAnnotationId}
-                      isSelectable={isSelectMode}
-                      scale={transform.scale}
-                      onSelect={onAnnotationSelect}
-                    />
-                  ))}
+                  .map((annotation) => {
+                    const displayedAnnotation =
+                      movement.preview?.id === annotation.id ? movement.preview : annotation
+
+                    return (
+                      <AnnotationShape
+                        key={annotation.id}
+                        annotation={displayedAnnotation}
+                        isSelected={annotation.id === selectedAnnotationId}
+                        isSelectable={isSelectMode}
+                        scale={transform.scale}
+                      />
+                    )
+                  })}
 
                 {draft && isFreehandMode && draft.target === activeTarget && (
                   <AnnotationShape annotation={draft} isDraft />
@@ -272,7 +325,9 @@ export function AnnotationCanvas({
 
       <CanvasControls
         zoom={zoom}
-        disabled={!canRender || draft !== null || ellipseDraft !== null || isPanning}
+        disabled={
+          !canRender || draft !== null || ellipseDraft !== null || isPanning || movement.isMoving
+        }
         onZoomIn={() => {
           clearPolygonPreview()
           zoomIn()

@@ -91,3 +91,43 @@ export function getAnnotationBounds(annotation: Annotation) {
     height: maxY - minY,
   }
 }
+
+export function translateAnnotation(annotation: Annotation, delta: Point): Annotation {
+  if (annotation.type === 'ellipse') {
+    return {
+      ...annotation,
+      center: {
+        x: annotation.center.x + delta.x,
+        y: annotation.center.y + delta.y,
+      },
+    }
+  }
+
+  return {
+    ...annotation,
+    points: annotation.points.map((point) => ({
+      x: point.x + delta.x,
+      y: point.y + delta.y,
+    })),
+  }
+}
+
+export function constrainAnnotationTranslation(
+  annotation: Annotation,
+  delta: Point,
+  imageWidth: number,
+  imageHeight: number,
+): Point {
+  const bounds = getAnnotationBounds(annotation)
+
+  const minX = -bounds.x
+  const minY = -bounds.y
+
+  const maxX = imageWidth - bounds.x - bounds.width
+  const maxY = imageHeight - bounds.y - bounds.height
+
+  return {
+    x: minX <= maxX ? Math.min(maxX, Math.max(minX, delta.x)) : 0,
+    y: minY <= maxY ? Math.min(maxY, Math.max(minY, delta.y)) : 0,
+  }
+}
