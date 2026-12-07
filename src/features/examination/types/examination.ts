@@ -1,4 +1,4 @@
-export type EarSide = 'right' | 'left'
+export type EarSide = 'left' | 'right'
 
 export interface ExaminationImage {
   file: File
@@ -9,4 +9,9 @@ export interface ExaminationImage {
 export interface ExaminationData {
   earSide: EarSide | null
   image: ExaminationImage | null
+}
+
+export interface ReadyExamination {
+  earSide: EarSide
+  image: ExaminationImage
 }

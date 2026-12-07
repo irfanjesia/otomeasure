@@ -1,21 +1,34 @@
-import { useState } from 'react'
-import { CheckCircle2, ShieldCheck } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
-import type { EarSide, ExaminationImage } from '../types/examination'
+import type { ExaminationData, ReadyExamination } from '../types/examination'
 
 import { EarSideSelector } from './ear-side-selector'
 import { ExaminationGuide } from './examination-guide'
 import { ImageUploadZone } from './image-upload-zone'
 
-export function ExaminationSetup() {
-  const [earSide, setEarSide] = useState<EarSide | null>(null)
+interface ExaminationSetupProps {
+  examination: ExaminationData
+  onChange: (examination: ExaminationData) => void
+  onStart: (examination: ReadyExamination) => void
+}
 
-  const [image, setImage] = useState<ExaminationImage | null>(null)
+export function ExaminationSetup({ examination, onChange, onStart }: ExaminationSetupProps) {
+  const { earSide, image } = examination
 
   const isReady = earSide !== null && image !== null
+
+  function handleStartExamination() {
+    if (!earSide || !image) return
+
+    onStart({
+      earSide,
+      image,
+    })
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -37,11 +50,27 @@ export function ExaminationSetup() {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          <EarSideSelector value={earSide} onChange={setEarSide} />
+          <EarSideSelector
+            value={earSide}
+            onChange={(value) =>
+              onChange({
+                ...examination,
+                earSide: value,
+              })
+            }
+          />
 
           <Separator />
 
-          <ImageUploadZone image={image} onChange={setImage} />
+          <ImageUploadZone
+            image={image}
+            onChange={(value) =>
+              onChange({
+                ...examination,
+                image: value,
+              })
+            }
+          />
 
           {isReady && (
             <div
@@ -54,7 +83,7 @@ export function ExaminationSetup() {
                 <p className="text-sm font-medium text-success">Examination ready</p>
 
                 <p className="text-xs text-muted-foreground">
-                  {earSide === 'right' ? 'Right ear (AD)' : 'Left ear (AS)'}
+                  {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
                   {' · Image successfully loaded'}
                 </p>
               </div>
@@ -63,12 +92,24 @@ export function ExaminationSetup() {
 
           <Separator />
 
-          <div className="flex items-start gap-2">
-            <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
 
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Images are processed locally on your device and are not uploaded to a server.
-            </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Images are processed locally on your device and are not uploaded to a server.
+              </p>
+            </div>
+
+            <Button
+              size="lg"
+              className="w-full shrink-0 sm:w-auto"
+              disabled={!isReady}
+              onClick={handleStartExamination}
+            >
+              Start examination
+              <ArrowRight data-icon="inline-end" />
+            </Button>
           </div>
         </CardContent>
       </Card>
