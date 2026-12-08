@@ -73,7 +73,7 @@ export function AnnotationList({
           </p>
         </div>
       ) : (
-        <div className="space-y-1.5">
+        <div role="list" aria-label="Annotation objects" className="space-y-1.5">
           {items.map(({ annotation, label }) => {
             const isSelected = selectedAnnotationId === annotation.id
 
@@ -84,6 +84,7 @@ export function AnnotationList({
             return (
               <div
                 key={annotation.id}
+                role="listitem"
                 className={cn(
                   'flex items-center gap-1 rounded-lg border pr-1.5 transition-colors',
                   isSelected ? 'border-primary bg-primary/5' : 'border-border',
@@ -127,7 +128,7 @@ export function AnnotationList({
                     title={visibilityLabel}
                     onClick={() => onToggleVisibility(annotation.id)}
                   >
-                    {isHidden ? <EyeOff /> : <Eye />}
+                    {isHidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                   </Button>
 
                   <Button
@@ -138,7 +139,7 @@ export function AnnotationList({
                     title={`Delete ${label}`}
                     onClick={() => onDelete(annotation.id)}
                   >
-                    <Trash2 />
+                    <Trash2 aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -151,7 +152,7 @@ export function AnnotationList({
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">1 object selected</p>
 
-          <Button variant="ghost" size="xs" onClick={onDeselect}>
+          <Button variant="ghost" size="xs" aria-label="Deselect annotation" onClick={onDeselect}>
             Deselect
           </Button>
         </div>
@@ -168,9 +169,10 @@ export function AnnotationList({
             variant="ghost"
             size="sm"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            aria-label="Clear all annotations"
             onClick={onClearAll}
           >
-            <Trash2 />
+            <Trash2 aria-hidden="true" />
             Clear all
           </Button>
         </div>

@@ -34,9 +34,19 @@ export function MeasurementSummary({
               measurement.data.perforationCount === 1 ? 'perforation' : 'perforations'
             }`
 
+  const announcement = data
+    ? `Total perforation: ${formatPercentage(data.perforationPercentage)}. ${statusMessage}.`
+    : isInteractionActive
+      ? ''
+      : statusMessage
+
   return (
     <Card className="gap-0 py-3">
       <CardContent className="space-y-2 px-3">
+        <p role="status" aria-atomic="true" className="sr-only">
+          {announcement}
+        </p>
+
         <p className="text-xs font-medium text-muted-foreground">Total perforation</p>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -55,7 +65,7 @@ export function MeasurementSummary({
             aria-haspopup="dialog"
             aria-label="Export examination result"
           >
-            <Download data-icon="inline-start" />
+            <Download data-icon="inline-start" aria-hidden="true" />
             Export
           </Button>
         </div>
@@ -82,7 +92,6 @@ export function MeasurementSummary({
         )}
 
         <p
-          role="status"
           className={
             !isInteractionActive && measurement.status === 'invalid'
               ? 'text-xs text-destructive'

@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import { cn } from 'cn'
 import { Info } from 'lucide-react'
 
@@ -33,6 +35,8 @@ export function AnnotationTargetSelector({
   perforationCount,
   layout = 'vertical',
 }: AnnotationTargetSelectorProps) {
+  const selectorId = useId()
+
   return (
     <div className="space-y-3">
       <div
@@ -42,6 +46,8 @@ export function AnnotationTargetSelector({
       >
         {ANNOTATION_TARGETS.map(({ value, label, shortLabel }) => {
           const isActive = activeTarget === value
+
+          const statusId = `${selectorId}-${value}-status`
 
           const isAnnotated = value === 'membrane' ? hasMembrane : perforationCount > 0
 
@@ -56,7 +62,8 @@ export function AnnotationTargetSelector({
             <button
               key={value}
               type="button"
-              aria-label={`${label}, ${status}`}
+              aria-label={label}
+              aria-describedby={statusId}
               aria-pressed={isActive}
               onClick={() => onTargetChange(value)}
               className={cn(
@@ -79,6 +86,7 @@ export function AnnotationTargetSelector({
                 </p>
 
                 <p
+                  id={statusId}
                   className={cn('text-xs', isAnnotated ? 'text-success' : 'text-muted-foreground')}
                 >
                   {status}

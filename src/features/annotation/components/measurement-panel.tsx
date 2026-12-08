@@ -42,7 +42,11 @@ export function MeasurementPanel({
 
       <CardContent className="space-y-4">
         {issues.length > 0 && (
-          <div className="space-y-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+          <div
+            role="group"
+            aria-label="Invalid annotations"
+            className="space-y-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+          >
             <div className="flex items-center gap-2 text-destructive">
               <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
 
@@ -66,6 +70,7 @@ export function MeasurementPanel({
                             key={id}
                             variant="outline"
                             size="xs"
+                            aria-label={`Select ${getAnnotationLabel(id, annotations)} for correction`}
                             onClick={() => onAnnotationSelect(id)}
                             className="text-xs"
                           >
@@ -133,6 +138,7 @@ export function MeasurementPanel({
                   <button
                     key={perforation.annotationId}
                     type="button"
+                    aria-label={`Select ${getAnnotationLabel(perforation.annotationId, annotations)}, area ${formatArea(perforation.area)}, ${formatPercentage(perforation.percentage)} of membrane`}
                     onClick={() => onAnnotationSelect(perforation.annotationId)}
                     className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
@@ -141,6 +147,7 @@ export function MeasurementPanel({
                       style={{
                         backgroundColor: ANNOTATION_COLORS.perforation,
                       }}
+                      aria-hidden="true"
                     />
 
                     <div className="min-w-0 flex-1">
