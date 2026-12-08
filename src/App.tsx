@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
 import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
@@ -13,8 +13,22 @@ function App() {
 
   const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
 
+  const isWorkspace = activeExamination !== null
+
+  const previousWorkspace = useRef(isWorkspace)
+
+  useEffect(() => {
+    if (previousWorkspace.current === isWorkspace) return
+
+    previousWorkspace.current = isWorkspace
+
+    const heading = document.querySelector<HTMLElement>('[data-page-heading]')
+
+    heading?.focus()
+  }, [isWorkspace])
+
   return (
-    <AppLayout workspaceMode={activeExamination !== null}>
+    <AppLayout workspaceMode={isWorkspace}>
       {activeExamination ? (
         <AnnotationWorkspace
           examination={activeExamination}

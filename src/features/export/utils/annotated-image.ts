@@ -7,24 +7,22 @@ const MIN_STROKE_WIDTH = 1
 const STROKE_WIDTH_RATIO = 0.003
 const FILL_OPACITY = 0.1
 
-function loadImage(file: File): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file)
+async function loadImage(file: File): Promise<HTMLImageElement> {
+  const objectUrl = URL.createObjectURL(file)
 
+  try {
     const image = new Image()
 
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl)
-      resolve(image)
-    }
-
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('Unable to load the examination image.'))
-    }
-
     image.src = objectUrl
-  })
+
+    await image.decode()
+
+    return image
+  } catch {
+    throw new Error('Unable to load the examination image.')
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
 }
 
 function drawAnnotation(

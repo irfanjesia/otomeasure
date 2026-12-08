@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 
+import { getHistoryShortcut, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
+
 interface UseAnnotationHistoryShortcutsOptions {
   canUndo: boolean
   canRedo: boolean
@@ -15,34 +17,11 @@ export function useAnnotationHistoryShortcuts({
 }: UseAnnotationHistoryShortcutsOptions) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        return
-      }
+      if (shouldIgnoreKeyboardEvent(event)) return
 
-      if (event.defaultPrevented || event.isComposing || event.repeat) {
-        return
-      }
+      const shortcut = getHistoryShortcut(event)
 
-      const target = event.target
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      ) {
-        return
-      }
-
-      if ((!event.ctrlKey && !event.metaKey) || event.altKey) {
-        return
-      }
-
-      const key = event.key.toLowerCase()
-
-      const isUndo = key === 'z' && !event.shiftKey
-
-      const isRedo = (key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey)
-
-      if (isUndo) {
+      if (shortcut === 'undo') {
         event.preventDefault()
 
         if (canUndo) {
@@ -52,7 +31,7 @@ export function useAnnotationHistoryShortcuts({
         return
       }
 
-      if (isRedo) {
+      if (shortcut === 'redo') {
         event.preventDefault()
 
         if (canRedo) {

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import { DEFAULT_ZOOM, ZOOM_FACTOR } from '../constants/annotation'
+
 import type { Point, ViewportTransform } from '../types/annotation'
+
 import { clampZoom, getFitToViewTransform, getZoomedTransform } from '../utils/viewport'
 
 interface UseViewportOptions {
@@ -13,12 +15,12 @@ interface UseViewportOptions {
 
 interface ViewportState {
   zoom: number
-  offset: Point
+  imageOffset: Point
 }
 
 const INITIAL_VIEWPORT: ViewportState = {
   zoom: DEFAULT_ZOOM,
-  offset: { x: 0, y: 0 },
+  imageOffset: { x: 0, y: 0 },
 }
 
 export function useViewport({ width, height, imageWidth, imageHeight }: UseViewportOptions) {
@@ -26,14 +28,17 @@ export function useViewport({ width, height, imageWidth, imageHeight }: UseViewp
 
   const fitTransform = getFitToViewTransform(width, height, imageWidth, imageHeight)
 
+  const canTransform =
+    width > 0 && height > 0 && Number.isFinite(fitTransform.scale) && fitTransform.scale > 0
+
   function getTransform(state: ViewportState): ViewportTransform {
     const scale = fitTransform.scale * state.zoom
 
     return {
       scale,
       position: {
-        x: (width - imageWidth * scale) / 2 + state.offset.x,
-        y: (height - imageHeight * scale) / 2 + state.offset.y,
+        x: (width - imageWidth * scale) / 2 + state.imageOffset.x * scale,
+        y: (height - imageHeight * scale) / 2 + state.imageOffset.y * scale,
       },
     }
   }
@@ -41,6 +46,8 @@ export function useViewport({ width, height, imageWidth, imageHeight }: UseViewp
   const transform = getTransform(viewport)
 
   function zoomBy(factor: number, anchor?: Point) {
+    if (!canTransform || !Number.isFinite(factor) || factor <= 0) return
+
     const zoomAnchor = anchor ?? {
       x: width / 2,
       y: height / 2,
@@ -57,11 +64,13 @@ export function useViewport({ width, height, imageWidth, imageHeight }: UseViewp
         zoomAnchor,
       )
 
+      const nextScale = nextTransform.scale
+
       return {
         zoom: nextZoom,
-        offset: {
-          x: nextTransform.position.x - (width - imageWidth * nextTransform.scale) / 2,
-          y: nextTransform.position.y - (height - imageHeight * nextTransform.scale) / 2,
+        imageOffset: {
+          x: (nextTransform.position.x - (width - imageWidth * nextScale) / 2) / nextScale,
+          y: (nextTransform.position.y - (height - imageHeight * nextScale) / 2) / nextScale,
         },
       }
     })
@@ -76,13 +85,19 @@ export function useViewport({ width, height, imageWidth, imageHeight }: UseViewp
   }
 
   function panBy(delta: Point) {
-    setViewport((previous) => ({
-      ...previous,
-      offset: {
-        x: previous.offset.x + delta.x,
-        y: previous.offset.y + delta.y,
-      },
-    }))
+    if (!canTransform || !Number.isFinite(delta.x) || !Number.isFinite(delta.y)) return
+
+    setViewport((previous) => {
+      const scale = fitTransform.scale * previous.zoom
+
+      return {
+        ...previous,
+        imageOffset: {
+          x: previous.imageOffset.x + delta.x / scale,
+          y: previous.imageOffset.y + delta.y / scale,
+        },
+      }
+    })
   }
 
   function resetViewport() {

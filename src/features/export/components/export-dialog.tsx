@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { RefObject } from 'react'
 import {
   Download,
   FileSpreadsheet,
@@ -55,9 +56,10 @@ interface ExportDialogProps {
   file: File
   data: ExaminationExportData
   onClose: () => void
+  returnFocusRef: RefObject<HTMLButtonElement | null>
 }
 
-export function ExportDialog({ file, data, onClose }: ExportDialogProps) {
+export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>('pdf')
 
   const { isExporting, error, clearError, exportExamination } = useExaminationExport()
@@ -95,6 +97,7 @@ export function ExportDialog({ file, data, onClose }: ExportDialogProps) {
       }}
     >
       <DialogContent
+        finalFocus={returnFocusRef}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
         showCloseButton={!isExporting}
       >
@@ -221,12 +224,16 @@ export function ExportDialog({ file, data, onClose }: ExportDialogProps) {
           <Button onClick={handleExport} disabled={isExporting} aria-busy={isExporting}>
             {isExporting ? (
               <>
-                <LoaderCircle data-icon="inline-start" className="animate-spin" />
+                <LoaderCircle
+                  data-icon="inline-start"
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
                 Generating {format.toUpperCase()}...
               </>
             ) : (
               <>
-                <Download data-icon="inline-start" />
+                <Download data-icon="inline-start" aria-hidden="true" />
                 Export {format.toUpperCase()}
               </>
             )}

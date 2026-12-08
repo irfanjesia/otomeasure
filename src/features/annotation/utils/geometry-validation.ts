@@ -55,11 +55,25 @@ function getOrientation(first: Point, second: Point, third: Point): number {
 
 export function isPointOnSegment(point: Point, start: Point, end: Point): boolean {
   return (
-    getOrientation(start, end, point) === 0 &&
     point.x >= Math.min(start.x, end.x) - GEOMETRY_EPSILON &&
     point.x <= Math.max(start.x, end.x) + GEOMETRY_EPSILON &&
     point.y >= Math.min(start.y, end.y) - GEOMETRY_EPSILON &&
-    point.y <= Math.max(start.y, end.y) + GEOMETRY_EPSILON
+    point.y <= Math.max(start.y, end.y) + GEOMETRY_EPSILON &&
+    getOrientation(start, end, point) === 0
+  )
+}
+
+function doSegmentBoundsOverlap(
+  firstStart: Point,
+  firstEnd: Point,
+  secondStart: Point,
+  secondEnd: Point,
+): boolean {
+  return (
+    Math.max(firstStart.x, firstEnd.x) + GEOMETRY_EPSILON >= Math.min(secondStart.x, secondEnd.x) &&
+    Math.max(secondStart.x, secondEnd.x) + GEOMETRY_EPSILON >= Math.min(firstStart.x, firstEnd.x) &&
+    Math.max(firstStart.y, firstEnd.y) + GEOMETRY_EPSILON >= Math.min(secondStart.y, secondEnd.y) &&
+    Math.max(secondStart.y, secondEnd.y) + GEOMETRY_EPSILON >= Math.min(firstStart.y, firstEnd.y)
   )
 }
 
@@ -69,6 +83,10 @@ export function doSegmentsIntersect(
   secondStart: Point,
   secondEnd: Point,
 ): boolean {
+  if (!doSegmentBoundsOverlap(firstStart, firstEnd, secondStart, secondEnd)) {
+    return false
+  }
+
   const firstOrientation = getOrientation(firstStart, firstEnd, secondStart)
 
   const secondOrientation = getOrientation(firstStart, firstEnd, secondEnd)

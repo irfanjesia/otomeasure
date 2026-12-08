@@ -1,4 +1,4 @@
-import { Download, Info, TriangleAlert } from 'lucide-react'
+import { Info, TriangleAlert } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,7 +22,6 @@ interface MeasurementPanelProps {
   annotations: Annotation[]
   isInteractionActive: boolean
   onAnnotationSelect: (id: string) => void
-  onExport: () => void
 }
 
 export function MeasurementPanel({
@@ -30,100 +29,24 @@ export function MeasurementPanel({
   annotations,
   isInteractionActive,
   onAnnotationSelect,
-  onExport,
 }: MeasurementPanelProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
   const issues = !isInteractionActive && measurement.status === 'invalid' ? measurement.issues : []
 
-  const statusMessage = isInteractionActive
-    ? 'Finish the current annotation or edit'
-    : measurement.status === 'awaiting-membrane'
-      ? 'Awaiting tympanic membrane annotation'
-      : measurement.status === 'awaiting-perforation'
-        ? 'Awaiting perforation annotation'
-        : measurement.status === 'invalid'
-          ? 'Annotation correction required'
-          : `${measurement.data.perforationCount} annotated ${
-              measurement.data.perforationCount === 1 ? 'perforation' : 'perforations'
-            }`
-
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Measurement</CardTitle>
-
-        <p className="text-sm text-muted-foreground">Tympanic membrane analysis</p>
+        <CardTitle>Measurement details</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Total perforation</p>
-
-          <div className="flex items-baseline gap-1">
-            {data ? (
-              <span className="text-4xl font-semibold tracking-tight text-primary tabular-nums">
-                {formatPercentage(data.perforationPercentage)}
-              </span>
-            ) : (
-              <span className="text-4xl font-semibold tracking-tight text-muted-foreground tabular-nums">
-                —
-              </span>
-            )}
-          </div>
-
-          {data ? (
-            <>
-              <div
-                role="img"
-                aria-label={`Perforated area ${formatPercentage(data.perforationPercentage)}, remaining area ${formatPercentage(data.remainingPercentage)}`}
-                className="h-2 overflow-hidden rounded-full"
-                style={{
-                  backgroundColor: ANNOTATION_COLORS.membrane,
-                }}
-              >
-                <div
-                  className="h-full transition-[width] duration-200"
-                  style={{
-                    width: `${data.perforationPercentage}%`,
-                    backgroundColor: ANNOTATION_COLORS.perforation,
-                  }}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{
-                      backgroundColor: ANNOTATION_COLORS.perforation,
-                    }}
-                  />
-                  Perforated
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{
-                      backgroundColor: ANNOTATION_COLORS.membrane,
-                    }}
-                  />
-                  Remaining
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="h-2 overflow-hidden rounded-full bg-muted" />
-          )}
-
-          <p role="status" className="text-xs text-muted-foreground">
-            {statusMessage}
-          </p>
-        </div>
-
         {issues.length > 0 && (
-          <div className="space-y-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+          <div
+            role="group"
+            aria-label="Invalid annotations"
+            className="space-y-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+          >
             <div className="flex items-center gap-2 text-destructive">
               <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
 
@@ -147,6 +70,7 @@ export function MeasurementPanel({
                             key={id}
                             variant="outline"
                             size="xs"
+                            aria-label={`Select ${getAnnotationLabel(id, annotations)} for correction`}
                             onClick={() => onAnnotationSelect(id)}
                             className="text-xs"
                           >
@@ -167,8 +91,6 @@ export function MeasurementPanel({
             </p>
           </div>
         )}
-
-        <Separator />
 
         <dl className="space-y-3 text-sm">
           <div className="flex items-center justify-between gap-2">
@@ -216,6 +138,7 @@ export function MeasurementPanel({
                   <button
                     key={perforation.annotationId}
                     type="button"
+                    aria-label={`Select ${getAnnotationLabel(perforation.annotationId, annotations)}, area ${formatArea(perforation.area)}, ${formatPercentage(perforation.percentage)} of membrane`}
                     onClick={() => onAnnotationSelect(perforation.annotationId)}
                     className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
@@ -224,6 +147,7 @@ export function MeasurementPanel({
                       style={{
                         backgroundColor: ANNOTATION_COLORS.perforation,
                       }}
+                      aria-hidden="true"
                     />
 
                     <div className="min-w-0 flex-1">
@@ -256,11 +180,6 @@ export function MeasurementPanel({
             surface areas. Hidden annotations are included.
           </p>
         </div>
-
-        <Button className="w-full" disabled={!data} onClick={onExport} aria-haspopup="dialog">
-          <Download data-icon="inline-start" />
-          Export result
-        </Button>
       </CardContent>
     </Card>
   )

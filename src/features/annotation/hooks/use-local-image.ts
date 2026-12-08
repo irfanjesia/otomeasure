@@ -43,6 +43,8 @@ export function useLocalImage(file: File) {
       image.onload = null
       image.onerror = null
 
+      image.removeAttribute('src')
+
       URL.revokeObjectURL(objectUrl)
     }
   }, [file])

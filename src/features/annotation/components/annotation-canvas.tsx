@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
 
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
@@ -72,6 +72,9 @@ export function AnnotationCanvas({
   onAnnotationDeselect,
 }: AnnotationCanvasProps) {
   const stageRef = useRef<KonvaStage>(null)
+
+  const canvasLabelId = useId()
+  const canvasDescriptionId = useId()
 
   const { containerRef, width, height } = useContainerSize()
 
@@ -353,14 +356,18 @@ export function AnnotationCanvas({
             ? 'Drag boundary points · Esc to exit'
             : selectedAnnotationId
               ? 'Drag to move · Use handles to resize'
-              : 'Click or tap an annotation to select'
+              : annotations.length === 0
+                ? 'Choose a drawing tool to begin'
+                : 'Click or tap an annotation to select'
     : canvasMessage
 
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
+    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm font-medium">Otoscopic image</p>
+          <p id={canvasLabelId} className="text-sm font-medium">
+            Otoscopic image
+          </p>
 
           {isPolygonSelected && (
             <div
@@ -396,10 +403,24 @@ export function AnnotationCanvas({
         </p>
       </div>
 
+      <p id={canvasDescriptionId} className="sr-only">
+        Interactive image annotation canvas. Drawing and editing boundaries require pointer input.
+        Use the annotation toolbar to select a tool. Existing annotations can be selected and
+        managed from the annotation objects panel. Focus this canvas to use drawing tool keyboard
+        shortcuts.
+      </p>
+
       <div
         ref={containerRef}
+        role="region"
+        aria-labelledby={canvasLabelId}
+        aria-describedby={canvasDescriptionId}
+        aria-busy={isLoading}
+        tabIndex={0}
+        data-annotation-canvas
         className={cn(
-          'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
+          'relative h-[clamp(240px,45dvh,420px)] min-h-0 w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-auto lg:flex-1',
+          'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
@@ -408,7 +429,17 @@ export function AnnotationCanvas({
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         style={isSelectMode ? { cursor: selectCursor } : undefined}
-        onPointerDown={isSelectMode ? handleSelectPointerDown : handlePointerDown}
+        onPointerDown={(event) => {
+          if (event.isPrimary && event.button === 0) {
+            event.currentTarget.focus({ preventScroll: true })
+          }
+
+          if (isSelectMode) {
+            handleSelectPointerDown(event)
+          } else {
+            handlePointerDown(event)
+          }
+        }}
         onPointerMove={isSelectMode ? handleSelectPointerMove : handlePointerMove}
         onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
         onPointerCancel={(event) => {

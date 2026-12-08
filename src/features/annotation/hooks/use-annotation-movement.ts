@@ -12,6 +12,7 @@ import {
   translateAnnotation,
 } from '../utils/geometry'
 
+import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 import { screenToImagePoint } from '../utils/viewport'
 
 const MOVEMENT_THRESHOLD = 4
@@ -113,26 +114,7 @@ export function useAnnotationMovement({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        return
-      }
-
-      if (
-        !enabled ||
-        event.key !== 'Escape' ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.repeat
-      ) {
-        return
-      }
-
-      const target = event.target
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      ) {
+      if (!enabled || event.key !== 'Escape' || shouldIgnoreKeyboardEvent(event)) {
         return
       }
 

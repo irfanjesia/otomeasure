@@ -12,10 +12,10 @@ interface EarSideSelectorProps {
 
 export function EarSideSelector({ value, onChange }: EarSideSelectorProps) {
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="text-sm font-medium">Examination side</legend>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1">
         {EAR_SIDE_OPTIONS.map((option) => {
           const isSelected = value === option.value
 
@@ -23,7 +23,7 @@ export function EarSideSelector({ value, onChange }: EarSideSelectorProps) {
             <label
               key={option.value}
               className={cn(
-                'relative flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-4 transition-colors',
+                'relative flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-3 transition-colors',
                 'hover:border-primary/50',
                 'focus-within:ring-2 focus-within:ring-ring',
                 isSelected && 'border-primary bg-accent',
