@@ -22,6 +22,17 @@ import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
+import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
+
+type ConfirmationAction =
+  { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
+
+interface ConfirmationContent {
+  title: string
+  description: string
+  confirmLabel: string
+  variant: 'delete' | 'leave'
+}
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
@@ -34,6 +45,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
+
+  const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
 
   const {
     annotations,
@@ -108,21 +121,12 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     }
   }
 
-  function handleDeleteAnnotation(id: string) {
+  function deleteAnnotation(id: string) {
     const annotation = annotations.find((item) => item.id === id)
 
     if (!annotation) return
 
     if (annotation.target === 'membrane') {
-      const message =
-        perforations.length > 0
-          ? `Deleting the tympanic membrane will also delete ${perforations.length} ${
-              perforations.length === 1 ? 'perforation' : 'perforations'
-            }. Continue?`
-          : 'Delete the tympanic membrane annotation?'
-
-      if (!window.confirm(message)) return
-
       clearSelection()
       setHiddenAnnotationIds(new Set())
       setActiveTarget('membrane')
@@ -145,19 +149,38 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     removeAnnotation(id)
   }
 
-  function handleClearAnnotations() {
-    if (annotations.length === 0) return
+  function handleDeleteAnnotation(id: string) {
+    const annotation = annotations.find((item) => item.id === id)
 
-    if (!window.confirm('Clear all annotations from this examination?')) {
+    if (!annotation) return
+
+    if (annotation.target === 'membrane') {
+      setConfirmationAction({
+        type: 'delete-membrane',
+        id,
+      })
+
       return
     }
 
+    deleteAnnotation(id)
+  }
+
+  function clearAllAnnotations() {
     clearSelection()
     setHiddenAnnotationIds(new Set())
     setActiveTool('select')
     setActiveTarget('membrane')
 
     clearAnnotations()
+  }
+
+  function handleClearAnnotations() {
+    if (annotations.length === 0) return
+
+    setConfirmationAction({
+      type: 'clear-all',
+    })
   }
 
   function prepareHistoryAction() {
@@ -205,17 +228,81 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     const hasAnnotationHistory =
       annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
 
-    if (
-      hasAnnotationHistory &&
-      !window.confirm(
-        'Returning to examination setup will discard your annotations and history. Continue?',
-      )
-    ) {
+    if (hasAnnotationHistory) {
+      setConfirmationAction({
+        type: 'leave-examination',
+      })
+
       return
     }
 
     onBack()
   }
+
+  function handleConfirmationCancel() {
+    setConfirmationAction(null)
+  }
+
+  function handleConfirmationConfirm() {
+    if (!confirmationAction) return
+
+    const action = confirmationAction
+
+    setConfirmationAction(null)
+
+    switch (action.type) {
+      case 'delete-membrane':
+        deleteAnnotation(action.id)
+        break
+
+      case 'clear-all':
+        clearAllAnnotations()
+        break
+
+      case 'leave-examination':
+        onBack()
+        break
+    }
+  }
+
+  function getConfirmationContent(): ConfirmationContent | null {
+    if (!confirmationAction) return null
+
+    switch (confirmationAction.type) {
+      case 'delete-membrane':
+        return {
+          title: 'Delete tympanic membrane?',
+          description:
+            perforations.length > 0
+              ? `This will also delete ${perforations.length} associated ${
+                  perforations.length === 1 ? 'perforation' : 'perforations'
+                }. You can undo this action.`
+              : 'The tympanic membrane annotation will be removed. You can undo this action.',
+          confirmLabel: 'Delete membrane',
+          variant: 'delete',
+        }
+
+      case 'clear-all':
+        return {
+          title: 'Clear all annotations?',
+          description:
+            'All annotations will be removed from this examination. You can undo this action.',
+          confirmLabel: 'Clear all',
+          variant: 'delete',
+        }
+
+      case 'leave-examination':
+        return {
+          title: 'Return to examination setup?',
+          description:
+            'Your annotations and editing history will be discarded. This action cannot be undone.',
+          confirmLabel: 'Leave examination',
+          variant: 'leave',
+        }
+    }
+  }
+
+  const confirmationContent = getConfirmationContent()
 
   useAnnotationHistoryShortcuts({
     canUndo: canPerformUndo,
@@ -304,6 +391,16 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           <MeasurementPanel />
         </div>
       </div>
+
+      <AnnotationConfirmationDialog
+        open={confirmationAction !== null}
+        title={confirmationContent?.title ?? ''}
+        description={confirmationContent?.description ?? ''}
+        confirmLabel={confirmationContent?.confirmLabel ?? ''}
+        variant={confirmationContent?.variant}
+        onCancel={handleConfirmationCancel}
+        onConfirm={handleConfirmationConfirm}
+      />
     </div>
   )
 }

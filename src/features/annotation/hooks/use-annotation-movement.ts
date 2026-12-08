@@ -113,6 +113,10 @@ export function useAnnotationMovement({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        return
+      }
+
       if (
         !enabled ||
         event.key !== 'Escape' ||

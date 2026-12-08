@@ -15,6 +15,10 @@ export function useAnnotationHistoryShortcuts({
 }: UseAnnotationHistoryShortcutsOptions) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        return
+      }
+
       if (event.defaultPrevented || event.isComposing || event.repeat) {
         return
       }

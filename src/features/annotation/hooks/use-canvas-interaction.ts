@@ -154,6 +154,10 @@ export function useCanvasInteraction({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        return
+      }
+
       if (!isDrawingMode) return
 
       if (event.defaultPrevented || event.isComposing || event.repeat) {
