@@ -17,6 +17,7 @@ import type {
 } from '../types/annotation'
 
 import { getPointDistance, isPointInsideImage } from '../utils/geometry'
+import { isInteractiveTarget, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 import { screenToImagePoint } from '../utils/viewport'
 
 import { useEllipseDrawing } from './use-ellipse-drawing'
@@ -154,22 +155,7 @@ export function useCanvasInteraction({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        return
-      }
-
-      if (!isDrawingMode) return
-
-      if (event.defaultPrevented || event.isComposing || event.repeat) {
-        return
-      }
-
-      const target = event.target
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      ) {
+      if (!isDrawingMode || shouldIgnoreKeyboardEvent(event)) {
         return
       }
 
@@ -187,9 +173,7 @@ export function useCanvasInteraction({
       }
 
       if (event.key === 'Enter') {
-        if (target instanceof HTMLElement && target.closest('button, a, [role="button"]')) {
-          return
-        }
+        if (isInteractiveTarget(event.target)) return
 
         event.preventDefault()
         handlePolygonComplete()

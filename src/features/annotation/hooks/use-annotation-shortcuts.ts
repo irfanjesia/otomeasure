@@ -4,6 +4,8 @@ import { DRAWING_TOOL_SHORTCUTS } from '../constants/annotation'
 
 import type { DrawingTool } from '../types/annotation'
 
+import { hasModifierKey, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
+
 interface UseAnnotationShortcutsOptions {
   selectedAnnotationId: string | null
   isInteractionActive: boolean
@@ -21,32 +23,9 @@ export function useAnnotationShortcuts({
 }: UseAnnotationShortcutsOptions) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey
-      ) {
+      if (shouldIgnoreKeyboardEvent(event) || hasModifierKey(event) || isInteractionActive) {
         return
       }
-
-      const target = event.target
-
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      ) {
-        return
-      }
-
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        return
-      }
-
-      if (isInteractionActive) return
 
       const key = event.key.toUpperCase()
 
