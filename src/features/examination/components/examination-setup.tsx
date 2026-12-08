@@ -31,7 +31,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New examination</h1>
 
@@ -49,50 +49,53 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
           </p>
         </CardHeader>
 
-        <CardContent className="space-y-6">
-          <EarSideSelector
-            value={earSide}
-            onChange={(value) =>
-              onChange({
-                ...examination,
-                earSide: value,
-              })
-            }
-          />
-
-          <Separator />
-
-          <ImageUploadZone
-            image={image}
-            onChange={(value) =>
-              onChange({
-                ...examination,
-                image: value,
-              })
-            }
-          />
-
-          {isReady && (
-            <div
-              role="status"
-              className="flex items-center gap-3 rounded-lg border border-success/20 bg-success/5 p-4"
-            >
-              <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden="true" />
-
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-success">Examination ready</p>
-
-                <p className="text-xs text-muted-foreground">
-                  {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
-                  {' · Image successfully loaded'}
-                </p>
-              </div>
+        <CardContent className="space-y-4">
+          <div className="grid min-w-0 gap-4 md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
+            <div className="min-w-0 md:col-start-1 md:row-start-1">
+              <EarSideSelector
+                value={earSide}
+                onChange={(value) =>
+                  onChange({
+                    ...examination,
+                    earSide: value,
+                  })
+                }
+              />
             </div>
-          )}
+
+            <Separator className="md:hidden" />
+
+            <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+              <ImageUploadZone
+                image={image}
+                onChange={(value) =>
+                  onChange({
+                    ...examination,
+                    image: value,
+                  })
+                }
+              />
+            </div>
+
+            {isReady && (
+              <div role="status" className="flex items-start gap-2 md:col-start-1 md:row-start-2">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium text-success">Examination ready</p>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+                    {' · Image loaded'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
 
           <Separator />
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2">
               <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
 

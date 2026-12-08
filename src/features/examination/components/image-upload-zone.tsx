@@ -55,11 +55,11 @@ function ImagePreview({ image }: { image: ExaminationImage }) {
   }, [image.file])
 
   return (
-    <div className="flex min-h-64 items-center justify-center overflow-hidden rounded-lg bg-canvas p-4">
+    <div className="flex h-48 items-center justify-center overflow-hidden rounded-lg bg-canvas p-3 md:h-40">
       <img
         ref={imageRef}
         alt="Uploaded otoscopic image"
-        className="max-h-80 max-w-full rounded-md object-contain"
+        className="max-h-full max-w-full rounded-md object-contain"
       />
     </div>
   )
@@ -179,7 +179,7 @@ export function ImageUploadZone({ image, onChange }: ImageUploadZoneProps) {
   }
 
   return (
-    <section className="space-y-3">
+    <section className="min-w-0 space-y-3">
       <h3 className="text-sm font-medium">Otoscopic image</h3>
 
       <input
@@ -191,11 +191,11 @@ export function ImageUploadZone({ image, onChange }: ImageUploadZoneProps) {
       />
 
       {image ? (
-        <div className="space-y-4 rounded-lg border bg-card p-4">
+        <div className="space-y-3 rounded-lg border bg-card p-3">
           <ImagePreview image={image} />
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 basis-40 space-y-1">
               <p className="truncate text-sm font-medium">{image.file.name}</p>
 
               <p className="text-xs text-muted-foreground">
@@ -229,12 +229,12 @@ export function ImageUploadZone({ image, onChange }: ImageUploadZoneProps) {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            'flex min-h-72 flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-primary/25 bg-accent/30 px-6 py-10 text-center transition-colors',
+            'flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary/25 bg-accent/30 px-4 py-4 text-center transition-colors',
             isDragging && 'border-primary bg-accent',
           )}
         >
-          <div className="flex size-16 items-center justify-center rounded-xl bg-accent text-primary">
-            <ImageUp className="size-8" aria-hidden="true" />
+          <div className="flex size-12 items-center justify-center rounded-lg bg-accent text-primary">
+            <ImageUp className="size-6" aria-hidden="true" />
           </div>
 
           <div className="space-y-1">
