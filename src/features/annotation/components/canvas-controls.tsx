@@ -37,7 +37,8 @@ export function CanvasControls({
 
         <span
           className="min-w-12 text-center text-xs font-medium tabular-nums"
-          aria-label={`Zoom ${Math.round(zoom * 100)} percent`}
+          aria-label={`Zoom ${Math.round(zoom * 100)} percent relative to fit to view`}
+          title="Zoom relative to fit to view"
         >
           {Math.round(zoom * 100)}%
         </span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
 import type { KonvaEventObject } from 'konva/lib/Node'
@@ -62,6 +62,7 @@ export function useCanvasInteraction({
 
   const dragRef = useRef<{
     pointerId: number
+    element: HTMLDivElement
     position: Point
   } | null>(null)
 
@@ -144,20 +145,52 @@ export function useCanvasInteraction({
     canRedo: hasPolygonSession && canRedoPolygonPoint,
   }
 
+  const cancelPanning = useCallback(() => {
+    const drag = dragRef.current
+
+    if (!drag) return
+
+    dragRef.current = null
+
+    setIsPanning(false)
+
+    if (drag.element.hasPointerCapture(drag.pointerId)) {
+      drag.element.releasePointerCapture(drag.pointerId)
+    }
+  }, [])
+
   useEffect(() => {
+    cancelPanning()
     cancelDrawing()
     cancelPolygonDrawing()
     cancelEllipseDrawing()
 
     drawingTransformRef.current = null
     polygonPressRef.current = null
-  }, [activeTool, activeTarget, cancelDrawing, cancelPolygonDrawing, cancelEllipseDrawing])
+  }, [
+    activeTool,
+    activeTarget,
+    cancelPanning,
+    cancelDrawing,
+    cancelPolygonDrawing,
+    cancelEllipseDrawing,
+  ])
+
+  useEffect(() => {
+    cancelPanning()
+  }, [width, height, canRender, cancelPanning])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (!isDrawingMode || shouldIgnoreKeyboardEvent(event)) {
+      if (shouldIgnoreKeyboardEvent(event)) return
+
+      if (event.key === 'Escape' && dragRef.current) {
+        event.preventDefault()
+        cancelPanning()
         return
       }
+
+      if (!isDrawingMode) return
 
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -192,16 +225,17 @@ export function useCanvasInteraction({
     }
   })
 
-  function getImagePoint(event: ReactPointerEvent<HTMLDivElement>): Point {
+  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point {
     const bounds = event.currentTarget.getBoundingClientRect()
 
-    return screenToImagePoint(
-      {
-        x: (event.clientX - bounds.left) * (width / bounds.width),
-        y: (event.clientY - bounds.top) * (height / bounds.height),
-      },
-      transform,
-    )
+    return {
+      x: (event.clientX - bounds.left) * (width / bounds.width),
+      y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
+  }
+
+  function getImagePoint(event: ReactPointerEvent<HTMLDivElement>): Point {
+    return screenToImagePoint(getScreenPoint(event), transform)
   }
 
   function isInsideImage(point: Point): boolean {
@@ -352,10 +386,8 @@ export function useCanvasInteraction({
 
       dragRef.current = {
         pointerId: event.pointerId,
-        position: {
-          x: event.clientX,
-          y: event.clientY,
-        },
+        element: event.currentTarget,
+        position: getScreenPoint(event),
       }
 
       setIsPanning(true)
@@ -418,10 +450,7 @@ export function useCanvasInteraction({
     const drag = dragRef.current
 
     if (drag && drag.pointerId === event.pointerId) {
-      const position = {
-        x: event.clientX,
-        y: event.clientY,
-      }
+      const position = getScreenPoint(event)
 
       panBy({
         x: position.x - drag.position.x,
@@ -429,7 +458,7 @@ export function useCanvasInteraction({
       })
 
       dragRef.current = {
-        pointerId: event.pointerId,
+        ...drag,
         position,
       }
 
@@ -501,11 +530,7 @@ export function useCanvasInteraction({
       return
     }
 
-    dragRef.current = null
-
-    setIsPanning(false)
-
-    releasePointer(event)
+    cancelPanning()
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
