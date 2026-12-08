@@ -1,9 +1,10 @@
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 
 import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
+
+import { KeyboardShortcutsDialog } from './keyboard-shortcuts-dialog'
 
 interface CanvasControlsProps {
   zoom: number
@@ -31,7 +32,7 @@ export function CanvasControls({
           aria-label="Zoom out"
           title="Zoom out"
         >
-          <ZoomOut />
+          <ZoomOut aria-hidden="true" />
         </Button>
 
         <span
@@ -49,12 +50,12 @@ export function CanvasControls({
           aria-label="Zoom in"
           title="Zoom in"
         >
-          <ZoomIn />
+          <ZoomIn aria-hidden="true" />
         </Button>
       </div>
 
       <div className="flex items-center gap-2">
-        <Separator orientation="vertical" className="h-6 sm:hidden" />
+        <div aria-hidden="true" className="h-6 w-px shrink-0 bg-border sm:hidden" />
 
         <Button
           variant="outline"
@@ -64,9 +65,11 @@ export function CanvasControls({
           aria-label="Fit image to view"
           title="Fit to view"
         >
-          <Maximize data-icon="inline-start" />
+          <Maximize data-icon="inline-start" aria-hidden="true" />
           Fit to view
         </Button>
+
+        <KeyboardShortcutsDialog />
       </div>
     </div>
   )
