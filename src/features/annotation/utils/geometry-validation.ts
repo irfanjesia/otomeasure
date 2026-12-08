@@ -20,7 +20,7 @@ function arePointsEqual(first: Point, second: Point): boolean {
   )
 }
 
-function normalizeBoundary(points: Point[]): Point[] {
+export function normalizeBoundary(points: Point[]): Point[] {
   const normalized: Point[] = []
 
   for (const point of points) {
@@ -53,7 +53,7 @@ function getOrientation(first: Point, second: Point, third: Point): number {
   return cross > 0 ? 1 : -1
 }
 
-function isPointOnSegment(point: Point, start: Point, end: Point): boolean {
+export function isPointOnSegment(point: Point, start: Point, end: Point): boolean {
   return (
     getOrientation(start, end, point) === 0 &&
     point.x >= Math.min(start.x, end.x) - GEOMETRY_EPSILON &&
