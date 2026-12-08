@@ -372,27 +372,35 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={handleBack}
-            aria-label="Back to examination setup"
+      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={handleBack}
+          aria-label="Back to examination setup"
+          className="row-span-2"
+        >
+          <ArrowLeft />
+        </Button>
+
+        <h1 className="col-start-2 row-start-1 text-lg font-semibold tracking-tight sm:text-2xl">
+          Examination workspace
+        </h1>
+
+        <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-2">
+          <p
+            className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
+            title={image.file.name}
           >
-            <ArrowLeft />
-          </Button>
+            {image.file.name}
+          </p>
 
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-              Examination workspace
-            </h1>
-
-            <p className="truncate text-sm text-muted-foreground">{image.file.name}</p>
+          <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
+            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
           </div>
         </div>
 
-        <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary">
+        <div className="col-start-3 row-span-2 row-start-1 hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
           {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
         </div>
       </header>
