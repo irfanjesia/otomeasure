@@ -15,13 +15,21 @@ export function isPointInsideImage(point: Point, width: number, height: number):
 export function getPolygonArea(points: Point[]): number {
   if (points.length < 3) return 0
 
+  const origin = points[0]
+
   let area = 0
 
   for (let index = 0; index < points.length; index++) {
     const current = points[index]
     const next = points[(index + 1) % points.length]
 
-    area += current.x * next.y - next.x * current.y
+    const currentX = current.x - origin.x
+    const currentY = current.y - origin.y
+
+    const nextX = next.x - origin.x
+    const nextY = next.y - origin.y
+
+    area += currentX * nextY - nextX * currentY
   }
 
   return Math.abs(area) / 2
@@ -50,6 +58,14 @@ export function getEllipseGeometry(start: Point, end: Point, constrainToCircle =
 
 export function getEllipseArea(radiusX: number, radiusY: number): number {
   return Math.PI * radiusX * radiusY
+}
+
+export function getAnnotationArea(annotation: Annotation): number {
+  if (annotation.type === 'ellipse') {
+    return getEllipseArea(annotation.radiusX, annotation.radiusY)
+  }
+
+  return getPolygonArea(annotation.points)
 }
 
 export function getAnnotationBounds(annotation: Annotation) {
@@ -346,21 +362,17 @@ export function hasValidAnnotationGeometry(annotation: Annotation): boolean {
     ) {
       return false
     }
+  } else {
+    if (annotation.points.length < 3) {
+      return false
+    }
 
-    const area = getEllipseArea(radiusX, radiusY)
-
-    return Number.isFinite(area) && area > epsilon
+    if (annotation.points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+      return false
+    }
   }
 
-  if (annotation.points.length < 3) {
-    return false
-  }
-
-  if (annotation.points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
-    return false
-  }
-
-  const area = getPolygonArea(annotation.points)
+  const area = getAnnotationArea(annotation)
 
   return Number.isFinite(area) && area > epsilon
 }
