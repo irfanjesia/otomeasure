@@ -30,6 +30,7 @@ import { AnnotationPanel } from './annotation-panel'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
 import { MeasurementSummary } from './measurement-summary'
+import { AnnotationTargetSelector } from './annotation-target-selector'
 
 type ConfirmationAction =
   { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
@@ -405,6 +406,18 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           onUndo={handleUndo}
           onRedo={handleRedo}
         />
+
+        <div className="rounded-xl border bg-card p-3 lg:hidden">
+          <p className="mb-2 text-sm font-medium">Annotation target</p>
+
+          <AnnotationTargetSelector
+            activeTarget={activeTarget}
+            onTargetChange={setActiveTarget}
+            hasMembrane={membrane !== null}
+            perforationCount={perforations.length}
+            layout="horizontal"
+          />
+        </div>
 
         <div className="min-h-0 min-w-0 lg:h-full">
           <AnnotationCanvas
