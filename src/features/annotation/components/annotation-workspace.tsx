@@ -29,6 +29,7 @@ import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
+import { MeasurementSummary } from './measurement-summary'
 
 type ConfirmationAction =
   { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
@@ -422,29 +423,38 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           />
         </div>
 
-        <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2 xl:flex xl:h-full xl:scrollbar-thin xl:flex-col xl:items-stretch xl:overflow-y-auto xl:pr-1 xl:*:shrink-0">
-          <AnnotationPanel
-            activeTarget={activeTarget}
-            onTargetChange={setActiveTarget}
-            hasMembrane={membrane !== null}
-            perforationCount={perforations.length}
-            annotations={annotations}
-            selectedAnnotationId={selectedAnnotationId}
-            hiddenAnnotationIds={hiddenAnnotationIds}
-            onAnnotationSelect={handleAnnotationSelect}
-            onAnnotationDeselect={clearSelection}
-            onAnnotationToggleVisibility={handleToggleVisibility}
-            onAnnotationDelete={handleDeleteAnnotation}
-            onAnnotationsClear={handleClearAnnotations}
-          />
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 xl:h-full">
+          <div className="shrink-0 xl:pr-1">
+            <MeasurementSummary
+              measurement={measurement}
+              isInteractionActive={draftHistory.isActive}
+              onExport={handleExport}
+            />
+          </div>
 
-          <MeasurementPanel
-            measurement={measurement}
-            annotations={annotations}
-            isInteractionActive={draftHistory.isActive}
-            onAnnotationSelect={handleMeasurementAnnotationSelect}
-            onExport={handleExport}
-          />
+          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:flex xl:flex-1 xl:scrollbar-thin xl:flex-col xl:items-stretch xl:overflow-y-auto xl:pr-1 xl:*:shrink-0">
+            <AnnotationPanel
+              activeTarget={activeTarget}
+              onTargetChange={setActiveTarget}
+              hasMembrane={membrane !== null}
+              perforationCount={perforations.length}
+              annotations={annotations}
+              selectedAnnotationId={selectedAnnotationId}
+              hiddenAnnotationIds={hiddenAnnotationIds}
+              onAnnotationSelect={handleAnnotationSelect}
+              onAnnotationDeselect={clearSelection}
+              onAnnotationToggleVisibility={handleToggleVisibility}
+              onAnnotationDelete={handleDeleteAnnotation}
+              onAnnotationsClear={handleClearAnnotations}
+            />
+
+            <MeasurementPanel
+              measurement={measurement}
+              annotations={annotations}
+              isInteractionActive={draftHistory.isActive}
+              onAnnotationSelect={handleMeasurementAnnotationSelect}
+            />
+          </div>
         </div>
       </div>
 

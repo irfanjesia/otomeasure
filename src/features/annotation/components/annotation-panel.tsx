@@ -1,8 +1,11 @@
+import { cn } from 'cn'
+import { Info } from 'lucide-react'
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { cn } from 'cn'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+
 import type { Annotation, AnnotationTarget } from '../types/annotation'
 
 import { AnnotationList } from './annotation-list'
@@ -26,12 +29,10 @@ const ANNOTATION_TARGETS = [
   {
     value: 'membrane',
     label: 'Tympanic membrane',
-    description: 'Total reference area',
   },
   {
     value: 'perforation',
     label: 'Perforation',
-    description: 'Perforated area',
   },
 ] as const
 
@@ -50,25 +51,24 @@ export function AnnotationPanel({
   onAnnotationsClear,
 }: AnnotationPanelProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Annotations</CardTitle>
-
-        <p className="text-sm text-muted-foreground">Select an area to annotate.</p>
+    <Card className="gap-3 py-3">
+      <CardHeader className="px-3">
+        <CardTitle>Annotation target</CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 px-3">
         <div className="space-y-2">
-          {ANNOTATION_TARGETS.map(({ value, label, description }) => {
+          {ANNOTATION_TARGETS.map(({ value, label }) => {
             const isActive = activeTarget === value
 
             const isAnnotated = value === 'membrane' ? hasMembrane : perforationCount > 0
 
-            const status = isAnnotated
-              ? value === 'membrane'
-                ? 'Annotated'
+            const status =
+              value === 'membrane'
+                ? hasMembrane
+                  ? 'Annotated'
+                  : 'Not annotated'
                 : `${perforationCount} ${perforationCount === 1 ? 'annotation' : 'annotations'}`
-              : 'Not annotated'
 
             return (
               <button
@@ -77,23 +77,21 @@ export function AnnotationPanel({
                 aria-pressed={isActive}
                 onClick={() => onTargetChange(value)}
                 className={cn(
-                  'flex w-full cursor-pointer items-start gap-3 rounded-lg border p-3 text-left transition-colors',
+                  'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
                   'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                   isActive ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted',
                 )}
               >
                 <span
-                  className="mt-1 size-3 shrink-0 rounded-full"
+                  className="size-2.5 shrink-0 rounded-full"
                   style={{
                     backgroundColor: ANNOTATION_COLORS[value],
                   }}
                   aria-hidden="true"
                 />
 
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{label}</p>
-
-                  <p className="text-xs text-muted-foreground">{description}</p>
 
                   <p
                     className={cn(
@@ -109,10 +107,15 @@ export function AnnotationPanel({
           })}
         </div>
 
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Outline the entire tympanic membrane, including the perforated area, before outlining the
-          perforation.
-        </p>
+        {!hasMembrane && (
+          <div className="flex items-start gap-2">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Outline the entire membrane, including the perforated area, first.
+            </p>
+          </div>
+        )}
 
         <Separator />
 
