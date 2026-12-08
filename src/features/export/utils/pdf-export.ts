@@ -10,7 +10,7 @@ import type { ExaminationExportData } from '../types/export'
 
 const PAGE_MARGIN = 16
 const FOOTER_HEIGHT = 20
-const MAX_IMAGE_HEIGHT = 82
+const MAX_IMAGE_HEIGHT = 74
 
 const COLORS = {
   primary: '#07569D',
@@ -125,7 +125,7 @@ export async function generateMeasurementPdf(
 
     pdf.text(value, pageWidth - PAGE_MARGIN, y, { align: 'right' })
 
-    y += 6
+    y += 5
   }
 
   function drawSeparator() {
@@ -134,7 +134,7 @@ export async function generateMeasurementPdf(
 
     pdf.line(PAGE_MARGIN, y, pageWidth - PAGE_MARGIN, y)
 
-    y += 6
+    y += 5
   }
 
   function drawTableHeader() {
@@ -307,9 +307,10 @@ export async function generateMeasurementPdf(
 
   const methodologyLines: string[] = pdf.splitTextToSize(methodology, contentWidth)
 
-  const methodologyHeight = methodologyLines.length * 4.5
+  const methodologyLineHeight = ((9 * 25.4) / 72) * 1.4
+  const methodologyHeight = methodologyLines.length * methodologyLineHeight
 
-  ensureSpace(methodologyHeight + 10)
+  ensureSpace(methodologyHeight + 8)
 
   drawSectionTitle('Methodology and limitations')
 
