@@ -178,6 +178,7 @@ export function resizeAnnotation(
   imageWidth: number,
   imageHeight: number,
   minimumSize = 4,
+  preserveAspectRatio = false,
 ): Annotation {
   const bounds = getAnnotationBounds(annotation)
 
@@ -191,31 +192,85 @@ export function resizeAnnotation(
   const clamp = (value: number, minimum: number, maximum: number) =>
     Math.min(maximum, Math.max(minimum, value))
 
+  const resizeLeft = handle.includes('left')
+  const resizeRight = handle.includes('right')
+  const resizeTop = handle.includes('top')
+  const resizeBottom = handle.includes('bottom')
+
+  const isCornerHandle = (resizeLeft || resizeRight) && (resizeTop || resizeBottom)
+
   let left = bounds.x
   let top = bounds.y
   let right = bounds.x + bounds.width
   let bottom = bounds.y + bounds.height
 
-  if (handle.includes('left')) {
-    left = clamp(left + delta.x, 0, right - minWidth)
-  }
+  if (preserveAspectRatio && isCornerHandle) {
+    const anchorX = resizeLeft ? right : left
+    const anchorY = resizeTop ? bottom : top
 
-  if (handle.includes('right')) {
-    right = clamp(right + delta.x, left + minWidth, imageWidth)
-  }
+    const directionX = resizeLeft ? -1 : 1
+    const directionY = resizeTop ? -1 : 1
 
-  if (handle.includes('top')) {
-    top = clamp(top + delta.y, 0, bottom - minHeight)
-  }
+    const requestedWidth = bounds.width + delta.x * directionX
+    const requestedHeight = bounds.height + delta.y * directionY
 
-  if (handle.includes('bottom')) {
-    bottom = clamp(bottom + delta.y, top + minHeight, imageHeight)
+    const widthScale = requestedWidth / bounds.width
+    const heightScale = requestedHeight / bounds.height
+
+    const requestedScale =
+      Math.abs(widthScale - 1) >= Math.abs(heightScale - 1) ? widthScale : heightScale
+
+    const minimumScale = Math.max(minWidth / bounds.width, minHeight / bounds.height)
+
+    const maximumWidth = resizeLeft ? anchorX : imageWidth - anchorX
+
+    const maximumHeight = resizeTop ? anchorY : imageHeight - anchorY
+
+    const maximumScale = Math.min(maximumWidth / bounds.width, maximumHeight / bounds.height)
+
+    if (maximumScale < minimumScale) {
+      return annotation
+    }
+
+    const scale = clamp(requestedScale, minimumScale, maximumScale)
+
+    const nextWidth = bounds.width * scale
+    const nextHeight = bounds.height * scale
+
+    left = resizeLeft ? anchorX - nextWidth : anchorX
+    right = resizeLeft ? anchorX : anchorX + nextWidth
+
+    top = resizeTop ? anchorY - nextHeight : anchorY
+    bottom = resizeTop ? anchorY : anchorY + nextHeight
+  } else {
+    if (resizeLeft) {
+      left = clamp(left + delta.x, 0, right - minWidth)
+    }
+
+    if (resizeRight) {
+      right = clamp(right + delta.x, left + minWidth, imageWidth)
+    }
+
+    if (resizeTop) {
+      top = clamp(top + delta.y, 0, bottom - minHeight)
+    }
+
+    if (resizeBottom) {
+      bottom = clamp(bottom + delta.y, top + minHeight, imageHeight)
+    }
   }
 
   const width = right - left
   const height = bottom - top
 
-  if (left === bounds.x && top === bounds.y && width === bounds.width && height === bounds.height) {
+  const epsilon = 1e-6
+
+  if (
+    Math.abs(left - bounds.x) < epsilon &&
+    Math.abs(top - bounds.y) < epsilon &&
+    Math.abs(width - bounds.width) < epsilon &&
+    Math.abs(height - bounds.height) < epsilon
+  ) {
     return annotation
   }
 
@@ -273,4 +328,39 @@ export function movePolygonVertex(
     ...annotation,
     points: annotation.points.map((item, index) => (index === vertexIndex ? nextPoint : item)),
   }
+}
+
+export function hasValidAnnotationGeometry(annotation: Annotation): boolean {
+  const epsilon = 1e-6
+
+  if (annotation.type === 'ellipse') {
+    const { center, radiusX, radiusY } = annotation
+
+    if (
+      !Number.isFinite(center.x) ||
+      !Number.isFinite(center.y) ||
+      !Number.isFinite(radiusX) ||
+      !Number.isFinite(radiusY) ||
+      radiusX <= epsilon ||
+      radiusY <= epsilon
+    ) {
+      return false
+    }
+
+    const area = getEllipseArea(radiusX, radiusY)
+
+    return Number.isFinite(area) && area > epsilon
+  }
+
+  if (annotation.points.length < 3) {
+    return false
+  }
+
+  if (annotation.points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+    return false
+  }
+
+  const area = getPolygonArea(annotation.points)
+
+  return Number.isFinite(area) && area > epsilon
 }

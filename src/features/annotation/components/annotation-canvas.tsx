@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
-import type { Ref } from 'react'
+import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
 
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
@@ -32,6 +32,16 @@ import { CanvasControls } from './canvas-controls'
 import { PolygonActions } from './polygon-actions'
 import { PolygonDraft } from './polygon-draft'
 
+const RESIZE_CURSORS: Record<ResizeHandle, string> = {
+  'top-left': 'nwse-resize',
+  top: 'ns-resize',
+  'top-right': 'nesw-resize',
+  right: 'ew-resize',
+  'bottom-right': 'nwse-resize',
+  bottom: 'ns-resize',
+  'bottom-left': 'nesw-resize',
+  left: 'ew-resize',
+}
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
   activeTool: DrawingTool
@@ -82,6 +92,11 @@ export function AnnotationCanvas({
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
 
+  const [cursorState, setCursorState] = useState({
+    cursor: 'default',
+    context: '',
+  })
+
   const selectedAnnotation =
     annotations.find(
       (annotation) =>
@@ -91,6 +106,23 @@ export function AnnotationCanvas({
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
 
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
+
+  const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
+
+  const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
+
+  function setHoverCursor(cursor: string) {
+    setCursorState((previous) => {
+      if (previous.cursor === cursor && previous.context === cursorContext) {
+        return previous
+      }
+
+      return {
+        cursor,
+        context: cursorContext,
+      }
+    })
+  }
 
   const {
     isPanMode,
@@ -193,7 +225,80 @@ export function AnnotationCanvas({
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
     onUpdate: onAnnotationUpdate,
+    onEscape: () => {
+      setHoverCursor('default')
+
+      if (isVertexEditMode) {
+        setVertexEditingId(null)
+        return
+      }
+
+      onAnnotationDeselect()
+    },
   })
+
+  function getPointerCursor(event: ReactPointerEvent<HTMLDivElement>): string {
+    if (!canRender || event.pointerType === 'touch') {
+      return 'default'
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect()
+
+    if (bounds.width === 0 || bounds.height === 0) {
+      return 'default'
+    }
+
+    const point: Point = {
+      x: (event.clientX - bounds.left) * (width / bounds.width),
+      y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
+
+    if (isVertexEditMode && getVertexIndex(point) !== null) {
+      return 'grab'
+    }
+
+    if (!isVertexEditMode && selectedAnnotation) {
+      const resizeHandle = getResizeHandle(point)
+
+      if (resizeHandle) {
+        return RESIZE_CURSORS[resizeHandle]
+      }
+    }
+
+    const annotationId = getAnnotationId(point)
+
+    if (annotationId === null) {
+      return 'default'
+    }
+
+    if (annotationId === selectedAnnotationId) {
+      return isVertexEditMode ? 'default' : 'move'
+    }
+
+    return 'pointer'
+  }
+
+  function handleSelectPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button === 0 && event.isPrimary && !movement.isMoving) {
+      setHoverCursor(getPointerCursor(event))
+    }
+
+    movement.handlePointerDown(event)
+  }
+
+  function handleSelectPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    movement.handlePointerMove(event)
+
+    if (movement.isMoving) return
+
+    setHoverCursor(getPointerCursor(event))
+  }
+
+  function handleSelectPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    movement.handlePointerUp(event)
+
+    setHoverCursor('default')
+  }
 
   const displayedSelectedAnnotation =
     selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
@@ -231,15 +336,21 @@ export function AnnotationCanvas({
     })
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
 
+  const selectCursor = movement.isEditingVertex
+    ? 'grabbing'
+    : movement.isMoving && !movement.isResizing
+      ? 'move'
+      : hoverCursor
+
   const instruction = isSelectMode
     ? movement.isEditingVertex
       ? 'Drag point · Esc to cancel'
       : movement.isResizing
-        ? 'Drag to resize · Esc to cancel'
+        ? 'Shift + corner to keep proportions · Esc to cancel'
         : movement.isMoving
           ? 'Drag to move · Esc to cancel'
           : isVertexEditMode
-            ? 'Drag individual boundary points to adjust'
+            ? 'Drag boundary points · Esc to exit'
             : selectedAnnotationId
               ? 'Drag to move · Use handles to resize'
               : 'Click or tap an annotation to select'
@@ -290,20 +401,32 @@ export function AnnotationCanvas({
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
           isSelectMode && 'cursor-default touch-none',
-          movement.isMoving && !movement.isResizing && !movement.isEditingVertex && 'cursor-move',
-          (movement.isResizing || movement.isEditingVertex) && 'cursor-crosshair',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
-        onPointerDown={isSelectMode ? movement.handlePointerDown : handlePointerDown}
-        onPointerMove={isSelectMode ? movement.handlePointerMove : handlePointerMove}
-        onPointerUp={isSelectMode ? movement.handlePointerUp : handlePointerUp}
-        onPointerCancel={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
+        style={isSelectMode ? { cursor: selectCursor } : undefined}
+        onPointerDown={isSelectMode ? handleSelectPointerDown : handlePointerDown}
+        onPointerMove={isSelectMode ? handleSelectPointerMove : handlePointerMove}
+        onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
+        onPointerCancel={(event) => {
+          if (isSelectMode) {
+            movement.handlePointerCancel(event)
+            setHoverCursor('default')
+          } else {
+            handlePointerCancel(event)
+          }
+        }}
         onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
-        onPointerLeave={clearPolygonPreview}
+        onPointerLeave={() => {
+          if (!movement.isMoving) {
+            setHoverCursor('default')
+          }
+
+          clearPolygonPreview()
+        }}
       >
         {isLoading && (
           <div

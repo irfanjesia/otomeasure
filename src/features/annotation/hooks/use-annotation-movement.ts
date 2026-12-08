@@ -6,6 +6,7 @@ import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../type
 import {
   constrainAnnotationTranslation,
   getPointDistance,
+  hasValidAnnotationGeometry,
   movePolygonVertex,
   resizeAnnotation,
   translateAnnotation,
@@ -43,6 +44,7 @@ interface UseAnnotationMovementOptions {
   onSelect: (id: string) => void
   onDeselect: () => void
   onUpdate: (annotation: Annotation) => void
+  onEscape: () => void
 }
 
 export function useAnnotationMovement({
@@ -62,6 +64,7 @@ export function useAnnotationMovement({
   onSelect,
   onDeselect,
   onUpdate,
+  onEscape,
 }: UseAnnotationMovementOptions) {
   const sessionRef = useRef<MovementSession | null>(null)
 
@@ -110,8 +113,34 @@ export function useAnnotationMovement({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && sessionRef.current) {
+      if (
+        !enabled ||
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat
+      ) {
+        return
+      }
+
+      const target = event.target
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      ) {
+        return
+      }
+
+      if (sessionRef.current) {
+        event.preventDefault()
         cancelMovement()
+        return
+      }
+
+      if (selectedAnnotationId !== null) {
+        event.preventDefault()
+        onEscape()
       }
     }
 
@@ -120,7 +149,7 @@ export function useAnnotationMovement({
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [cancelMovement])
+  }, [enabled, selectedAnnotationId, cancelMovement, onEscape])
 
   function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point {
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -131,7 +160,11 @@ export function useAnnotationMovement({
     }
   }
 
-  function getUpdatedAnnotation(session: MovementSession, point: Point): Annotation | null {
+  function getUpdatedAnnotation(
+    session: MovementSession,
+    point: Point,
+    preserveAspectRatio = false,
+  ): Annotation | null {
     const annotation = session.annotation
 
     if (!annotation) return null
@@ -153,7 +186,15 @@ export function useAnnotationMovement({
     }
 
     if (session.resizeHandle) {
-      return resizeAnnotation(annotation, session.resizeHandle, delta, imageWidth, imageHeight)
+      return resizeAnnotation(
+        annotation,
+        session.resizeHandle,
+        delta,
+        imageWidth,
+        imageHeight,
+        4,
+        preserveAspectRatio,
+      )
     }
 
     const constrainedDelta = constrainAnnotationTranslation(
@@ -234,7 +275,7 @@ export function useAnnotationMovement({
       return
     }
 
-    const annotation = getUpdatedAnnotation(session, point)
+    const annotation = getUpdatedAnnotation(session, point, event.shiftKey)
 
     setPreview(annotation)
   }
@@ -267,11 +308,15 @@ export function useAnnotationMovement({
       return
     }
 
-    const annotation = getUpdatedAnnotation(session, point)
+    const annotation = getUpdatedAnnotation(session, point, event.shiftKey)
 
     cancelMovement()
 
-    if (!annotation || annotation === session.annotation) {
+    if (
+      !annotation ||
+      annotation === session.annotation ||
+      !hasValidAnnotationGeometry(annotation)
+    ) {
       return
     }
 

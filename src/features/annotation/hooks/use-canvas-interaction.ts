@@ -154,6 +154,8 @@ export function useCanvasInteraction({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (!isDrawingMode) return
+
       if (event.defaultPrevented || event.isComposing || event.repeat) {
         return
       }
@@ -168,6 +170,7 @@ export function useCanvasInteraction({
       }
 
       if (event.key === 'Escape') {
+        event.preventDefault()
         cancelCurrentDrawing()
         handlePolygonCancel()
         return
