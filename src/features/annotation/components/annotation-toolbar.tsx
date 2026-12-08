@@ -3,6 +3,8 @@ import { Hand, MousePointer2, Pencil, Pentagon, Circle, Undo2, Redo2 } from 'luc
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 
+import { DRAWING_TOOL_SHORTCUTS } from '../constants/annotation'
+
 import type { DrawingTool } from '../types/annotation'
 
 interface AnnotationToolbarProps {
@@ -66,7 +68,8 @@ export function AnnotationToolbar({
           onClick={() => onToolChange(value)}
           aria-label={label}
           aria-pressed={activeTool === value}
-          title={label}
+          aria-keyshortcuts={DRAWING_TOOL_SHORTCUTS[value]}
+          title={`${label} (${DRAWING_TOOL_SHORTCUTS[value]})`}
         >
           <Icon />
         </Button>
@@ -84,7 +87,8 @@ export function AnnotationToolbar({
           onClick={() => onToolChange(value)}
           aria-label={label}
           aria-pressed={activeTool === value}
-          title={label}
+          aria-keyshortcuts={DRAWING_TOOL_SHORTCUTS[value]}
+          title={`${label} (${DRAWING_TOOL_SHORTCUTS[value]})`}
         >
           <Icon />
         </Button>

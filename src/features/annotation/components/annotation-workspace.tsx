@@ -9,6 +9,7 @@ import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/an
 import { useAnnotations } from '../hooks/use-annotations'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
+import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
 
 import type {
   AnnotationTarget,
@@ -221,6 +222,13 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     canRedo: canPerformRedo,
     onUndo: handleUndo,
     onRedo: handleRedo,
+  })
+
+  useAnnotationShortcuts({
+    selectedAnnotationId,
+    isInteractionActive: draftHistory.isActive,
+    onToolChange: handleToolChange,
+    onAnnotationDelete: handleDeleteAnnotation,
   })
 
   return (
