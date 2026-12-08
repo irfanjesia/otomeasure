@@ -24,7 +24,7 @@ export function PolygonActions({
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onUndoPoint}>
+        <Button variant="ghost" size="sm" disabled={pointCount === 0} onClick={onUndoPoint}>
           Undo point
         </Button>
 

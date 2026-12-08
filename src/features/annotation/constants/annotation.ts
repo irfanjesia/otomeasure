@@ -5,6 +5,14 @@ export const ANNOTATION_COLORS = {
   perforation: '#4ADE80',
 } as const satisfies Record<AnnotationTarget, string>
 
+export const DRAWING_TOOL_SHORTCUTS = {
+  select: 'V',
+  pan: 'H',
+  freehand: 'F',
+  polygon: 'P',
+  ellipse: 'E',
+} as const satisfies Record<DrawingTool, string>
+
 export const DEFAULT_DRAWING_TOOL: DrawingTool = 'select'
 
 export const DEFAULT_ANNOTATION_TARGET: AnnotationTarget = 'membrane'
@@ -40,3 +48,5 @@ export const POLYGON_START_VERTEX_RADIUS = 5
 export const ELLIPSE_MIN_RADIUS = 3
 
 export const ELLIPSE_MIN_AREA = 16
+
+export const MAX_ANNOTATION_HISTORY = 50

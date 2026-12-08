@@ -1,27 +1,60 @@
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+
+import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
 import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
+import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
 
-import type { Annotation, AnnotationTarget, DrawingTool } from '../types/annotation'
+import type {
+  Annotation,
+  AnnotationTarget,
+  DraftHistoryActions,
+  DraftHistoryState,
+  DrawingTool,
+  Point,
+  ResizeHandle,
+} from '../types/annotation'
 
+import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
+import { AnnotationVertexHandles } from './annotation-vertex-handles'
 import { CanvasControls } from './canvas-controls'
 import { PolygonActions } from './polygon-actions'
 import { PolygonDraft } from './polygon-draft'
 
+const RESIZE_CURSORS: Record<ResizeHandle, string> = {
+  'top-left': 'nwse-resize',
+  top: 'ns-resize',
+  'top-right': 'nesw-resize',
+  right: 'ew-resize',
+  'bottom-right': 'nwse-resize',
+  bottom: 'ns-resize',
+  'bottom-left': 'nesw-resize',
+  left: 'ew-resize',
+}
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
+  selectedAnnotationId: string | null
+  hiddenAnnotationIds: ReadonlySet<string>
+  draftHistoryRef: Ref<DraftHistoryActions>
+  onDraftHistoryChange: (state: DraftHistoryState) => void
   onAnnotationComplete: (annotation: Annotation) => void
+  onAnnotationUpdate: (annotation: Annotation) => void
+  onAnnotationSelect: (id: string) => void
+  onAnnotationDeselect: () => void
 }
 
 export function AnnotationCanvas({
@@ -29,8 +62,17 @@ export function AnnotationCanvas({
   activeTool,
   activeTarget,
   annotations,
+  selectedAnnotationId,
+  hiddenAnnotationIds,
+  draftHistoryRef,
+  onDraftHistoryChange,
   onAnnotationComplete,
+  onAnnotationUpdate,
+  onAnnotationSelect,
+  onAnnotationDeselect,
 }: AnnotationCanvasProps) {
+  const stageRef = useRef<KonvaStage>(null)
+
   const { containerRef, width, height } = useContainerSize()
 
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
@@ -46,6 +88,42 @@ export function AnnotationCanvas({
 
   const canRender = width > 0 && height > 0 && image !== null
 
+  const isSelectMode = activeTool === 'select'
+
+  const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
+
+  const [cursorState, setCursorState] = useState({
+    cursor: 'default',
+    context: '',
+  })
+
+  const selectedAnnotation =
+    annotations.find(
+      (annotation) =>
+        annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
+    ) ?? null
+
+  const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
+
+  const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
+
+  const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
+
+  const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
+
+  function setHoverCursor(cursor: string) {
+    setCursorState((previous) => {
+      if (previous.cursor === cursor && previous.context === cursorContext) {
+        return previous
+      }
+
+      return {
+        cursor,
+        context: cursorContext,
+      }
+    })
+  }
+
   const {
     isPanMode,
     isFreehandMode,
@@ -60,6 +138,9 @@ export function AnnotationCanvas({
     polygonPreviewPoint,
     ellipseDraft,
     hasPolygonDraft,
+    hasPolygonSession,
+
+    draftHistory,
 
     handleWheel,
     handlePointerDown,
@@ -69,7 +150,9 @@ export function AnnotationCanvas({
 
     handlePolygonComplete,
     handlePolygonCancel,
-    handlePolygonRemoveLastPoint,
+
+    handleDraftUndo,
+    handleDraftRedo,
 
     clearPolygonPreview,
   } = useCanvasInteraction({
@@ -84,10 +167,229 @@ export function AnnotationCanvas({
     viewport,
   })
 
+  function getAnnotationId(point: Point): string | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit) return null
+
+    const annotationGroup = hit.getAncestors().find((node) => node.name() === 'annotation-object')
+
+    return annotationGroup?.id() ?? null
+  }
+
+  function getResizeHandle(point: Point): ResizeHandle | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-resize-handle') {
+      return null
+    }
+
+    return hit.id() as ResizeHandle
+  }
+
+  function getVertexIndex(point: Point): number | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-vertex-handle') {
+      return null
+    }
+
+    const index = Number(hit.id())
+
+    if (
+      selectedAnnotation?.type !== 'polygon' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= selectedAnnotation.points.length
+    ) {
+      return null
+    }
+
+    return index
+  }
+
+  const movement = useAnnotationMovement({
+    enabled: canRender && isSelectMode,
+    annotations,
+    hiddenAnnotationIds,
+    selectedAnnotationId,
+    width,
+    height,
+    imageWidth: examinationImage.width,
+    imageHeight: examinationImage.height,
+    transform,
+    isVertexEditMode,
+    getAnnotationId,
+    getResizeHandle,
+    getVertexIndex,
+    onSelect: onAnnotationSelect,
+    onDeselect: onAnnotationDeselect,
+    onUpdate: onAnnotationUpdate,
+    onEscape: () => {
+      setHoverCursor('default')
+
+      if (isVertexEditMode) {
+        setVertexEditingId(null)
+        return
+      }
+
+      onAnnotationDeselect()
+    },
+  })
+
+  function getPointerCursor(event: ReactPointerEvent<HTMLDivElement>): string {
+    if (!canRender || event.pointerType === 'touch') {
+      return 'default'
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect()
+
+    if (bounds.width === 0 || bounds.height === 0) {
+      return 'default'
+    }
+
+    const point: Point = {
+      x: (event.clientX - bounds.left) * (width / bounds.width),
+      y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
+
+    if (isVertexEditMode && getVertexIndex(point) !== null) {
+      return 'grab'
+    }
+
+    if (!isVertexEditMode && selectedAnnotation) {
+      const resizeHandle = getResizeHandle(point)
+
+      if (resizeHandle) {
+        return RESIZE_CURSORS[resizeHandle]
+      }
+    }
+
+    const annotationId = getAnnotationId(point)
+
+    if (annotationId === null) {
+      return 'default'
+    }
+
+    if (annotationId === selectedAnnotationId) {
+      return isVertexEditMode ? 'default' : 'move'
+    }
+
+    return 'pointer'
+  }
+
+  function handleSelectPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button === 0 && event.isPrimary && !movement.isMoving) {
+      setHoverCursor(getPointerCursor(event))
+    }
+
+    movement.handlePointerDown(event)
+  }
+
+  function handleSelectPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    movement.handlePointerMove(event)
+
+    if (movement.isMoving) return
+
+    setHoverCursor(getPointerCursor(event))
+  }
+
+  function handleSelectPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    movement.handlePointerUp(event)
+
+    setHoverCursor('default')
+  }
+
+  const displayedSelectedAnnotation =
+    selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
+      ? movement.preview
+      : selectedAnnotation
+
+  useImperativeHandle(draftHistoryRef, () => ({
+    undo: () => {
+      if (movement.isMoving) {
+        movement.cancelMovement()
+        return
+      }
+
+      handleDraftUndo()
+    },
+
+    redo: () => {
+      if (movement.isMoving) return
+
+      handleDraftRedo()
+    },
+  }))
+
+  const isDraftHistoryActive = movement.isMoving || draftHistory.isActive
+
+  const canUndoDraft = movement.isMoving || draftHistory.canUndo
+
+  const canRedoDraft = !movement.isMoving && draftHistory.canRedo
+
+  useEffect(() => {
+    onDraftHistoryChange({
+      isActive: isDraftHistoryActive,
+      canUndo: canUndoDraft,
+      canRedo: canRedoDraft,
+    })
+  }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
+
+  const selectCursor = movement.isEditingVertex
+    ? 'grabbing'
+    : movement.isMoving && !movement.isResizing
+      ? 'move'
+      : hoverCursor
+
+  const instruction = isSelectMode
+    ? movement.isEditingVertex
+      ? 'Drag point · Esc to cancel'
+      : movement.isResizing
+        ? 'Shift + corner to keep proportions · Esc to cancel'
+        : movement.isMoving
+          ? 'Drag to move · Esc to cancel'
+          : isVertexEditMode
+            ? 'Drag boundary points · Esc to exit'
+            : selectedAnnotationId
+              ? 'Drag to move · Use handles to resize'
+              : 'Click or tap an annotation to select'
+    : canvasMessage
+
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <p className="text-sm font-medium">Otoscopic image</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-medium">Otoscopic image</p>
+
+          {isPolygonSelected && (
+            <div
+              role="group"
+              aria-label="Polygon editing mode"
+              className="flex items-center gap-1 rounded-lg border bg-muted/50 p-0.5"
+            >
+              <Button
+                variant={isVertexEditMode ? 'ghost' : 'secondary'}
+                size="xs"
+                disabled={movement.isMoving}
+                aria-pressed={!isVertexEditMode}
+                onClick={() => setVertexEditingId(null)}
+              >
+                Transform
+              </Button>
+
+              <Button
+                variant={isVertexEditMode ? 'secondary' : 'ghost'}
+                size="xs"
+                disabled={movement.isMoving}
+                aria-pressed={isVertexEditMode}
+                onClick={() => setVertexEditingId(selectedAnnotationId)}
+              >
+                Edit points
+              </Button>
+            </div>
+          )}
+        </div>
 
         <p className="text-xs text-muted-foreground">
           {examinationImage.width} × {examinationImage.height} px
@@ -98,18 +400,33 @@ export function AnnotationCanvas({
         ref={containerRef}
         className={cn(
           'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
+          isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',
           isDrawingMode && 'touch-none',
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-        onLostPointerCapture={handlePointerCancel}
-        onPointerLeave={clearPolygonPreview}
+        style={isSelectMode ? { cursor: selectCursor } : undefined}
+        onPointerDown={isSelectMode ? handleSelectPointerDown : handlePointerDown}
+        onPointerMove={isSelectMode ? handleSelectPointerMove : handlePointerMove}
+        onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
+        onPointerCancel={(event) => {
+          if (isSelectMode) {
+            movement.handlePointerCancel(event)
+            setHoverCursor('default')
+          } else {
+            handlePointerCancel(event)
+          }
+        }}
+        onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
+        onPointerLeave={() => {
+          if (!movement.isMoving) {
+            setHoverCursor('default')
+          }
+
+          clearPolygonPreview()
+        }}
       >
         {isLoading && (
           <div
@@ -134,7 +451,22 @@ export function AnnotationCanvas({
         )}
 
         {canRender && (
-          <Stage width={width} height={height} onWheel={handleWheel}>
+          <Stage
+            ref={stageRef}
+            width={width}
+            height={height}
+            onWheel={(event) => {
+              if (movement.isMoving) {
+                if (!event.evt.ctrlKey && !event.evt.metaKey) {
+                  event.evt.preventDefault()
+                }
+
+                return
+              }
+
+              handleWheel(event)
+            }}
+          >
             <Layer>
               <Group
                 x={transform.position.x}
@@ -149,9 +481,23 @@ export function AnnotationCanvas({
                   listening={false}
                 />
 
-                {annotations.map((annotation) => (
-                  <AnnotationShape key={annotation.id} annotation={annotation} />
-                ))}
+                {annotations
+                  .filter((annotation) => !hiddenAnnotationIds.has(annotation.id))
+                  .map((annotation) => {
+                    const displayedAnnotation =
+                      movement.preview?.id === annotation.id ? movement.preview : annotation
+
+                    return (
+                      <AnnotationShape
+                        key={annotation.id}
+                        annotation={displayedAnnotation}
+                        isSelected={annotation.id === selectedAnnotationId}
+                        isSelectable={isSelectMode}
+                        showBoundingBox={!isVertexEditMode}
+                        scale={transform.scale}
+                      />
+                    )
+                  })}
 
                 {draft && isFreehandMode && draft.target === activeTarget && (
                   <AnnotationShape annotation={draft} isDraft />
@@ -168,26 +514,40 @@ export function AnnotationCanvas({
                 {ellipseDraft && isEllipseMode && ellipseDraft.target === activeTarget && (
                   <AnnotationShape annotation={ellipseDraft} isDraft />
                 )}
+
+                {isSelectMode &&
+                  displayedSelectedAnnotation &&
+                  (isVertexEditMode ? (
+                    <AnnotationVertexHandles
+                      annotation={displayedSelectedAnnotation}
+                      scale={transform.scale}
+                    />
+                  ) : (
+                    <AnnotationResizeHandles
+                      annotation={displayedSelectedAnnotation}
+                      scale={transform.scale}
+                    />
+                  ))}
               </Group>
             </Layer>
           </Stage>
         )}
 
-        {canRender && canvasMessage && (
+        {canRender && instruction && (
           <div
             role="status"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {canvasMessage}
+            {instruction}
           </div>
         )}
       </div>
 
-      {hasPolygonDraft && polygonDraft && (
+      {hasPolygonSession && polygonDraft && (
         <PolygonActions
           pointCount={polygonDraft.points.length}
           disabled={!canRender || drawingBlocked}
-          onUndoPoint={handlePolygonRemoveLastPoint}
+          onUndoPoint={handleDraftUndo}
           onCancel={handlePolygonCancel}
           onFinish={handlePolygonComplete}
         />
@@ -195,7 +555,9 @@ export function AnnotationCanvas({
 
       <CanvasControls
         zoom={zoom}
-        disabled={!canRender || draft !== null || ellipseDraft !== null || isPanning}
+        disabled={
+          !canRender || draft !== null || ellipseDraft !== null || isPanning || movement.isMoving
+        }
         onZoomIn={() => {
           clearPolygonPreview()
           zoomIn()

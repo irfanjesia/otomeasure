@@ -1,17 +1,38 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
+
 import { useAnnotations } from '../hooks/use-annotations'
-import type { AnnotationTarget, DrawingTool } from '../types/annotation'
+import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
+import { useAnnotationSelection } from '../hooks/use-annotation-selection'
+import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
+
+import type {
+  AnnotationTarget,
+  DraftHistoryActions,
+  DraftHistoryState,
+  DrawingTool,
+} from '../types/annotation'
 
 import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
+import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
+
+type ConfirmationAction =
+  { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
+
+interface ConfirmationContent {
+  title: string
+  description: string
+  confirmLabel: string
+  variant: 'delete' | 'leave'
+}
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
@@ -25,18 +46,278 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
-  const { annotations, membrane, perforations, addAnnotation } = useAnnotations()
+  const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
+
+  const {
+    annotations,
+    membrane,
+    perforations,
+
+    canUndo,
+    canRedo,
+
+    addAnnotation,
+    updateAnnotation,
+    removeAnnotation,
+    clearAnnotations,
+
+    undo,
+    redo,
+  } = useAnnotations()
+
+  const draftHistoryRef = useRef<DraftHistoryActions>(null)
+
+  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
+    isActive: false,
+    canUndo: false,
+    canRedo: false,
+  })
+
+  const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
+
+  const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
+
+  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
+
+  const { selectedAnnotationId, selectAnnotation, clearSelection } =
+    useAnnotationSelection(annotations)
+
+  function handleAnnotationSelect(id: string) {
+    if (hiddenAnnotationIds.has(id)) return
+
+    selectAnnotation(id)
+    setActiveTool('select')
+  }
+
+  function handleToolChange(tool: DrawingTool) {
+    setActiveTool(tool)
+
+    if (tool === 'freehand' || tool === 'polygon' || tool === 'ellipse') {
+      clearSelection()
+    }
+  }
+
+  function handleToggleVisibility(id: string) {
+    if (!annotations.some((annotation) => annotation.id === id)) {
+      return
+    }
+
+    const isCurrentlyHidden = hiddenAnnotationIds.has(id)
+
+    setHiddenAnnotationIds((previous) => {
+      const next = new Set(previous)
+
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+
+      return next
+    })
+
+    if (!isCurrentlyHidden && selectedAnnotationId === id) {
+      clearSelection()
+    }
+  }
+
+  function deleteAnnotation(id: string) {
+    const annotation = annotations.find((item) => item.id === id)
+
+    if (!annotation) return
+
+    if (annotation.target === 'membrane') {
+      clearSelection()
+      setHiddenAnnotationIds(new Set())
+      setActiveTarget('membrane')
+    } else {
+      if (selectedAnnotationId === id) {
+        clearSelection()
+      }
+
+      setHiddenAnnotationIds((previous) => {
+        const next = new Set(previous)
+
+        next.delete(id)
+
+        return next
+      })
+    }
+
+    setActiveTool('select')
+
+    removeAnnotation(id)
+  }
+
+  function handleDeleteAnnotation(id: string) {
+    const annotation = annotations.find((item) => item.id === id)
+
+    if (!annotation) return
+
+    if (annotation.target === 'membrane') {
+      setConfirmationAction({
+        type: 'delete-membrane',
+        id,
+      })
+
+      return
+    }
+
+    deleteAnnotation(id)
+  }
+
+  function clearAllAnnotations() {
+    clearSelection()
+    setHiddenAnnotationIds(new Set())
+    setActiveTool('select')
+    setActiveTarget('membrane')
+
+    clearAnnotations()
+  }
+
+  function handleClearAnnotations() {
+    if (annotations.length === 0) return
+
+    setConfirmationAction({
+      type: 'clear-all',
+    })
+  }
+
+  function prepareHistoryAction() {
+    clearSelection()
+    setActiveTool('select')
+
+    const currentAnnotationIds = new Set(annotations.map((annotation) => annotation.id))
+
+    setHiddenAnnotationIds((previous) => {
+      return new Set([...previous].filter((id) => currentAnnotationIds.has(id)))
+    })
+  }
+
+  function handleUndo() {
+    if (draftHistory.isActive) {
+      if (draftHistory.canUndo) {
+        draftHistoryRef.current?.undo()
+      }
+
+      return
+    }
+
+    if (!canUndo) return
+
+    prepareHistoryAction()
+    undo()
+  }
+
+  function handleRedo() {
+    if (draftHistory.isActive) {
+      if (draftHistory.canRedo) {
+        draftHistoryRef.current?.redo()
+      }
+
+      return
+    }
+
+    if (!canRedo) return
+
+    prepareHistoryAction()
+    redo()
+  }
 
   function handleBack() {
-    if (
-      annotations.length > 0 &&
-      !window.confirm('Returning to examination setup will discard your annotations. Continue?')
-    ) {
+    const hasAnnotationHistory =
+      annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
+
+    if (hasAnnotationHistory) {
+      setConfirmationAction({
+        type: 'leave-examination',
+      })
+
       return
     }
 
     onBack()
   }
+
+  function handleConfirmationCancel() {
+    setConfirmationAction(null)
+  }
+
+  function handleConfirmationConfirm() {
+    if (!confirmationAction) return
+
+    const action = confirmationAction
+
+    setConfirmationAction(null)
+
+    switch (action.type) {
+      case 'delete-membrane':
+        deleteAnnotation(action.id)
+        break
+
+      case 'clear-all':
+        clearAllAnnotations()
+        break
+
+      case 'leave-examination':
+        onBack()
+        break
+    }
+  }
+
+  function getConfirmationContent(): ConfirmationContent | null {
+    if (!confirmationAction) return null
+
+    switch (confirmationAction.type) {
+      case 'delete-membrane':
+        return {
+          title: 'Delete tympanic membrane?',
+          description:
+            perforations.length > 0
+              ? `This will also delete ${perforations.length} associated ${
+                  perforations.length === 1 ? 'perforation' : 'perforations'
+                }. You can undo this action.`
+              : 'The tympanic membrane annotation will be removed. You can undo this action.',
+          confirmLabel: 'Delete membrane',
+          variant: 'delete',
+        }
+
+      case 'clear-all':
+        return {
+          title: 'Clear all annotations?',
+          description:
+            'All annotations will be removed from this examination. You can undo this action.',
+          confirmLabel: 'Clear all',
+          variant: 'delete',
+        }
+
+      case 'leave-examination':
+        return {
+          title: 'Return to examination setup?',
+          description:
+            'Your annotations and editing history will be discarded. This action cannot be undone.',
+          confirmLabel: 'Leave examination',
+          variant: 'leave',
+        }
+    }
+  }
+
+  const confirmationContent = getConfirmationContent()
+
+  useAnnotationHistoryShortcuts({
+    canUndo: canPerformUndo,
+    canRedo: canPerformRedo,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+  })
+
+  useAnnotationShortcuts({
+    selectedAnnotationId,
+    isInteractionActive: draftHistory.isActive,
+    onToolChange: handleToolChange,
+    onAnnotationDelete: handleDeleteAnnotation,
+  })
+
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
@@ -65,7 +346,14 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       </header>
 
       <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 xl:flex-1 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)]">
-        <AnnotationToolbar activeTool={activeTool} onToolChange={setActiveTool} />
+        <AnnotationToolbar
+          activeTool={activeTool}
+          onToolChange={handleToolChange}
+          canUndo={canPerformUndo}
+          canRedo={canPerformRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+        />
 
         <div className="min-h-0 min-w-0 xl:h-full">
           <AnnotationCanvas
@@ -73,7 +361,14 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
+            selectedAnnotationId={selectedAnnotationId}
+            hiddenAnnotationIds={hiddenAnnotationIds}
+            draftHistoryRef={draftHistoryRef}
+            onDraftHistoryChange={setDraftHistory}
             onAnnotationComplete={addAnnotation}
+            onAnnotationUpdate={updateAnnotation}
+            onAnnotationSelect={handleAnnotationSelect}
+            onAnnotationDeselect={clearSelection}
           />
         </div>
 
@@ -83,11 +378,29 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             onTargetChange={setActiveTarget}
             hasMembrane={membrane !== null}
             perforationCount={perforations.length}
+            annotations={annotations}
+            selectedAnnotationId={selectedAnnotationId}
+            hiddenAnnotationIds={hiddenAnnotationIds}
+            onAnnotationSelect={handleAnnotationSelect}
+            onAnnotationDeselect={clearSelection}
+            onAnnotationToggleVisibility={handleToggleVisibility}
+            onAnnotationDelete={handleDeleteAnnotation}
+            onAnnotationsClear={handleClearAnnotations}
           />
 
           <MeasurementPanel />
         </div>
       </div>
+
+      <AnnotationConfirmationDialog
+        open={confirmationAction !== null}
+        title={confirmationContent?.title ?? ''}
+        description={confirmationContent?.description ?? ''}
+        confirmLabel={confirmationContent?.confirmLabel ?? ''}
+        variant={confirmationContent?.variant}
+        onCancel={handleConfirmationCancel}
+        onConfirm={handleConfirmationConfirm}
+      />
     </div>
   )
 }

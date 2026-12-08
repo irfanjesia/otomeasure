@@ -2,6 +2,9 @@ export type AnnotationTarget = 'membrane' | 'perforation'
 
 export type DrawingTool = 'select' | 'pan' | 'freehand' | 'polygon' | 'ellipse'
 
+export type ResizeHandle =
+  'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left'
+
 export interface Point {
   x: number
   y: number
@@ -29,4 +32,15 @@ export type Annotation = PathAnnotation | EllipseAnnotation
 export interface ViewportTransform {
   scale: number
   position: Point
+}
+
+export interface DraftHistoryState {
+  isActive: boolean
+  canUndo: boolean
+  canRedo: boolean
+}
+
+export interface DraftHistoryActions {
+  undo: () => void
+  redo: () => void
 }

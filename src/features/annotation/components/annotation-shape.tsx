@@ -1,44 +1,89 @@
-import { Ellipse, Line } from 'react-konva'
+import { Ellipse, Group, Line, Rect } from 'react-konva'
 
 import { ANNOTATION_COLORS, ANNOTATION_STROKE_WIDTH } from '../constants/annotation'
+
 import type { Annotation } from '../types/annotation'
-import { flattenPoints } from '../utils/geometry'
+
+import { flattenPoints, getAnnotationBounds } from '../utils/geometry'
 
 interface AnnotationShapeProps {
   annotation: Annotation
   isDraft?: boolean
+  isSelected?: boolean
+  isSelectable?: boolean
+  scale?: number
+  showBoundingBox?: boolean
+  onSelect?: (id: string) => void
 }
 
-export function AnnotationShape({ annotation, isDraft = false }: AnnotationShapeProps) {
+export function AnnotationShape({
+  annotation,
+  isDraft = false,
+  isSelected = false,
+  isSelectable = false,
+  scale = 1,
+  showBoundingBox = true,
+  onSelect,
+}: AnnotationShapeProps) {
   const color = ANNOTATION_COLORS[annotation.target]
+
+  const canSelect = !isDraft && isSelectable
+
+  const showSelection = !isDraft && isSelected && scale > 0
+
+  const bounds = getAnnotationBounds(annotation)
 
   const commonProps = {
     stroke: color,
-    strokeWidth: ANNOTATION_STROKE_WIDTH,
+    strokeWidth: showSelection ? ANNOTATION_STROKE_WIDTH + 1 : ANNOTATION_STROKE_WIDTH,
     strokeScaleEnabled: false,
-    listening: false,
-    fill: isDraft ? undefined : `${color}15`,
+    listening: canSelect,
+    fill: isDraft ? undefined : showSelection ? `${color}30` : `${color}15`,
   }
 
-  if (annotation.type === 'ellipse') {
-    return (
-      <Ellipse
-        {...commonProps}
-        x={annotation.center.x}
-        y={annotation.center.y}
-        radiusX={annotation.radiusX}
-        radiusY={annotation.radiusY}
-      />
-    )
+  function handleSelect() {
+    if (!canSelect) return
+
+    onSelect?.(annotation.id)
   }
 
   return (
-    <Line
-      {...commonProps}
-      points={flattenPoints(annotation.points)}
-      closed={!isDraft}
-      lineCap="round"
-      lineJoin="round"
-    />
+    <Group id={annotation.id} name="annotation-object" listening={canSelect}>
+      {annotation.type === 'ellipse' ? (
+        <Ellipse
+          {...commonProps}
+          x={annotation.center.x}
+          y={annotation.center.y}
+          radiusX={annotation.radiusX}
+          radiusY={annotation.radiusY}
+          onClick={handleSelect}
+          onTap={handleSelect}
+        />
+      ) : (
+        <Line
+          {...commonProps}
+          points={flattenPoints(annotation.points)}
+          closed={!isDraft}
+          lineCap="round"
+          lineJoin="round"
+          onClick={handleSelect}
+          onTap={handleSelect}
+        />
+      )}
+
+      {showSelection && showBoundingBox && (
+        <Rect
+          x={bounds.x}
+          y={bounds.y}
+          width={bounds.width}
+          height={bounds.height}
+          stroke="#FFFFFF"
+          strokeWidth={1}
+          strokeScaleEnabled={false}
+          dash={[5 / scale, 4 / scale]}
+          listening={false}
+        />
+      )}
+    </Group>
   )
 }
