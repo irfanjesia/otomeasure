@@ -10,6 +10,7 @@ import { useAnnotations } from '../hooks/use-annotations'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
+import { useMeasurement } from '../hooks/use-measurement'
 
 import type {
   AnnotationTarget,
@@ -65,6 +66,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     redo,
   } = useAnnotations()
 
+  const measurement = useMeasurement(annotations, image.width, image.height)
+
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
 
   const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
@@ -84,6 +87,25 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   function handleAnnotationSelect(id: string) {
     if (hiddenAnnotationIds.has(id)) return
+
+    selectAnnotation(id)
+    setActiveTool('select')
+  }
+
+  function handleMeasurementAnnotationSelect(id: string) {
+    if (!annotations.some((annotation) => annotation.id === id)) {
+      return
+    }
+
+    if (hiddenAnnotationIds.has(id)) {
+      setHiddenAnnotationIds((previous) => {
+        const next = new Set(previous)
+
+        next.delete(id)
+
+        return next
+      })
+    }
 
     selectAnnotation(id)
     setActiveTool('select')
@@ -388,7 +410,12 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             onAnnotationsClear={handleClearAnnotations}
           />
 
-          <MeasurementPanel />
+          <MeasurementPanel
+            measurement={measurement}
+            annotations={annotations}
+            isInteractionActive={draftHistory.isActive}
+            onAnnotationSelect={handleMeasurementAnnotationSelect}
+          />
         </div>
       </div>
 
