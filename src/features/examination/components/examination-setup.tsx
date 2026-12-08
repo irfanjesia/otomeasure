@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -12,24 +14,25 @@ import { ImageUploadZone } from './image-upload-zone'
 
 interface ExaminationSetupProps {
   examination: ExaminationData
-  onChange: (examination: ExaminationData) => void
+  onChange: Dispatch<SetStateAction<ExaminationData>>
   onStart: (examination: ReadyExamination) => void
 }
 
 export function ExaminationSetup({ examination, onChange, onStart }: ExaminationSetupProps) {
   const { earSide, image } = examination
 
-  const isReady = earSide !== null && image !== null
+  const [isImageLoading, setIsImageLoading] = useState(false)
+
+  const isReady = earSide !== null && image !== null && !isImageLoading
 
   function handleStartExamination() {
-    if (!earSide || !image) return
+    if (!earSide || !image || isImageLoading) return
 
     onStart({
       earSide,
       image,
     })
   }
-
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <header className="space-y-2">
@@ -61,10 +64,10 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
               <EarSideSelector
                 value={earSide}
                 onChange={(value) =>
-                  onChange({
-                    ...examination,
+                  onChange((previous) => ({
+                    ...previous,
                     earSide: value,
-                  })
+                  }))
                 }
               />
             </div>
@@ -74,11 +77,13 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
             <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
               <ImageUploadZone
                 image={image}
+                isLoading={isImageLoading}
+                onLoadingChange={setIsImageLoading}
                 onChange={(value) =>
-                  onChange({
-                    ...examination,
+                  onChange((previous) => ({
+                    ...previous,
                     image: value,
-                  })
+                  }))
                 }
               />
             </div>
@@ -116,7 +121,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
               disabled={!isReady}
               onClick={handleStartExamination}
             >
-              Start examination
+              {isImageLoading ? 'Processing image...' : 'Start examination'}
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
           </div>
