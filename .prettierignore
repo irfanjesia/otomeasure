@@ -4,3 +4,6 @@ dist-ssr
 pnpm-lock.yaml
 coverage
 *.log
+
+# Google Search Console verification
+public/googlef084e55737084fdd.html
