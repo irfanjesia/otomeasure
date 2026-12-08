@@ -22,6 +22,7 @@ interface MeasurementPanelProps {
   annotations: Annotation[]
   isInteractionActive: boolean
   onAnnotationSelect: (id: string) => void
+  onExport: () => void
 }
 
 export function MeasurementPanel({
@@ -29,6 +30,7 @@ export function MeasurementPanel({
   annotations,
   isInteractionActive,
   onAnnotationSelect,
+  onExport,
 }: MeasurementPanelProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
@@ -255,7 +257,7 @@ export function MeasurementPanel({
           </p>
         </div>
 
-        <Button className="w-full" disabled>
+        <Button className="w-full" disabled={!data} onClick={onExport} aria-haspopup="dialog">
           <Download data-icon="inline-start" />
           Export result
         </Button>
