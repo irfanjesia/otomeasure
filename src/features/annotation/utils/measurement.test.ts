@@ -173,4 +173,37 @@ describe('calculateMeasurement', () => {
       ],
     })
   })
+
+  it('preserves measurement accuracy with dense polygon boundaries', () => {
+    const pointCount = 1000
+
+    const membranePoints = Array.from({ length: pointCount }, (_, index) => {
+      const angle = (index / pointCount) * Math.PI * 2
+
+      return {
+        x: 250 + 200 * Math.cos(angle),
+        y: 250 + 200 * Math.sin(angle),
+      }
+    })
+
+    const perforationPoints = membranePoints.map((point) => ({
+      x: 250 + (point.x - 250) * 0.5,
+      y: 250 + (point.y - 250) * 0.5,
+    }))
+
+    const membrane = createPolygon('membrane', 'membrane', membranePoints)
+
+    const perforation = createPolygon('p1', 'perforation', perforationPoints)
+
+    const result = calculateMeasurement([membrane, perforation], 500, 500)
+
+    expect(result.status).toBe('ready')
+
+    if (result.status !== 'ready') {
+      throw new Error('Expected a valid measurement')
+    }
+
+    expect(result.data.perforationPercentage).toBeCloseTo(25, 8)
+    expect(result.data.remainingPercentage).toBeCloseTo(75, 8)
+  })
 })
