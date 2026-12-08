@@ -353,11 +353,13 @@ export function AnnotationCanvas({
             ? 'Drag boundary points · Esc to exit'
             : selectedAnnotationId
               ? 'Drag to move · Use handles to resize'
-              : 'Click or tap an annotation to select'
+              : annotations.length === 0
+                ? 'Choose a drawing tool to begin'
+                : 'Click or tap an annotation to select'
     : canvasMessage
 
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card xl:h-full">
+    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-full">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">Otoscopic image</p>
@@ -399,7 +401,7 @@ export function AnnotationCanvas({
       <div
         ref={containerRef}
         className={cn(
-          'relative h-[clamp(280px,45dvh,480px)] min-h-0 w-full overflow-hidden bg-[#101923] md:h-[clamp(320px,65dvh,800px)] xl:h-auto xl:flex-1',
+          'relative h-[clamp(240px,45dvh,420px)] min-h-0 w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-auto lg:flex-1',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
           isPanning && 'cursor-grabbing',

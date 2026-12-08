@@ -1,7 +1,6 @@
 import { Hand, MousePointer2, Pencil, Pentagon, Circle, Undo2, Redo2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 
 import { DRAWING_TOOL_SHORTCUTS } from '../constants/annotation'
 
@@ -58,7 +57,7 @@ export function AnnotationToolbar({
   return (
     <aside
       aria-label="Annotation tools"
-      className="flex flex-wrap items-center gap-1 rounded-xl border bg-card p-2 xl:flex-col xl:flex-nowrap"
+      className="flex flex-wrap items-center gap-1 rounded-xl border bg-card p-2 lg:flex-col lg:flex-nowrap"
     >
       {NAVIGATION_TOOLS.map(({ value, label, icon: Icon }) => (
         <Button
@@ -75,9 +74,10 @@ export function AnnotationToolbar({
         </Button>
       ))}
 
-      <Separator orientation="vertical" className="mx-1 h-6 xl:hidden" />
-
-      <Separator className="my-1 hidden xl:block" />
+      <div
+        aria-hidden="true"
+        className="mx-1 h-6 w-px shrink-0 bg-border lg:mx-0 lg:my-1 lg:h-px lg:w-full"
+      />
 
       {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => (
         <Button
@@ -94,9 +94,10 @@ export function AnnotationToolbar({
         </Button>
       ))}
 
-      <Separator orientation="vertical" className="mx-1 h-6 xl:hidden" />
-
-      <Separator className="my-1 hidden xl:block" />
+      <div
+        aria-hidden="true"
+        className="mx-1 h-6 w-px shrink-0 bg-border lg:mx-0 lg:my-1 lg:h-px lg:w-full"
+      />
 
       <Button
         variant="ghost"

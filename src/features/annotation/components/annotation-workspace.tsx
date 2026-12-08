@@ -370,8 +370,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   })
 
   return (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:min-h-0 xl:flex-1 xl:py-4">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             variant="outline"
@@ -396,7 +396,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         </div>
       </header>
 
-      <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-4 xl:flex-1 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
         <AnnotationToolbar
           activeTool={activeTool}
           onToolChange={handleToolChange}
@@ -406,7 +406,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           onRedo={handleRedo}
         />
 
-        <div className="min-h-0 min-w-0 xl:h-full">
+        <div className="min-h-0 min-w-0 lg:h-full">
           <AnnotationCanvas
             examinationImage={image}
             activeTool={activeTool}
@@ -423,8 +423,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 xl:h-full">
-          <div className="shrink-0 xl:pr-1">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
+          <div className="shrink-0 lg:pr-1">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
@@ -432,7 +432,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             />
           </div>
 
-          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:flex xl:flex-1 xl:scrollbar-thin xl:flex-col xl:items-stretch xl:overflow-y-auto xl:pr-1 xl:*:shrink-0">
+          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:pr-1 lg:*:shrink-0">
             <AnnotationPanel
               activeTarget={activeTarget}
               onTargetChange={setActiveTarget}
