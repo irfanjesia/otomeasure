@@ -58,6 +58,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
   const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
 
+  const exportButtonRef = useRef<HTMLButtonElement>(null)
+
   const {
     annotations,
     membrane,
@@ -380,10 +382,14 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           aria-label="Back to examination setup"
           className="row-span-2"
         >
-          <ArrowLeft />
+          <ArrowLeft aria-hidden="true" />
         </Button>
 
-        <h1 className="col-start-2 row-start-1 text-lg font-semibold tracking-tight sm:text-2xl">
+        <h1
+          tabIndex={-1}
+          data-page-heading
+          className="col-start-2 row-start-1 text-lg font-semibold tracking-tight focus:outline-none sm:text-2xl"
+        >
           Examination workspace
         </h1>
 
@@ -445,15 +451,16 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 lg:pr-1">
+          <div className="shrink-0 lg:pr-1 lg:pl-px">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
               onExport={handleExport}
+              exportButtonRef={exportButtonRef}
             />
           </div>
 
-          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:pr-1 lg:*:shrink-0">
+          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
             <AnnotationPanel
               activeTarget={activeTarget}
               onTargetChange={setActiveTarget}
@@ -490,7 +497,12 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       />
 
       {exportData && (
-        <ExportDialog file={image.file} data={exportData} onClose={handleExportClose} />
+        <ExportDialog
+          file={image.file}
+          data={exportData}
+          onClose={handleExportClose}
+          returnFocusRef={exportButtonRef}
+        />
       )}
     </div>
   )

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { LogOut, Trash2 } from 'lucide-react'
 
 import {
@@ -31,6 +32,8 @@ export function AnnotationConfirmationDialog({
   onCancel,
   onConfirm,
 }: AnnotationConfirmationDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
   const Icon = variant === 'leave' ? LogOut : Trash2
 
   return (
@@ -42,7 +45,10 @@ export function AnnotationConfirmationDialog({
         }
       }}
     >
-      <AlertDialogContent className="w-[calc(100%-2rem)]">
+      <AlertDialogContent
+        initialFocus={cancelRef}
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto"
+      >
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive">
             <Icon aria-hidden="true" />
@@ -54,7 +60,12 @@ export function AnnotationConfirmationDialog({
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel
+            ref={cancelRef}
+            className="focus:border-ring focus:ring-3 focus:ring-ring/50"
+          >
+            Cancel
+          </AlertDialogCancel>
 
           <AlertDialogAction variant="destructive" onClick={onConfirm}>
             {confirmLabel}

@@ -33,7 +33,13 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">New examination</h1>
+        <h1
+          tabIndex={-1}
+          data-page-heading
+          className="text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl"
+        >
+          New examination
+        </h1>
 
         <p className="text-sm text-muted-foreground sm:text-base">
           Upload an otoscopic image to begin measuring tympanic membrane perforation.
@@ -111,7 +117,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
               onClick={handleStartExamination}
             >
               Start examination
-              <ArrowRight data-icon="inline-end" />
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
           </div>
         </CardContent>

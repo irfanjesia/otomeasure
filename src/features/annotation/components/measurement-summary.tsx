@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { Download } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -13,12 +14,14 @@ interface MeasurementSummaryProps {
   measurement: MeasurementResult
   isInteractionActive: boolean
   onExport: () => void
+  exportButtonRef?: Ref<HTMLButtonElement>
 }
 
 export function MeasurementSummary({
   measurement,
   isInteractionActive,
   onExport,
+  exportButtonRef,
 }: MeasurementSummaryProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
@@ -59,6 +62,7 @@ export function MeasurementSummary({
           </p>
 
           <Button
+            ref={exportButtonRef}
             size="sm"
             disabled={!data}
             onClick={onExport}
