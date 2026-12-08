@@ -2,7 +2,12 @@ import { useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+
+import { ExportDialog } from '@/features/export/components/export-dialog'
+import { createExaminationExportData } from '@/features/export/utils/export-data'
+
 import type { ReadyExamination } from '@/features/examination/types/examination'
+import type { ExaminationExportData } from '@/features/export/types/export'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 
@@ -20,10 +25,10 @@ import type {
 } from '../types/annotation'
 
 import { AnnotationCanvas } from './annotation-canvas'
+import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
-import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
 
 type ConfirmationAction =
   { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
@@ -48,6 +53,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
+
+  const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
 
   const {
     annotations,
@@ -246,6 +253,27 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     redo()
   }
 
+  function handleExport() {
+    if (
+      draftHistory.isActive ||
+      measurement.status !== 'ready' ||
+      confirmationAction !== null ||
+      exportData !== null
+    ) {
+      return
+    }
+
+    const data = createExaminationExportData(examination, annotations, measurement)
+
+    if (!data) return
+
+    setExportData(data)
+  }
+
+  function handleExportClose() {
+    setExportData(null)
+  }
+
   function handleBack() {
     const hasAnnotationHistory =
       annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
@@ -415,6 +443,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             annotations={annotations}
             isInteractionActive={draftHistory.isActive}
             onAnnotationSelect={handleMeasurementAnnotationSelect}
+            onExport={handleExport}
           />
         </div>
       </div>
@@ -428,6 +457,10 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
       />
+
+      {exportData && (
+        <ExportDialog file={image.file} data={exportData} onClose={handleExportClose} />
+      )}
     </div>
   )
 }
