@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+
 import { cn } from 'cn'
 
 import { AppFooter } from './app-footer'
@@ -18,7 +19,7 @@ export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
       )}
     >
       <div className="shrink-0">
-        <AppHeader workspaceMode={workspaceMode} />
+        <AppHeader />
       </div>
 
       <main
@@ -31,7 +32,7 @@ export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
       </main>
 
       <div className="shrink-0">
-        <AppFooter workspaceMode={workspaceMode} />
+        <AppFooter />
       </div>
     </div>
   )

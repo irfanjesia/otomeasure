@@ -57,7 +57,7 @@ export function AnnotationToolbar({
   return (
     <aside
       aria-label="Annotation tools"
-      className="flex flex-wrap items-center gap-1 rounded-xl border bg-card p-2 lg:flex-col lg:flex-nowrap"
+      className="flex flex-wrap items-center justify-center gap-1 rounded-xl border bg-card p-2 lg:flex-col lg:flex-nowrap lg:justify-start"
     >
       {NAVIGATION_TOOLS.map(({ value, label, icon: Icon }) => (
         <Button

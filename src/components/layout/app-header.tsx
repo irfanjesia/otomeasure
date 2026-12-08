@@ -1,26 +1,11 @@
 import { Scan } from 'lucide-react'
-import { cn } from 'cn'
 
-interface AppHeaderProps {
-  workspaceMode?: boolean
-}
-
-export function AppHeader({ workspaceMode = false }: AppHeaderProps) {
+export function AppHeader() {
   return (
     <header className="border-b bg-card">
-      <div
-        className={cn(
-          'mx-auto flex h-18 w-full max-w-screen-2xl items-center justify-between px-4 sm:px-6 lg:px-8',
-          workspaceMode && 'lg:h-14',
-        )}
-      >
+      <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <div
-            className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground',
-              workspaceMode && 'lg:size-9',
-            )}
-          >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Scan className="size-6" aria-hidden="true" />
           </div>
 
