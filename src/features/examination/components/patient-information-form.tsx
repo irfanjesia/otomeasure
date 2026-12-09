@@ -105,7 +105,7 @@ export function PatientInformationForm({ information, onChange }: PatientInforma
                 min={0}
                 max={maximumAge}
                 step={1}
-                value={patient.age ?? ''}
+                value={patient.age === null || Number.isNaN(patient.age) ? '' : patient.age}
                 placeholder="Age"
                 autoComplete="off"
                 className="min-w-0 flex-1"
