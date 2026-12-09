@@ -14,7 +14,9 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "group:declarations": "node scripts/group-declarations.mjs --write",
+    "group:declarations:check": "node scripts/group-declarations.mjs --check"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

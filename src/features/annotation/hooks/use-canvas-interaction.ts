@@ -62,14 +62,12 @@ export function useCanvasInteraction({
     element: HTMLDivElement
     position: Point
   } | null>(null)
-
   const drawingTransformRef = useRef<{
     transform: ViewportTransform
     target: AnnotationTarget
     width: number
     height: number
   } | null>(null)
-
   const polygonPressRef = useRef<{
     pointerId: number
     position: Point
@@ -89,7 +87,6 @@ export function useCanvasInteraction({
     isDrawingPointer,
     hasActiveDrawing,
   } = useFreehandDrawing()
-
   const {
     draft: polygonDraft,
     previewPoint: polygonPreviewPoint,
@@ -105,7 +102,6 @@ export function useCanvasInteraction({
     cancelDrawing: cancelPolygonDrawing,
     hasActiveDrawing: hasActivePolygonDrawing,
   } = usePolygonDrawing()
-
   const {
     draft: ellipseDraft,
     startDrawing: startEllipseDrawing,

@@ -62,9 +62,7 @@ export function AnnotationWorkspace({
   const { earSide, image } = examination
 
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
-
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
-
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
 
   const {

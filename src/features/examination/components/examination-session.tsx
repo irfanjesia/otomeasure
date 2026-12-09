@@ -23,13 +23,10 @@ type SessionStep = Exclude<ExaminationStep, 'setup'>
 
 export function ExaminationSession({ examination, onBack }: ExaminationSessionProps) {
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
-
   const [information, setInformation] = useState(createExaminationInformation)
-
   const [audiometry, setAudiometry] = useState(createAudiometryInformation)
 
   const annotationState = useAnnotations()
-
   const measurement = useMeasurement(
     annotationState.annotations,
     examination.image.width,

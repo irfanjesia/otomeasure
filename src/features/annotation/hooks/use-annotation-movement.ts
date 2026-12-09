@@ -69,11 +69,8 @@ export function useAnnotationMovement({
   const sessionRef = useRef<MovementSession | null>(null)
 
   const [preview, setPreview] = useState<Annotation | null>(null)
-
   const [isMoving, setIsMoving] = useState(false)
-
   const [isResizing, setIsResizing] = useState(false)
-
   const [isEditingVertex, setIsEditingVertex] = useState(false)
 
   const cancelMovement = useCallback(() => {
