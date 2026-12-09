@@ -113,33 +113,51 @@ describe('createCombinedExaminationExportData', () => {
     }
   }
 
-  it('includes patient information and audiometry findings', () => {
-    const { examination, annotations, measurement, information, audiometry } =
-      createCombinedExportFixture()
+  it.each(['left', 'right'] as const)(
+    'includes patient information and audiometry findings for the %s ear',
+    (earSide) => {
+      const { examination, annotations, measurement, information, audiometry } =
+        createCombinedExportFixture()
 
-    information.patient.initials = 'AB'
-    information.patient.age = 28
-    information.patient.sex = 'male'
-    information.notes = 'Examination observations'
+      const otherEarSide = earSide === 'left' ? 'right' : 'left'
 
-    audiometry.status = 'performed'
-    audiometry.left.classification = 'conductive'
-    audiometry.left.degree = 'moderate'
-    audiometry.right.classification = 'normal'
-    audiometry.notes = 'Audiometry observations'
+      examination.earSide = earSide
 
-    const data = createCombinedExaminationExportData(
-      examination,
-      annotations,
-      measurement,
-      information,
-      audiometry,
-    )
+      information.patient.initials = 'AB'
+      information.patient.age = 28
+      information.patient.sex = 'male'
+      information.notes = 'Examination observations'
 
-    expect(data?.information).toEqual(information)
-    expect(data?.audiometry).toEqual(audiometry)
-    expect(data?.measurement.perforationPercentage).toBe(25)
-  })
+      audiometry.status = 'performed'
+      audiometry[earSide].classification = 'conductive'
+      audiometry[earSide].degree = 'moderate'
+      audiometry[otherEarSide].classification = 'normal'
+      audiometry.notes = 'Audiometry observations'
+
+      const data = createCombinedExaminationExportData(
+        examination,
+        annotations,
+        measurement,
+        information,
+        audiometry,
+      )
+
+      expect(data).not.toBeNull()
+      expect(data?.earSide).toBe(earSide)
+      expect(data?.information).toEqual(information)
+
+      expect(data?.audiometry).toEqual({
+        ...audiometry,
+        [otherEarSide]: {
+          classification: null,
+          degree: null,
+        },
+      })
+
+      expect(audiometry[otherEarSide].classification).toBe('normal')
+      expect(data?.measurement.perforationPercentage).toBe(25)
+    },
+  )
 
   it('allows optional information and skipped audiometry', () => {
     const { examination, annotations, measurement, information, audiometry } =
@@ -255,4 +273,28 @@ describe('createCombinedExaminationExportData', () => {
     expect(data?.information.patient.initials).toBe('AB')
     expect(data?.audiometry.left.degree).toBe('moderate')
   })
+
+  it.each(['left', 'right'] as const)(
+    'rejects export when only the opposite of the %s ear has findings',
+    (earSide) => {
+      const { examination, annotations, measurement, information, audiometry } =
+        createCombinedExportFixture()
+
+      const otherEarSide = earSide === 'left' ? 'right' : 'left'
+
+      examination.earSide = earSide
+      audiometry.status = 'performed'
+      audiometry[otherEarSide].classification = 'normal'
+
+      expect(
+        createCombinedExaminationExportData(
+          examination,
+          annotations,
+          measurement,
+          information,
+          audiometry,
+        ),
+      ).toBeNull()
+    },
+  )
 })

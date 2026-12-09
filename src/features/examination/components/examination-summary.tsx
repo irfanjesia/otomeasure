@@ -55,7 +55,7 @@ export function ExaminationSummary({
   const informationErrors = validateExaminationInformation(information)
   const isInformationValid = Object.keys(informationErrors).length === 0
 
-  const audiometryErrors = validateAudiometryInformation(audiometry)
+  const audiometryErrors = validateAudiometryInformation(audiometry, examination.earSide)
   const isAudiometryValid = Object.keys(audiometryErrors).length === 0
 
   const isExportDisabled = !data || !isInformationValid || !isAudiometryValid || exportData !== null
@@ -153,7 +153,11 @@ export function ExaminationSummary({
             <PatientInformationForm information={information} onChange={onInformationChange} />
           </div>
 
-          <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
+          <AudiometrySummary
+            earSide={examination.earSide}
+            information={audiometry}
+            onEdit={onEditAudiometry}
+          />
         </div>
 
         <div className="min-w-0">

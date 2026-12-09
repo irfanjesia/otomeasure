@@ -202,76 +202,113 @@ describe('normalizeEarAudiometryResult', () => {
 })
 
 describe('normalizeAudiometryInformation', () => {
-  it('normalizes findings and trims notes', () => {
+  it.each(['left', 'right'] as const)('preserves findings only for the %s ear', (earSide) => {
+    const information = createAudiometryInformation()
+    const otherEarSide = earSide === 'left' ? 'right' : 'left'
+
+    information.status = 'performed'
+    information[earSide].classification = 'conductive'
+    information[earSide].degree = 'moderate'
+    information[otherEarSide].classification = 'normal'
+    information.notes = ' Example notes '
+
+    const normalized = normalizeAudiometryInformation(information, earSide)
+
+    expect(normalized[earSide]).toEqual({
+      classification: 'conductive',
+      degree: 'moderate',
+    })
+
+    expect(normalized[otherEarSide]).toEqual(createEarAudiometryResult())
+
+    expect(normalized.notes).toBe('Example notes')
+    expect(information.notes).toBe(' Example notes ')
+    expect(information[otherEarSide].classification).toBe('normal')
+    expect(normalized[earSide]).not.toBe(information[earSide])
+  })
+
+  it('removes incompatible degree from the examined ear', () => {
     const information = createAudiometryInformation()
 
     information.status = 'performed'
     information.left.classification = 'normal'
     information.left.degree = 'mild'
-    information.right.classification = 'conductive'
-    information.right.degree = 'moderate'
-    information.notes = ' Example notes '
 
-    const normalized = normalizeAudiometryInformation(information)
+    const normalized = normalizeAudiometryInformation(information, 'left')
 
-    expect(normalized.left.degree).toBeNull()
-    expect(normalized.right.degree).toBe('moderate')
-    expect(normalized.notes).toBe('Example notes')
-    expect(information.notes).toBe(' Example notes ')
+    expect(normalized.left).toEqual({
+      classification: 'normal',
+      degree: null,
+    })
   })
 
-  it('removes findings when audiometry is not performed', () => {
-    const information = createAudiometryInformation()
+  it.each(['not-recorded', 'not-performed', 'unavailable'] as const)(
+    'removes all findings for status %s',
+    (status) => {
+      const information = createAudiometryInformation()
 
-    information.status = 'not-performed'
-    information.left.classification = 'normal'
+      information.status = status
+      information.left.classification = 'normal'
+      information.right.classification = 'conductive'
+      information.right.degree = 'moderate'
 
-    const normalized = normalizeAudiometryInformation(information)
+      const normalized = normalizeAudiometryInformation(information, 'left')
 
-    expect(normalized.left).toEqual(createEarAudiometryResult())
-    expect(normalized.right).toEqual(createEarAudiometryResult())
-  })
+      expect(normalized.left).toEqual(createEarAudiometryResult())
+      expect(normalized.right).toEqual(createEarAudiometryResult())
+    },
+  )
 })
 
 describe('validateAudiometryInformation', () => {
-  it('accepts default audiometry information', () => {
-    expect(validateAudiometryInformation(createAudiometryInformation())).toEqual({})
+  it.each(['left', 'right'] as const)('accepts default information for the %s ear', (earSide) => {
+    expect(validateAudiometryInformation(createAudiometryInformation(), earSide)).toEqual({})
   })
 
-  it('accepts audiometry that was not performed', () => {
-    const information = createAudiometryInformation()
+  it.each(['not-performed', 'unavailable'] as const)(
+    'accepts audiometry with status %s',
+    (status) => {
+      const information = createAudiometryInformation()
 
-    information.status = 'not-performed'
+      information.status = status
 
-    expect(validateAudiometryInformation(information)).toEqual({})
-  })
+      expect(validateAudiometryInformation(information, 'left')).toEqual({})
+    },
+  )
 
-  it('accepts unavailable audiometry results', () => {
-    const information = createAudiometryInformation()
-
-    information.status = 'unavailable'
-
-    expect(validateAudiometryInformation(information)).toEqual({})
-  })
-
-  it('requires findings when audiometry is performed', () => {
+  it.each(['left', 'right'] as const)('requires findings for the examined %s ear', (earSide) => {
     const information = createAudiometryInformation()
 
     information.status = 'performed'
 
-    expect(validateAudiometryInformation(information)).toEqual({
+    expect(validateAudiometryInformation(information, earSide)).toEqual({
       findings: expect.any(String),
     })
   })
 
-  it('accepts findings for only one ear', () => {
+  it.each(['left', 'right'] as const)('accepts findings for the examined %s ear', (earSide) => {
     const information = createAudiometryInformation()
 
     information.status = 'performed'
-    information.left.classification = 'normal'
+    information[earSide].classification = 'normal'
 
-    expect(validateAudiometryInformation(information)).toEqual({})
+    expect(validateAudiometryInformation(information, earSide)).toEqual({})
   })
+
+  it.each(['left', 'right'] as const)(
+    'rejects findings recorded only for the opposite of the %s ear',
+    (earSide) => {
+      const information = createAudiometryInformation()
+      const otherEarSide = earSide === 'left' ? 'right' : 'left'
+
+      information.status = 'performed'
+      information[otherEarSide].classification = 'normal'
+
+      expect(validateAudiometryInformation(information, earSide)).toEqual({
+        findings: expect.any(String),
+      })
+    },
+  )
 
   it('accepts hearing loss without a recorded degree', () => {
     const information = createAudiometryInformation()
@@ -279,21 +316,32 @@ describe('validateAudiometryInformation', () => {
     information.status = 'performed'
     information.left.classification = 'conductive'
 
-    expect(validateAudiometryInformation(information)).toEqual({})
+    expect(validateAudiometryInformation(information, 'left')).toEqual({})
   })
 
-  it('rejects incompatible hearing loss degrees', () => {
+  it.each(['left', 'right'] as const)(
+    'rejects an incompatible degree for the %s ear',
+    (earSide) => {
+      const information = createAudiometryInformation()
+
+      information.status = 'performed'
+      information[earSide].classification = 'normal'
+      information[earSide].degree = 'mild'
+
+      expect(validateAudiometryInformation(information, earSide)).toEqual({
+        [`${earSide}Degree`]: expect.any(String),
+      })
+    },
+  )
+
+  it('ignores incompatible findings in the unexamined ear', () => {
     const information = createAudiometryInformation()
 
     information.status = 'performed'
     information.left.classification = 'normal'
-    information.left.degree = 'mild'
     information.right.degree = 'moderate'
 
-    expect(validateAudiometryInformation(information)).toEqual({
-      leftDegree: expect.any(String),
-      rightDegree: expect.any(String),
-    })
+    expect(validateAudiometryInformation(information, 'left')).toEqual({})
   })
 
   it('rejects excessive notes', () => {
@@ -301,7 +349,7 @@ describe('validateAudiometryInformation', () => {
 
     information.notes = 'A'.repeat(1001)
 
-    expect(validateAudiometryInformation(information)).toEqual({
+    expect(validateAudiometryInformation(information, 'left')).toEqual({
       notes: expect.any(String),
     })
   })

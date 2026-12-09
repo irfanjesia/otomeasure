@@ -10,10 +10,13 @@ import {
 
 import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
 
+import type { EarSide } from '../types/examination'
+
 import { ExaminationStepLayout } from './examination-step-layout'
 import { ExaminationStepNavigation } from './examination-step-navigation'
 
 interface AudiometryStepProps {
+  earSide: EarSide
   information: AudiometryInformation
   onInformationChange: (information: AudiometryInformation) => void
   onBack: () => void
@@ -21,12 +24,13 @@ interface AudiometryStepProps {
 }
 
 export function AudiometryStep({
+  earSide,
   information,
   onInformationChange,
   onBack,
   onNext,
 }: AudiometryStepProps) {
-  const errors = validateAudiometryInformation(information)
+  const errors = validateAudiometryInformation(information, earSide)
   const isValid = Object.keys(errors).length === 0
 
   const isNotRecorded = information.status === 'not-recorded' && information.notes.trim() === ''
@@ -34,7 +38,7 @@ export function AudiometryStep({
   function handleNext() {
     if (!isValid) return
 
-    onInformationChange(normalizeAudiometryInformation(information))
+    onInformationChange(normalizeAudiometryInformation(information, earSide))
 
     onNext()
   }
@@ -43,7 +47,7 @@ export function AudiometryStep({
     <ExaminationStepLayout
       currentStep="audiometry"
       title="Audiometry examination"
-      description="Record the audiometry findings determined by the examiner."
+      description={`Record audiometry findings for the ${earSide} ear as determined by the examiner.`}
       navigation={
         <ExaminationStepNavigation
           backAction={
@@ -61,7 +65,7 @@ export function AudiometryStep({
         />
       }
     >
-      <AudiometryForm information={information} onChange={onInformationChange} />
+      <AudiometryForm earSide={earSide} information={information} onChange={onInformationChange} />
     </ExaminationStepLayout>
   )
 }

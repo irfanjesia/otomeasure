@@ -165,21 +165,28 @@ describe('generateMeasurementCsv', () => {
     expect(content).toContain('"2026-12-09","AB",28,"years","male","Examination observations"')
   })
 
-  it('includes bilateral audiometry findings', async () => {
-    const { data } = createCombinedExportFixture()
+  it.each(['left', 'right'] as const)(
+    'includes audiometry findings only for the examined %s ear',
+    async (earSide) => {
+      const { data } = createCombinedExportFixture()
 
-    data.audiometry.status = 'performed'
-    data.audiometry.right.classification = 'normal'
-    data.audiometry.left.classification = 'conductive'
-    data.audiometry.left.degree = 'moderate'
-    data.audiometry.notes = 'Audiometry observations'
+      data.earSide = earSide
+      data.audiometry.status = 'performed'
+      data.audiometry.right.classification = 'normal'
+      data.audiometry.left.classification = 'conductive'
+      data.audiometry.left.degree = 'moderate'
+      data.audiometry.notes = 'Audiometry observations'
 
-    const content = await generateMeasurementCsv(data).text()
+      const content = await generateMeasurementCsv(data).text()
 
-    expect(content).toContain(
-      '"performed","normal","","conductive","moderate","Audiometry observations"',
-    )
-  })
+      const expected =
+        earSide === 'left'
+          ? '"performed","","","conductive","moderate","Audiometry observations"'
+          : '"performed","normal","","","","Audiometry observations"'
+
+      expect(content).toContain(expected)
+    },
+  )
 
   it('exports missing optional information as empty values', async () => {
     const { data } = createCombinedExportFixture()
@@ -247,4 +254,21 @@ describe('generateMeasurementCsv', () => {
 
     expect(content).toContain('Projected two-dimensional image areas; not physical surface areas.')
   })
+
+  it.each(['not-recorded', 'not-performed', 'unavailable'] as const)(
+    'excludes audiometry findings for status %s',
+    async (status) => {
+      const { data } = createCombinedExportFixture()
+
+      data.audiometry.status = status
+      data.audiometry.left.classification = 'conductive'
+      data.audiometry.left.degree = 'moderate'
+      data.audiometry.right.classification = 'normal'
+      data.audiometry.notes = 'Audiometry observations'
+
+      const content = await generateMeasurementCsv(data).text()
+
+      expect(content).toContain(`"${status}","","","","","Audiometry observations"`)
+    },
+  )
 })

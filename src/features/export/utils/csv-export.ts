@@ -59,6 +59,9 @@ export function generateMeasurementCsv(data: CombinedExaminationExportData): Blo
   const { measurement, information, audiometry } = data
   const { patient } = information
 
+  const includeRightEar = audiometry.status === 'performed' && data.earSide === 'right'
+  const includeLeftEar = audiometry.status === 'performed' && data.earSide === 'left'
+
   const rows = [createCsvRow(CSV_HEADERS)]
 
   const sharedValues: CsvValue[] = [
@@ -83,10 +86,10 @@ export function generateMeasurementCsv(data: CombinedExaminationExportData): Blo
     patient.sex ?? '',
     information.notes,
     audiometry.status,
-    audiometry.right.classification ?? '',
-    audiometry.right.degree ?? '',
-    audiometry.left.classification ?? '',
-    audiometry.left.degree ?? '',
+    includeRightEar ? (audiometry.right.classification ?? '') : '',
+    includeRightEar ? (audiometry.right.degree ?? '') : '',
+    includeLeftEar ? (audiometry.left.classification ?? '') : '',
+    includeLeftEar ? (audiometry.left.degree ?? '') : '',
     audiometry.notes,
     MEASUREMENT_BASIS,
   ]

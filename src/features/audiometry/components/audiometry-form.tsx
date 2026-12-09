@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
+import type { EarSide } from '@/features/examination/types/examination'
+
 import { AUDIOMETRY_STATUS_OPTIONS, MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
 import { updateAudiometryStatus, validateAudiometryInformation } from '../utils/audiometry'
 
@@ -29,11 +31,12 @@ import type { AudiometryInformation, AudiometryStatus } from '../types/audiometr
 import { EarAudiometryForm } from './ear-audiometry-form'
 
 interface AudiometryFormProps {
+  earSide: EarSide
   information: AudiometryInformation
   onChange: (information: AudiometryInformation) => void
 }
 
-export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
+export function AudiometryForm({ earSide, information, onChange }: AudiometryFormProps) {
   const [pendingStatus, setPendingStatus] = useState<AudiometryStatus | null>(null)
 
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
@@ -41,14 +44,18 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
 
   const id = useId()
 
-  const { status, left, right, notes } = information
-  const errors = validateAudiometryInformation(information)
+  const { status, notes } = information
+  const result = information[earSide]
+  const errors = validateAudiometryInformation(information, earSide)
+
+  const earLabel = earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
+  const degreeError = earSide === 'left' ? errors.leftDegree : errors.rightDegree
 
   const hasRecordedFindings =
-    left.classification !== null ||
-    right.classification !== null ||
-    left.degree !== null ||
-    right.degree !== null
+    information.left.classification !== null ||
+    information.right.classification !== null ||
+    information.left.degree !== null ||
+    information.right.degree !== null
 
   const pendingStatusLabel = AUDIOMETRY_STATUS_OPTIONS.find(
     (option) => option.value === pendingStatus,
@@ -82,7 +89,8 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
         <CardTitle>Audiometry findings</CardTitle>
 
         <CardDescription>
-          Record audiometry findings as determined by the examiner. This examination is optional.
+          Record audiometry findings for the selected examination side. This examination is
+          optional.
         </CardDescription>
       </CardHeader>
 
@@ -132,31 +140,17 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
 
         {status === 'performed' && (
           <div className="space-y-3">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <EarAudiometryForm
-                label="Right ear (AD)"
-                result={right}
-                degreeError={errors.rightDegree}
-                onChange={(result) =>
-                  onChange({
-                    ...information,
-                    right: result,
-                  })
-                }
-              />
-
-              <EarAudiometryForm
-                label="Left ear (AS)"
-                result={left}
-                degreeError={errors.leftDegree}
-                onChange={(result) =>
-                  onChange({
-                    ...information,
-                    left: result,
-                  })
-                }
-              />
-            </div>
+            <EarAudiometryForm
+              label={earLabel}
+              result={result}
+              degreeError={degreeError}
+              onChange={(nextResult) =>
+                onChange({
+                  ...information,
+                  [earSide]: nextResult,
+                })
+              }
+            />
 
             {errors.findings && (
               <p className="text-xs text-destructive" role="alert">
@@ -216,8 +210,8 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
 
             <AlertDialogDescription>
               Changing the audiometry status to {pendingStatusLabel ?? 'the selected status'} will
-              clear the recorded hearing classifications and degrees for both ears. Audiometry notes
-              will be preserved.
+              clear the recorded hearing classification and degree. Audiometry notes will be
+              preserved.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

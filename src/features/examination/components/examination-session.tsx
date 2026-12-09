@@ -69,6 +69,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
         {currentStep === 'audiometry' && (
           <AudiometryStep
+            earSide={examination.earSide}
             information={audiometry}
             onInformationChange={setAudiometry}
             onBack={() => setCurrentStep('otoscopy')}
