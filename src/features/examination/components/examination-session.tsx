@@ -72,11 +72,13 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
           <ExaminationSummary
             examination={examination}
             information={information}
+            audiometry={audiometry}
             annotations={annotationState.annotations}
             measurement={measurement}
             onInformationChange={setInformation}
             onBack={() => setCurrentStep('audiometry')}
             onEditOtoscopy={() => setCurrentStep('otoscopy')}
+            onEditAudiometry={() => setCurrentStep('audiometry')}
           />
         )}
       </div>
