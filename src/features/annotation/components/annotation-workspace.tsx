@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
@@ -51,6 +51,7 @@ interface AnnotationWorkspaceProps {
   hiddenAnnotationIds: Set<string>
   setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
   onBack: () => void
+  onNext: () => void
 }
 
 export function AnnotationWorkspace({
@@ -59,6 +60,7 @@ export function AnnotationWorkspace({
   hiddenAnnotationIds,
   setHiddenAnnotationIds,
   onBack,
+  onNext,
 }: AnnotationWorkspaceProps) {
   const { earSide, image } = examination
 
@@ -267,6 +269,19 @@ export function AnnotationWorkspace({
     redo()
   }
 
+  function handleNext() {
+    if (
+      draftHistory.isActive ||
+      measurement.status !== 'ready' ||
+      confirmationAction !== null ||
+      exportData !== null
+    ) {
+      return
+    }
+
+    onNext()
+  }
+
   function handleExport() {
     if (
       draftHistory.isActive ||
@@ -465,13 +480,27 @@ export function AnnotationWorkspace({
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 lg:pr-1 lg:pl-px">
+          <div className="shrink-0 space-y-2 lg:pr-1 lg:pl-px">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
               onExport={handleExport}
               exportButtonRef={exportButtonRef}
             />
+
+            <Button
+              className="w-full"
+              disabled={
+                draftHistory.isActive ||
+                measurement.status !== 'ready' ||
+                confirmationAction !== null ||
+                exportData !== null
+              }
+              onClick={handleNext}
+            >
+              Next
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
           </div>
 
           <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">

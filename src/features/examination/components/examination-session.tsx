@@ -5,14 +5,21 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 
-import type { ReadyExamination } from '../types/examination'
+import type { ExaminationStep, ReadyExamination } from '../types/examination'
+
+import { AudiometryStep } from './audiometry-step'
+import { ExaminationSummary } from './examination-summary'
 
 interface ExaminationSessionProps {
   examination: ReadyExamination
   onBack: () => void
 }
 
+type SessionStep = Exclude<ExaminationStep, 'setup'>
+
 export function ExaminationSession({ examination, onBack }: ExaminationSessionProps) {
+  const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
+
   const annotationState = useAnnotations()
 
   const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
@@ -21,18 +28,36 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
   useEffect(() => {
     sessionRef.current?.querySelector<HTMLElement>('[data-page-heading]')?.focus()
-  }, [])
+  }, [currentStep])
 
   return (
-    <AppLayout workspaceMode>
+    <AppLayout workspaceMode={currentStep === 'otoscopy'}>
       <div ref={sessionRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <AnnotationWorkspace
-          examination={examination}
-          annotationState={annotationState}
-          hiddenAnnotationIds={hiddenAnnotationIds}
-          setHiddenAnnotationIds={setHiddenAnnotationIds}
-          onBack={onBack}
-        />
+        {currentStep === 'otoscopy' && (
+          <AnnotationWorkspace
+            examination={examination}
+            annotationState={annotationState}
+            hiddenAnnotationIds={hiddenAnnotationIds}
+            setHiddenAnnotationIds={setHiddenAnnotationIds}
+            onBack={onBack}
+            onNext={() => setCurrentStep('audiometry')}
+          />
+        )}
+
+        {currentStep === 'audiometry' && (
+          <AudiometryStep
+            onBack={() => setCurrentStep('otoscopy')}
+            onNext={() => setCurrentStep('summary')}
+          />
+        )}
+
+        {currentStep === 'summary' && (
+          <ExaminationSummary
+            examination={examination}
+            onBack={() => setCurrentStep('audiometry')}
+            onEditOtoscopy={() => setCurrentStep('otoscopy')}
+          />
+        )}
       </div>
     </AppLayout>
   )
