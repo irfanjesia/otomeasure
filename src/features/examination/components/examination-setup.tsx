@@ -11,6 +11,7 @@ import type { ExaminationData, ReadyExamination } from '../types/examination'
 import { EarSideSelector } from './ear-side-selector'
 import { ExaminationGuide } from './examination-guide'
 import { ImageUploadZone } from './image-upload-zone'
+import { ExaminationProgress } from './examination-progress'
 
 interface ExaminationSetupProps {
   examination: ExaminationData
@@ -48,6 +49,10 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
           Upload an otoscopic image to begin measuring tympanic membrane perforation.
         </p>
       </header>
+
+      <div className="mx-auto w-full max-w-xl">
+        <ExaminationProgress currentStep="setup" />
+      </div>
 
       <Card>
         <CardHeader>

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
+import { ExaminationProgress } from '@/features/examination/components/examination-progress'
 import { ExportDialog } from '@/features/export/components/export-dialog'
 import { createExaminationExportData } from '@/features/export/utils/export-data'
 
@@ -12,11 +13,12 @@ import type { ExaminationExportData } from '@/features/export/types/export'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 
-import type { useAnnotations } from '../hooks/use-annotations'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
 import { useMeasurement } from '../hooks/use-measurement'
+
+import type { useAnnotations } from '../hooks/use-annotations'
 
 import type {
   AnnotationTarget,
@@ -418,6 +420,10 @@ export function AnnotationWorkspace({
           {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
         </div>
       </header>
+
+      <div className="mx-auto w-full max-w-xl shrink-0">
+        <ExaminationProgress currentStep="otoscopy" />
+      </div>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
         <AnnotationToolbar
