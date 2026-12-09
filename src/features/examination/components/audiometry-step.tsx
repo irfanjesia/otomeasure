@@ -10,7 +10,8 @@ import {
 
 import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
 
-import { ExaminationProgress } from './examination-progress'
+import { ExaminationStepLayout } from './examination-step-layout'
+import { ExaminationStepNavigation } from './examination-step-navigation'
 
 interface AudiometryStepProps {
   information: AudiometryInformation
@@ -39,38 +40,29 @@ export function AudiometryStep({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <header className="space-y-1">
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="text-2xl font-semibold tracking-tight focus:outline-none"
-        >
-          Audiometry examination
-        </h1>
-
-        <p className="text-sm text-muted-foreground">
-          Record the audiometry findings determined by the examiner.
-        </p>
-      </header>
-
-      <div className="mx-auto w-full max-w-xl">
-        <ExaminationProgress currentStep="audiometry" />
-      </div>
-
+    <ExaminationStepLayout
+      currentStep="audiometry"
+      title="Audiometry examination"
+      description="Record the audiometry findings determined by the examiner."
+      className="max-w-3xl"
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
+            <Button variant="outline" onClick={onBack}>
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Button>
+          }
+          primaryAction={
+            <Button disabled={!isValid} onClick={handleNext}>
+              {isNotRecorded ? 'Skip audiometry' : 'Next'}
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
       <AudiometryForm information={information} onChange={onInformationChange} />
-
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="outline" onClick={onBack}>
-          <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-          Back
-        </Button>
-
-        <Button disabled={!isValid} onClick={handleNext}>
-          {isNotRecorded ? 'Skip audiometry' : 'Next'}
-          <ArrowRight data-icon="inline-end" aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
+    </ExaminationStepLayout>
   )
 }
