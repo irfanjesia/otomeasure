@@ -83,14 +83,16 @@ export function CanvasControls({
 
         <Button
           variant={magnifierSettings.enabled ? 'secondary' : 'outline'}
-          size="icon"
+          size="sm"
           disabled={magnifierDisabled}
           aria-label="Toggle magnifier"
           aria-pressed={magnifierSettings.enabled}
-          title="Magnifier"
+          aria-keyshortcuts="M"
+          title="Magnifier (M)"
           onClick={onMagnifierToggle}
         >
-          <Search aria-hidden="true" />
+          <Search data-icon="inline-start" aria-hidden="true" />
+          Magnifier
         </Button>
 
         {magnifierSettings.enabled && (

@@ -35,8 +35,12 @@ export function AnnotationMagnifier({
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
     const sourceSize = diameter / zoom
 
-    canvas.width = Math.round(diameter * pixelRatio)
-    canvas.height = Math.round(diameter * pixelRatio)
+    const canvasSize = Math.round(diameter * pixelRatio)
+
+    if (canvas.width !== canvasSize || canvas.height !== canvasSize) {
+      canvas.width = canvasSize
+      canvas.height = canvasSize
+    }
 
     const frame = window.requestAnimationFrame(() => {
       const magnifiedScene = stage.toCanvas({

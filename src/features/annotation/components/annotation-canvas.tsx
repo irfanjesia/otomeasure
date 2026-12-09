@@ -1,5 +1,9 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  Ref,
+} from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Layer, Stage } from 'react-konva'
@@ -363,10 +367,39 @@ export function AnnotationCanvas({
       return
     }
 
-    setMagnifierPointer({
+    const nextPosition = {
       x: (event.clientX - bounds.left) * (width / bounds.width),
       y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
+
+    setMagnifierPointer((previous) => {
+      if (previous?.x === nextPosition.x && previous.y === nextPosition.y) {
+        return previous
+      }
+
+      return nextPosition
     })
+  }
+
+  function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.nativeEvent.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.target !== event.currentTarget ||
+      !canRender
+    ) {
+      return
+    }
+
+    if (event.key.toLowerCase() === 'm') {
+      event.preventDefault()
+      handleMagnifierToggle()
+    }
   }
 
   const displayedSelectedAnnotation =
@@ -493,6 +526,7 @@ export function AnnotationCanvas({
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         style={isSelectMode ? { cursor: selectCursor } : undefined}
+        onKeyDown={handleCanvasKeyDown}
         onPointerDown={(event) => {
           if (event.isPrimary && event.button === 0) {
             event.currentTarget.focus({ preventScroll: true })
@@ -524,7 +558,15 @@ export function AnnotationCanvas({
             handlePointerCancel(event)
           }
         }}
-        onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
+        onLostPointerCapture={(event) => {
+          setMagnifierPointer(null)
+
+          if (isSelectMode) {
+            movement.handlePointerCancel(event)
+          } else {
+            handlePointerCancel(event)
+          }
+        }}
         onPointerLeave={() => {
           if (!movement.isMoving) {
             setHoverCursor('default')
