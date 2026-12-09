@@ -73,11 +73,15 @@ All examination image processing and measurements are performed locally in the b
 
 ### Export
 
-- Annotated PNG images.
-- CSV measurement data.
-- PDF examination reports.
+- Comprehensive PDF examination reports containing patient information, annotated images, measurements, and audiometry findings.
+- Structured CSV examination data with individual perforation measurements and bilateral audiometry findings.
+- Original-resolution annotated PNG images.
+- Standardized filenames containing the examination side and local export timestamp.
+- Automatic inclusion of patient initials in filenames when provided.
+- Dynamic filename preview before exporting.
+- Local file generation without server-side processing.
 
-Patient information and audiometry findings are currently retained within the examination session. Their inclusion in exported reports is under development.
+All completed annotations are included in exported measurements and annotated images, regardless of their visibility in the workspace.
 
 ## Examination workflow
 
@@ -235,7 +239,12 @@ Automated tests cover:
 - Keyboard shortcut handling.
 - Patient information validation and normalization.
 - Audiometry validation and state transitions.
-- Export data and formatting.
+- Examination export snapshot creation and validation.
+- Export data normalization and snapshot independence.
+- CSV formatting and numerical precision.
+- CSV spreadsheet formula injection mitigation.
+- PDF report generation and pagination.
+- Export filename generation and sanitization.
 
 Run the test suite:
 
@@ -247,13 +256,18 @@ pnpm test
 
 OtoMeasure processes examination images and examination information locally in the browser.
 
-- Examination images are not uploaded to a server.
+- Examination images and examination information are not uploaded to a server.
 - No account or authentication is required.
 - Patient information and audiometry findings are retained in memory during the examination session.
 - Examination data is not persistently stored by the application.
 - Exported examination files are downloaded directly to the user's device.
+- PDF and CSV exports include recorded patient information and audiometry findings.
+- Patient initials are automatically included in export filenames when provided.
+- PNG exports do not add patient information to the image itself, but the original image may contain identifying information.
 
-Users are responsible for the appropriate handling and storage of examination data and exported files.
+Exported files may contain confidential examination information. Omitting patient initials does not guarantee that an exported file is anonymous.
+
+Users are responsible for the appropriate handling, sharing, and storage of examination data and exported files.
 
 ## Deployment
 

@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { createExportFixture } from './__tests__/fixtures'
+import { createCombinedExportFixture } from './__tests__/fixtures'
 import { generateMeasurementPdf } from './pdf-export'
 
-import type { ExaminationExportData } from '../types/export'
+import type { CombinedExaminationExportData } from '../types/export'
 
 const TEST_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg=='
 
 function createPdfFixture() {
-  const { data } = createExportFixture()
+  const { data } = createCombinedExportFixture()
 
   const scaleX = 2 / data.imageWidth
   const scaleY = 2 / data.imageHeight
   const areaScale = scaleX * scaleY
 
-  const pdfData: ExaminationExportData = {
+  const pdfData: CombinedExaminationExportData = {
     ...data,
     imageWidth: 2,
     imageHeight: 2,
@@ -106,12 +106,15 @@ describe('generateMeasurementPdf', () => {
     )
   })
 
-  it('fits a standard examination report on one page', async () => {
+  it('generates a complete examination report within two pages', async () => {
     const { data, image } = createPdfFixture()
 
     const pdf = await generateMeasurementPdf(data, image)
 
-    expect(await getPdfPageCount(pdf)).toBe(1)
+    const pageCount = await getPdfPageCount(pdf)
+
+    expect(pageCount).toBeGreaterThanOrEqual(1)
+    expect(pageCount).toBeLessThanOrEqual(2)
   })
 
   it('creates additional pages for large perforation breakdowns', async () => {
@@ -144,5 +147,63 @@ describe('generateMeasurementPdf', () => {
     const pdf = await generateMeasurementPdf(data, image)
 
     expect(await getPdfPageCount(pdf)).toBeGreaterThan(2)
+  })
+
+  it('generates a report with patient information', async () => {
+    const { data, image } = createPdfFixture()
+
+    data.information.patient.initials = 'AB'
+    data.information.patient.age = 28
+    data.information.patient.sex = 'male'
+    data.information.notes = 'Examination observations'
+
+    const pdf = await generateMeasurementPdf(data, image)
+
+    expect(pdf.type).toBe('application/pdf')
+    expect(pdf.size).toBeGreaterThan(0)
+  })
+
+  it('generates a report with bilateral audiometry findings', async () => {
+    const { data, image } = createPdfFixture()
+
+    data.audiometry.status = 'performed'
+    data.audiometry.right.classification = 'normal'
+    data.audiometry.left.classification = 'conductive'
+    data.audiometry.left.degree = 'moderate'
+    data.audiometry.notes = 'Audiometry observations'
+
+    const pdf = await generateMeasurementPdf(data, image)
+
+    expect(pdf.type).toBe('application/pdf')
+    expect(pdf.size).toBeGreaterThan(0)
+  })
+
+  it('supports all audiometry statuses', async () => {
+    const { data, image } = createPdfFixture()
+
+    for (const status of ['not-recorded', 'not-performed', 'unavailable'] as const) {
+      data.audiometry.status = status
+
+      const pdf = await generateMeasurementPdf(data, image)
+
+      expect(pdf.type).toBe('application/pdf')
+      expect(pdf.size).toBeGreaterThan(0)
+    }
+  })
+
+  it('creates additional pages for long examination notes', async () => {
+    const { data, image } = createPdfFixture()
+
+    const baselinePdf = await generateMeasurementPdf(data, image)
+    const baselinePageCount = await getPdfPageCount(baselinePdf)
+
+    const notes = Array.from({ length: 90 }, (_, index) => `Note ${index + 1}`).join('\n')
+
+    data.information.notes = notes
+    data.audiometry.notes = notes
+
+    const pdf = await generateMeasurementPdf(data, image)
+
+    expect(await getPdfPageCount(pdf)).toBeGreaterThan(baselinePageCount)
   })
 })

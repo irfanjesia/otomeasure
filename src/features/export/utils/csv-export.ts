@@ -1,4 +1,4 @@
-import type { ExaminationExportData } from '../types/export'
+import type { CombinedExaminationExportData } from '../types/export'
 
 const CSV_HEADERS = [
   'exported_at',
@@ -17,7 +17,22 @@ const CSV_HEADERS = [
   'annotation_type',
   'perforation_area_px2',
   'perforation_percentage',
+  'examination_date',
+  'patient_initials',
+  'patient_age',
+  'patient_age_unit',
+  'patient_sex',
+  'examination_notes',
+  'audiometry_status',
+  'right_hearing_classification',
+  'right_hearing_loss_degree',
+  'left_hearing_classification',
+  'left_hearing_loss_degree',
+  'audiometry_notes',
+  'measurement_basis',
 ] as const
+
+const MEASUREMENT_BASIS = 'Projected two-dimensional image areas; not physical surface areas.'
 
 type CsvValue = string | number
 
@@ -31,7 +46,7 @@ function escapeCsvValue(value: CsvValue): string {
   }
 
   // Prevent spreadsheet applications from interpreting text as formulas.
-  const safeValue = /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(value) ? `'${value}` : value
+  const safeValue = /^[\s\uFEFF]*[=+\-@＝＋－＠]|^[\t\r\n]/.test(value) ? `'${value}` : value
 
   return `"${safeValue.replaceAll('"', '""')}"`
 }
@@ -40,8 +55,9 @@ function createCsvRow(values: readonly CsvValue[]): string {
   return values.map(escapeCsvValue).join(',')
 }
 
-export function generateMeasurementCsv(data: ExaminationExportData): Blob {
-  const { measurement } = data
+export function generateMeasurementCsv(data: CombinedExaminationExportData): Blob {
+  const { measurement, information, audiometry } = data
+  const { patient } = information
 
   const rows = [createCsvRow(CSV_HEADERS)]
 
@@ -57,6 +73,22 @@ export function generateMeasurementCsv(data: ExaminationExportData): Blob {
     measurement.perforationPercentage,
     measurement.remainingPercentage,
     measurement.perforationCount,
+  ]
+
+  const examinationValues: CsvValue[] = [
+    information.examinationDate,
+    patient.initials,
+    patient.age ?? '',
+    patient.age === null ? '' : patient.ageUnit,
+    patient.sex ?? '',
+    information.notes,
+    audiometry.status,
+    audiometry.right.classification ?? '',
+    audiometry.right.degree ?? '',
+    audiometry.left.classification ?? '',
+    audiometry.left.degree ?? '',
+    audiometry.notes,
+    MEASUREMENT_BASIS,
   ]
 
   const annotationsById = new Map(data.annotations.map((annotation) => [annotation.id, annotation]))
@@ -76,6 +108,7 @@ export function generateMeasurementCsv(data: ExaminationExportData): Blob {
         annotation.type,
         perforation.area,
         perforation.percentage,
+        ...examinationValues,
       ]),
     )
   }

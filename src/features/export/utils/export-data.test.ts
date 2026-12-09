@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { createAudiometryInformation } from '@/features/audiometry/utils/audiometry'
+import { createExaminationInformation } from '@/features/examination/utils/examination-information'
+
 import { createExportFixture } from './__tests__/fixtures'
-import { createExaminationExportData } from './export-data'
+import { createCombinedExaminationExportData, createExaminationExportData } from './export-data'
 
 describe('createExaminationExportData', () => {
   it('creates an export snapshot from a valid measurement', () => {
@@ -93,5 +96,163 @@ describe('createExaminationExportData', () => {
     }
 
     expect(new Date(data.exportedAt).toISOString()).toBe(data.exportedAt)
+  })
+})
+
+describe('createCombinedExaminationExportData', () => {
+  function createCombinedExportFixture() {
+    const fixture = createExportFixture()
+
+    const information = createExaminationInformation(new Date(2026, 11, 9))
+    const audiometry = createAudiometryInformation()
+
+    return {
+      ...fixture,
+      information,
+      audiometry,
+    }
+  }
+
+  it('includes patient information and audiometry findings', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    information.patient.initials = 'AB'
+    information.patient.age = 28
+    information.patient.sex = 'male'
+    information.notes = 'Examination observations'
+
+    audiometry.status = 'performed'
+    audiometry.left.classification = 'conductive'
+    audiometry.left.degree = 'moderate'
+    audiometry.right.classification = 'normal'
+    audiometry.notes = 'Audiometry observations'
+
+    const data = createCombinedExaminationExportData(
+      examination,
+      annotations,
+      measurement,
+      information,
+      audiometry,
+    )
+
+    expect(data?.information).toEqual(information)
+    expect(data?.audiometry).toEqual(audiometry)
+    expect(data?.measurement.perforationPercentage).toBe(25)
+  })
+
+  it('allows optional information and skipped audiometry', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    const data = createCombinedExaminationExportData(
+      examination,
+      annotations,
+      measurement,
+      information,
+      audiometry,
+    )
+
+    expect(data).not.toBeNull()
+    expect(data?.information.patient.initials).toBe('')
+    expect(data?.information.patient.age).toBeNull()
+    expect(data?.audiometry.status).toBe('not-recorded')
+  })
+
+  it('normalizes patient initials and examination notes', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    information.patient.initials = '  ab  '
+    information.notes = '  Examination observations  '
+    audiometry.notes = '  Audiometry observations  '
+
+    const data = createCombinedExaminationExportData(
+      examination,
+      annotations,
+      measurement,
+      information,
+      audiometry,
+    )
+
+    expect(data?.information.patient.initials).toBe('AB')
+    expect(data?.information.notes).toBe('Examination observations')
+    expect(data?.audiometry.notes).toBe('Audiometry observations')
+  })
+
+  it('rejects invalid patient information', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    information.patient.age = -1
+
+    expect(
+      createCombinedExaminationExportData(
+        examination,
+        annotations,
+        measurement,
+        information,
+        audiometry,
+      ),
+    ).toBeNull()
+  })
+
+  it('rejects invalid audiometry findings', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    audiometry.status = 'performed'
+
+    expect(
+      createCombinedExaminationExportData(
+        examination,
+        annotations,
+        measurement,
+        information,
+        audiometry,
+      ),
+    ).toBeNull()
+  })
+
+  it('rejects incomplete measurements', () => {
+    const { examination, annotations, information, audiometry } = createCombinedExportFixture()
+
+    expect(
+      createCombinedExaminationExportData(
+        examination,
+        annotations,
+        { status: 'awaiting-membrane' },
+        information,
+        audiometry,
+      ),
+    ).toBeNull()
+  })
+
+  it('creates independent information and audiometry snapshots', () => {
+    const { examination, annotations, measurement, information, audiometry } =
+      createCombinedExportFixture()
+
+    information.patient.initials = 'AB'
+    audiometry.status = 'performed'
+    audiometry.left.classification = 'conductive'
+    audiometry.left.degree = 'moderate'
+
+    const data = createCombinedExaminationExportData(
+      examination,
+      annotations,
+      measurement,
+      information,
+      audiometry,
+    )
+
+    expect(data).not.toBeNull()
+    expect(data?.information.patient).not.toBe(information.patient)
+    expect(data?.audiometry.left).not.toBe(audiometry.left)
+
+    information.patient.initials = 'CD'
+    audiometry.left.degree = 'severe'
+
+    expect(data?.information.patient.initials).toBe('AB')
+    expect(data?.audiometry.left.degree).toBe('moderate')
   })
 })

@@ -4,13 +4,14 @@ import { ArrowLeft, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 import { AudiometrySummary } from '@/features/audiometry/components/audiometry-summary'
+import { validateAudiometryInformation } from '@/features/audiometry/utils/audiometry'
 import { ExportDialog } from '@/features/export/components/export-dialog'
-import { createExaminationExportData } from '@/features/export/utils/export-data'
+import { createCombinedExaminationExportData } from '@/features/export/utils/export-data'
 
 import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
 import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
-import type { ExaminationExportData } from '@/features/export/types/export'
+import type { CombinedExaminationExportData } from '@/features/export/types/export'
 
 import { validateExaminationInformation } from '../utils/examination-information'
 
@@ -43,7 +44,7 @@ export function ExaminationSummary({
   onEditOtoscopy,
   onEditAudiometry,
 }: ExaminationSummaryProps) {
-  const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
+  const [exportData, setExportData] = useState<CombinedExaminationExportData | null>(null)
 
   const exportButtonRef = useRef<HTMLButtonElement>(null)
   const patientInformationRef = useRef<HTMLDivElement>(null)
@@ -52,7 +53,11 @@ export function ExaminationSummary({
 
   const informationErrors = validateExaminationInformation(information)
   const isInformationValid = Object.keys(informationErrors).length === 0
-  const isExportDisabled = !data || !isInformationValid || exportData !== null
+
+  const audiometryErrors = validateAudiometryInformation(audiometry)
+  const isAudiometryValid = Object.keys(audiometryErrors).length === 0
+
+  const isExportDisabled = !data || !isInformationValid || !isAudiometryValid || exportData !== null
 
   function handleReviewPatientInformation() {
     const container = patientInformationRef.current
@@ -73,7 +78,13 @@ export function ExaminationSummary({
   function handleExport() {
     if (isExportDisabled) return
 
-    const nextExportData = createExaminationExportData(examination, annotations, measurement)
+    const nextExportData = createCombinedExaminationExportData(
+      examination,
+      annotations,
+      measurement,
+      information,
+      audiometry,
+    )
 
     if (!nextExportData) return
 
@@ -124,11 +135,6 @@ export function ExaminationSummary({
       </div>
 
       <footer className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6">
-        <p className="text-xs text-muted-foreground">
-          Patient information and audiometry findings are retained during this examination but are
-          not yet included in exported files.
-        </p>
-
         {!isInformationValid && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-destructive" role="status">
@@ -137,6 +143,18 @@ export function ExaminationSummary({
 
             <Button variant="outline" size="sm" onClick={handleReviewPatientInformation}>
               Review information
+            </Button>
+          </div>
+        )}
+
+        {!isAudiometryValid && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-destructive" role="status">
+              Correct the invalid audiometry findings before exporting.
+            </p>
+
+            <Button variant="outline" size="sm" onClick={onEditAudiometry}>
+              Review audiometry
             </Button>
           </div>
         )}
