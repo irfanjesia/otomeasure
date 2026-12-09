@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft, Maximize, Minimize } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useFullscreen } from '@/hooks/use-fullscreen'
 
-import { ExaminationProgress } from '@/features/examination/components/examination-progress'
+import { ExaminationStepLayout } from '@/features/examination/components/examination-step-layout'
+import { ExaminationStepNavigation } from '@/features/examination/components/examination-step-navigation'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
@@ -323,7 +324,12 @@ export function AnnotationWorkspace({
   }
 
   function handleNext() {
-    if (draftHistory.isActive || measurement.status !== 'ready' || confirmationAction !== null) {
+    if (
+      draftHistory.isActive ||
+      isViewportNavigating ||
+      measurement.status !== 'ready' ||
+      confirmationAction !== null
+    ) {
       return
     }
 
@@ -451,59 +457,87 @@ export function AnnotationWorkspace({
     onAnnotationDelete: handleDeleteAnnotation,
   })
 
+  const isNextDisabled =
+    draftHistory.isActive ||
+    isViewportNavigating ||
+    measurement.status !== 'ready' ||
+    confirmationAction !== null
+
   return (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8 [html:fullscreen_&]:max-w-none">
-      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={handleBack}
-          aria-label="Back to examination setup"
-          className="col-start-1 row-start-1 sm:row-span-2"
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="col-start-2 row-start-1 text-lg font-semibold tracking-tight focus:outline-none sm:text-2xl"
-        >
-          Examination workspace
-        </h1>
-
-        <div className="col-span-3 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:col-start-2">
-          <p
-            className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-            title={image.file.name}
+    <ExaminationStepLayout
+      currentStep="otoscopy"
+      title="Examination workspace"
+      className="max-w-screen-2xl [html:fullscreen_&]:max-w-none"
+      contentClassName="gap-4 lg:min-h-0 lg:gap-3"
+      showProgress={!isFullscreen}
+      header={
+        <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+          <h1
+            tabIndex={-1}
+            data-page-heading
+            className="col-start-1 row-start-1 text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl"
           >
-            {image.file.name}
-          </p>
+            Examination workspace
+          </h1>
 
-          <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
-            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+            <p
+              className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
+              title={image.file.name}
+            >
+              {image.file.name}
+            </p>
+
+            <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
           </div>
-        </div>
 
-        <div className="col-start-3 row-start-1 flex items-center gap-2 sm:row-span-2">
-          <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
-            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          <div className="col-start-2 row-start-1 flex items-center gap-2 sm:row-span-2">
+            <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
+
+            {isFullscreenSupported && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              >
+                {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              </Button>
+            )}
           </div>
-
-          {isFullscreenSupported && (
+        </header>
+      }
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
             <Button
               variant="outline"
-              size="icon"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              disabled={isViewportNavigating || confirmationAction !== null}
+              onClick={handleBack}
+              aria-label="Back to examination setup"
             >
-              {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
             </Button>
-          )}
-        </div>
-      </header>
-
+          }
+          primaryAction={
+            <Button
+              disabled={isNextDisabled}
+              onClick={handleNext}
+              aria-label="Continue to audiometry examination"
+            >
+              Next
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
       {fullscreenError && (
         <div
           role="alert"
@@ -516,10 +550,6 @@ export function AnnotationWorkspace({
           </Button>
         </div>
       )}
-
-      <div className="mx-auto w-full max-w-xl shrink-0">
-        <ExaminationProgress currentStep="otoscopy" />
-      </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
         <AnnotationInputModeSelector
@@ -582,8 +612,6 @@ export function AnnotationWorkspace({
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
-              isNextDisabled={confirmationAction !== null}
-              onNext={handleNext}
             />
           </div>
 
@@ -632,6 +660,6 @@ export function AnnotationWorkspace({
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
       />
-    </div>
+    </ExaminationStepLayout>
   )
 }

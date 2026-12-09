@@ -1,6 +1,3 @@
-import { ArrowRight } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
@@ -11,16 +8,9 @@ import type { MeasurementResult } from '../types/measurement'
 interface MeasurementSummaryProps {
   measurement: MeasurementResult
   isInteractionActive: boolean
-  onNext: () => void
-  isNextDisabled: boolean
 }
 
-export function MeasurementSummary({
-  measurement,
-  isInteractionActive,
-  onNext,
-  isNextDisabled,
-}: MeasurementSummaryProps) {
+export function MeasurementSummary({ measurement, isInteractionActive }: MeasurementSummaryProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
   const statusMessage = isInteractionActive
@@ -50,25 +40,13 @@ export function MeasurementSummary({
 
         <p className="text-xs font-medium text-muted-foreground">Total perforation</p>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p
-            className={`text-3xl font-semibold tracking-tight tabular-nums ${
-              data ? 'text-primary' : 'text-muted-foreground'
-            }`}
-          >
-            {data ? formatPercentage(data.perforationPercentage) : '—'}
-          </p>
-
-          <Button
-            size="sm"
-            disabled={!data || isNextDisabled}
-            onClick={onNext}
-            aria-label="Continue to audiometry examination"
-          >
-            Next
-            <ArrowRight data-icon="inline-end" aria-hidden="true" />
-          </Button>
-        </div>
+        <p
+          className={`text-3xl font-semibold tracking-tight tabular-nums ${
+            data ? 'text-primary' : 'text-muted-foreground'
+          }`}
+        >
+          {data ? formatPercentage(data.perforationPercentage) : '—'}
+        </p>
 
         {data ? (
           <div
