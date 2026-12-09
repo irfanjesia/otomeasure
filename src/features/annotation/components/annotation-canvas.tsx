@@ -545,6 +545,17 @@ export function AnnotationCanvas({
     }
   }
 
+  function handleCanvasLostPointerCapture(event: ReactPointerEvent<HTMLDivElement>) {
+    if (
+      event.target !== event.currentTarget ||
+      event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
+      return
+    }
+
+    handleCanvasPointerCancel(event)
+  }
+
   function handleCanvasPointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
     if (touchNavigation.hasActiveNavigation()) return
 
@@ -768,7 +779,7 @@ export function AnnotationCanvas({
         onPointerMove={handleCanvasPointerMove}
         onPointerUp={handleCanvasPointerUp}
         onPointerCancel={handleCanvasPointerCancel}
-        onLostPointerCapture={handleCanvasPointerCancel}
+        onLostPointerCapture={handleCanvasLostPointerCapture}
         onPointerLeave={handleCanvasPointerLeave}
       >
         {isLoading && (
