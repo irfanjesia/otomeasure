@@ -93,17 +93,17 @@ export default defineConfig([
       ],
 
       '@typescript-eslint/consistent-type-imports': [
-        'warn',
+        'error',
         {
           prefer: 'type-imports',
           fixStyle: 'separate-type-imports',
         },
       ],
 
-      'perfectionist/sort-imports': ['warn', createImportSortOptions()],
+      'perfectionist/sort-imports': ['error', createImportSortOptions()],
 
       'perfectionist/sort-named-imports': [
-        'warn',
+        'error',
         {
           type: 'alphabetical',
           order: 'asc',
@@ -115,7 +115,7 @@ export default defineConfig([
     files: ['src/**/components/**/*.tsx'],
     rules: {
       'perfectionist/sort-imports': [
-        'warn',
+        'error',
         createImportSortOptions({ includeSiblingComponents: true }),
       ],
     },
