@@ -20,6 +20,7 @@ import type {
   DraftHistoryState,
   DrawingTool,
 } from '../types/annotation'
+import type { ImageEnhancementSettings } from '../types/image-enhancement'
 import type { MeasurementResult } from '../types/measurement'
 
 import { AnnotationCanvas } from './annotation-canvas'
@@ -46,6 +47,8 @@ interface AnnotationWorkspaceProps {
   measurement: MeasurementResult
   hiddenAnnotationIds: Set<string>
   setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
+  imageEnhancement: ImageEnhancementSettings
+  setImageEnhancement: Dispatch<SetStateAction<ImageEnhancementSettings>>
   onBack: () => void
   onNext: () => void
 }
@@ -56,6 +59,7 @@ export function AnnotationWorkspace({
   measurement,
   hiddenAnnotationIds,
   setHiddenAnnotationIds,
+  imageEnhancement,
   onBack,
   onNext,
 }: AnnotationWorkspaceProps) {
@@ -427,6 +431,7 @@ export function AnnotationWorkspace({
         <div className="min-h-0 min-w-0 lg:h-full">
           <AnnotationCanvas
             examinationImage={image}
+            imageEnhancement={imageEnhancement}
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}

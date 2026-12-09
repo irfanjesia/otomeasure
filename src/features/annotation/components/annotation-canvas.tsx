@@ -2,7 +2,7 @@ import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
-import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
+import { Group, Layer, Stage } from 'react-konva'
 
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
@@ -24,11 +24,13 @@ import type {
   Point,
   ResizeHandle,
 } from '../types/annotation'
+import type { ImageEnhancementSettings } from '../types/image-enhancement'
 
 import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
 import { AnnotationVertexHandles } from './annotation-vertex-handles'
 import { CanvasControls } from './canvas-controls'
+import { EnhancedExaminationImage } from './enhanced-examination-image'
 import { PolygonActions } from './polygon-actions'
 import { PolygonDraft } from './polygon-draft'
 
@@ -42,8 +44,10 @@ const RESIZE_CURSORS: Record<ResizeHandle, string> = {
   'bottom-left': 'nesw-resize',
   left: 'ew-resize',
 }
+
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
+  imageEnhancement: ImageEnhancementSettings
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
@@ -59,6 +63,7 @@ interface AnnotationCanvasProps {
 
 export function AnnotationCanvas({
   examinationImage,
+  imageEnhancement,
   activeTool,
   activeTarget,
   annotations,
@@ -498,11 +503,11 @@ export function AnnotationCanvas({
                 scaleX={transform.scale}
                 scaleY={transform.scale}
               >
-                <KonvaImage
+                <EnhancedExaminationImage
                   image={image}
                   width={examinationImage.width}
                   height={examinationImage.height}
-                  listening={false}
+                  settings={imageEnhancement}
                 />
 
                 {annotations

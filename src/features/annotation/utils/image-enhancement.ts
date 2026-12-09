@@ -44,3 +44,16 @@ export function hasImageEnhancement(settings: ImageEnhancementSettings): boolean
     settings.grayscale !== DEFAULT_IMAGE_ENHANCEMENT.grayscale
   )
 }
+
+export function getImageEnhancementFilter(settings: ImageEnhancementSettings): string {
+  if (!hasImageEnhancement(settings)) {
+    return 'none'
+  }
+
+  return [
+    `brightness(${settings.brightness}%)`,
+    `contrast(${settings.contrast}%)`,
+    `saturate(${settings.saturation}%)`,
+    `grayscale(${settings.grayscale ? 100 : 0}%)`,
+  ].join(' ')
+}

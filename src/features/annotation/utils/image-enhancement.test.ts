@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
 import {
   createImageEnhancementSettings,
+  getImageEnhancementFilter,
   hasImageEnhancement,
   normalizeImageEnhancementAdjustment,
   updateImageEnhancementAdjustment,
@@ -137,5 +138,55 @@ describe('hasImageEnhancement', () => {
         grayscale: true,
       }),
     ).toBe(true)
+  })
+})
+
+describe('getImageEnhancementFilter', () => {
+  it('returns no filter for neutral settings', () => {
+    expect(getImageEnhancementFilter(createImageEnhancementSettings())).toBe('none')
+  })
+
+  it('generates a brightness filter', () => {
+    const settings = {
+      ...createImageEnhancementSettings(),
+      brightness: 120,
+    }
+
+    expect(getImageEnhancementFilter(settings)).toBe(
+      'brightness(120%) contrast(100%) saturate(100%) grayscale(0%)',
+    )
+  })
+
+  it('generates combined enhancement filters', () => {
+    const settings = {
+      brightness: 120,
+      contrast: 150,
+      saturation: 80,
+      grayscale: false,
+    }
+
+    expect(getImageEnhancementFilter(settings)).toBe(
+      'brightness(120%) contrast(150%) saturate(80%) grayscale(0%)',
+    )
+  })
+
+  it('supports grayscale mode', () => {
+    const settings = {
+      ...createImageEnhancementSettings(),
+      grayscale: true,
+    }
+
+    expect(getImageEnhancementFilter(settings)).toBe(
+      'brightness(100%) contrast(100%) saturate(100%) grayscale(100%)',
+    )
+  })
+
+  it('supports zero saturation', () => {
+    const settings = {
+      ...createImageEnhancementSettings(),
+      saturation: 0,
+    }
+
+    expect(getImageEnhancementFilter(settings)).toContain('saturate(0%)')
   })
 })
