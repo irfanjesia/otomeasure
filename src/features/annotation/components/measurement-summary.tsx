@@ -1,5 +1,4 @@
-import type { Ref } from 'react'
-import { Download } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -13,15 +12,15 @@ import { formatPercentage } from '../utils/measurement-format'
 interface MeasurementSummaryProps {
   measurement: MeasurementResult
   isInteractionActive: boolean
-  onExport: () => void
-  exportButtonRef?: Ref<HTMLButtonElement>
+  onNext: () => void
+  isNextDisabled: boolean
 }
 
 export function MeasurementSummary({
   measurement,
   isInteractionActive,
-  onExport,
-  exportButtonRef,
+  onNext,
+  isNextDisabled,
 }: MeasurementSummaryProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
@@ -62,15 +61,13 @@ export function MeasurementSummary({
           </p>
 
           <Button
-            ref={exportButtonRef}
             size="sm"
-            disabled={!data}
-            onClick={onExport}
-            aria-haspopup="dialog"
-            aria-label="Export examination result"
+            disabled={!data || isNextDisabled}
+            onClick={onNext}
+            aria-label="Continue to audiometry examination"
           >
-            <Download data-icon="inline-start" aria-hidden="true" />
-            Export
+            Next
+            <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </Button>
         </div>
 

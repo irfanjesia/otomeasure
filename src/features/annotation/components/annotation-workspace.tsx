@@ -1,21 +1,21 @@
 import { useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
-import { ExportDialog } from '@/features/export/components/export-dialog'
-import { createExaminationExportData } from '@/features/export/utils/export-data'
+import { ExaminationProgress } from '@/features/examination/components/examination-progress'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
-import type { ExaminationExportData } from '@/features/export/types/export'
+import type { MeasurementResult } from '../types/measurement'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 
-import { useAnnotations } from '../hooks/use-annotations'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
-import { useMeasurement } from '../hooks/use-measurement'
+
+import type { useAnnotations } from '../hooks/use-annotations'
 
 import type {
   AnnotationTarget,
@@ -44,10 +44,23 @@ interface ConfirmationContent {
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
+  annotationState: ReturnType<typeof useAnnotations>
+  measurement: MeasurementResult
+  hiddenAnnotationIds: Set<string>
+  setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
   onBack: () => void
+  onNext: () => void
 }
 
-export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspaceProps) {
+export function AnnotationWorkspace({
+  examination,
+  annotationState,
+  measurement,
+  hiddenAnnotationIds,
+  setHiddenAnnotationIds,
+  onBack,
+  onNext,
+}: AnnotationWorkspaceProps) {
   const { earSide, image } = examination
 
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
@@ -55,10 +68,6 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
-
-  const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
-
-  const exportButtonRef = useRef<HTMLButtonElement>(null)
 
   const {
     annotations,
@@ -75,9 +84,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
     undo,
     redo,
-  } = useAnnotations()
-
-  const measurement = useMeasurement(annotations, image.width, image.height)
+  } = annotationState
 
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
 
@@ -90,8 +97,6 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
 
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
-
-  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
@@ -257,25 +262,12 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     redo()
   }
 
-  function handleExport() {
-    if (
-      draftHistory.isActive ||
-      measurement.status !== 'ready' ||
-      confirmationAction !== null ||
-      exportData !== null
-    ) {
+  function handleNext() {
+    if (draftHistory.isActive || measurement.status !== 'ready' || confirmationAction !== null) {
       return
     }
 
-    const data = createExaminationExportData(examination, annotations, measurement)
-
-    if (!data) return
-
-    setExportData(data)
-  }
-
-  function handleExportClose() {
-    setExportData(null)
+    onNext()
   }
 
   function handleBack() {
@@ -411,6 +403,10 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         </div>
       </header>
 
+      <div className="mx-auto w-full max-w-xl shrink-0">
+        <ExaminationProgress currentStep="otoscopy" />
+      </div>
+
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
         <AnnotationToolbar
           activeTool={activeTool}
@@ -455,8 +451,8 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
-              onExport={handleExport}
-              exportButtonRef={exportButtonRef}
+              isNextDisabled={confirmationAction !== null}
+              onNext={handleNext}
             />
           </div>
 
@@ -495,15 +491,6 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
       />
-
-      {exportData && (
-        <ExportDialog
-          file={image.file}
-          data={exportData}
-          onClose={handleExportClose}
-          returnFocusRef={exportButtonRef}
-        />
-      )}
     </div>
   )
 }
