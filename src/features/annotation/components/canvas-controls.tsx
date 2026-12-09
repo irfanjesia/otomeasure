@@ -1,25 +1,36 @@
-import { Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize, Search, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
 import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
+import { MAGNIFIER_ZOOM_OPTIONS } from '../constants/magnifier'
+
+import type { MagnifierSettings, MagnifierZoom } from '../types/magnifier'
 
 import { KeyboardShortcutsDialog } from './keyboard-shortcuts-dialog'
 
 interface CanvasControlsProps {
   zoom: number
   disabled?: boolean
+  magnifierDisabled?: boolean
+  magnifierSettings: MagnifierSettings
   onZoomIn: () => void
   onZoomOut: () => void
   onReset: () => void
+  onMagnifierToggle: () => void
+  onMagnifierZoomChange: (zoom: MagnifierZoom) => void
 }
 
 export function CanvasControls({
   zoom,
   disabled = false,
+  magnifierDisabled = false,
+  magnifierSettings,
   onZoomIn,
   onZoomOut,
   onReset,
+  onMagnifierToggle,
+  onMagnifierZoomChange,
 }: CanvasControlsProps) {
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
@@ -55,7 +66,7 @@ export function CanvasControls({
         </Button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <div aria-hidden="true" className="h-6 w-px shrink-0 bg-border sm:hidden" />
 
         <Button
@@ -69,6 +80,40 @@ export function CanvasControls({
           <Maximize data-icon="inline-start" aria-hidden="true" />
           Fit to view
         </Button>
+
+        <Button
+          variant={magnifierSettings.enabled ? 'secondary' : 'outline'}
+          size="icon"
+          disabled={magnifierDisabled}
+          aria-label="Toggle magnifier"
+          aria-pressed={magnifierSettings.enabled}
+          title="Magnifier"
+          onClick={onMagnifierToggle}
+        >
+          <Search aria-hidden="true" />
+        </Button>
+
+        {magnifierSettings.enabled && (
+          <div
+            role="group"
+            aria-label="Magnifier zoom"
+            className="flex items-center gap-0.5 rounded-lg border bg-muted/50 p-0.5"
+          >
+            {MAGNIFIER_ZOOM_OPTIONS.map((option) => (
+              <Button
+                key={option}
+                variant={magnifierSettings.zoom === option ? 'secondary' : 'ghost'}
+                size="xs"
+                disabled={magnifierDisabled}
+                aria-label={`Magnifier ${option} times`}
+                aria-pressed={magnifierSettings.zoom === option}
+                onClick={() => onMagnifierZoomChange(option)}
+              >
+                {option}×
+              </Button>
+            ))}
+          </div>
+        )}
 
         <KeyboardShortcutsDialog />
       </div>
