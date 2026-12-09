@@ -6,17 +6,26 @@ import { Separator } from '@/components/ui/separator'
 
 import { formatArea, formatPercentage } from '@/features/annotation/utils/measurement-format'
 
+import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
 
 import type { ReadyExamination } from '../types/examination'
 
+import { AnnotatedImagePreview } from './annotated-image-preview'
+
 interface OtoscopySummaryProps {
   examination: ReadyExamination
+  annotations: Annotation[]
   measurement: MeasurementResult
   onEdit: () => void
 }
 
-export function OtoscopySummary({ examination, measurement, onEdit }: OtoscopySummaryProps) {
+export function OtoscopySummary({
+  examination,
+  annotations,
+  measurement,
+  onEdit,
+}: OtoscopySummaryProps) {
   const data = measurement.status === 'ready' ? measurement.data : null
 
   const earLabel = examination.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
@@ -53,6 +62,12 @@ export function OtoscopySummary({ examination, measurement, onEdit }: OtoscopySu
             </dd>
           </div>
         </dl>
+
+        <AnnotatedImagePreview
+          examination={examination}
+          annotations={annotations}
+          measurement={measurement}
+        />
 
         <Separator />
 

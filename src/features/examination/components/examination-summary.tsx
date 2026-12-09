@@ -91,6 +91,7 @@ export function ExaminationSummary({
 
       <OtoscopySummary
         examination={examination}
+        annotations={annotations}
         measurement={measurement}
         onEdit={onEditOtoscopy}
       />
