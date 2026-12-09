@@ -364,6 +364,7 @@ Automated tests cover:
 - Pointer routing during active pen interactions.
 - Touch gesture midpoint, distance, and translation calculations.
 - Pinch scale factor calculations and invalid distance handling.
+- Annotation UUID generation and insecure-context fallback compatibility.
 
 Run the test suite:
 
