@@ -1,3 +1,5 @@
+import type { DrawingTool } from './annotation'
+
 export type AnnotationInputMode = 'standard' | 'pen-only'
 
 export type PointerInputType = 'mouse' | 'pen' | 'touch' | 'unknown'
@@ -13,4 +15,10 @@ export interface PointerInteractionContext {
   pointerType: PointerInputType
   isPenActive: boolean
   isPanMode: boolean
+}
+
+export interface ActiveToolPointer {
+  pointerId: number
+  pointerType: PointerInputType
+  tool: DrawingTool
 }

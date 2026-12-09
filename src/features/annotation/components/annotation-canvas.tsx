@@ -18,6 +18,7 @@ import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
+import { getPointerInteraction, normalizePointerType } from '../utils/input'
 import {
   createMagnifierSettings,
   getMagnifierImagePosition,
@@ -35,7 +36,7 @@ import type {
   ResizeHandle,
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
-import type { AnnotationInputSettings } from '../types/input'
+import type { ActiveToolPointer, AnnotationInputSettings } from '../types/input'
 import type { MagnifierPosition, MagnifierZoom } from '../types/magnifier'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
@@ -92,6 +93,7 @@ export function AnnotationCanvas({
   onAnnotationDeselect,
 }: AnnotationCanvasProps) {
   const stageRef = useRef<KonvaStage>(null)
+  const activeToolPointerRef = useRef<ActiveToolPointer | null>(null)
 
   const canvasLabelId = useId()
   const canvasDescriptionId = useId()
@@ -337,6 +339,120 @@ export function AnnotationCanvas({
     setHoverCursor('default')
   }
 
+  function getCanvasPointerInteraction(event: ReactPointerEvent<HTMLDivElement>) {
+    return getPointerInteraction({
+      inputMode: annotationInput.mode,
+      pointerType: normalizePointerType(event.pointerType),
+      isPenActive: activeToolPointerRef.current?.pointerType === 'pen',
+      isPanMode,
+    })
+  }
+
+  function handleCanvasPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!canRender || event.button !== 0 || !event.isPrimary) {
+      return
+    }
+
+    if (activeToolPointerRef.current !== null) return
+
+    const interaction = getCanvasPointerInteraction(event)
+
+    if (interaction !== 'tool') return
+
+    event.currentTarget.focus({ preventScroll: true })
+
+    activeToolPointerRef.current = {
+      pointerId: event.pointerId,
+      pointerType: normalizePointerType(event.pointerType),
+      tool: activeTool,
+    }
+
+    if (isSelectMode) {
+      handleSelectPointerDown(event)
+    } else {
+      handlePointerDown(event)
+    }
+
+    // Existing handlers may reject the interaction without capturing the pointer.
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+      activeToolPointerRef.current = null
+    }
+  }
+
+  function handleCanvasPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const activePointer = activeToolPointerRef.current
+
+    if (activePointer && activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    const interaction = getCanvasPointerInteraction(event)
+
+    if (interaction !== 'tool') return
+
+    if (isSelectMode) {
+      handleSelectPointerMove(event)
+    } else {
+      handlePointerMove(event)
+    }
+
+    handleMagnifierPointerMove(event)
+  }
+
+  function handleCanvasPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    const activePointer = activeToolPointerRef.current
+
+    if (!activePointer || activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    try {
+      if (activePointer.tool === 'select') {
+        handleSelectPointerUp(event)
+      } else {
+        handlePointerUp(event)
+      }
+    } finally {
+      activeToolPointerRef.current = null
+    }
+  }
+
+  function handleCanvasPointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+    const activePointer = activeToolPointerRef.current
+
+    if (!activePointer || activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    activeToolPointerRef.current = null
+
+    setMagnifierPointer(null)
+
+    if (activePointer.tool === 'select') {
+      movement.handlePointerCancel(event)
+      setHoverCursor('default')
+    } else {
+      handlePointerCancel(event)
+    }
+  }
+
+  function handleCanvasPointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
+    const activePointer = activeToolPointerRef.current
+
+    if (activePointer && activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    if (getCanvasPointerInteraction(event) !== 'tool') return
+
+    if (!movement.isMoving) {
+      setHoverCursor('default')
+    }
+
+    clearPolygonPreview()
+    setMagnifierPointer(null)
+  }
+
   function handleMagnifierToggle() {
     setMagnifierSettings((previous) => ({
       ...previous,
@@ -533,54 +649,12 @@ export function AnnotationCanvas({
         )}
         style={isSelectMode ? { cursor: selectCursor } : undefined}
         onKeyDown={handleCanvasKeyDown}
-        onPointerDown={(event) => {
-          if (event.isPrimary && event.button === 0) {
-            event.currentTarget.focus({ preventScroll: true })
-          }
-
-          if (isSelectMode) {
-            handleSelectPointerDown(event)
-          } else {
-            handlePointerDown(event)
-          }
-        }}
-        onPointerMove={(event) => {
-          if (isSelectMode) {
-            handleSelectPointerMove(event)
-          } else {
-            handlePointerMove(event)
-          }
-
-          handleMagnifierPointerMove(event)
-        }}
-        onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
-        onPointerCancel={(event) => {
-          setMagnifierPointer(null)
-
-          if (isSelectMode) {
-            movement.handlePointerCancel(event)
-            setHoverCursor('default')
-          } else {
-            handlePointerCancel(event)
-          }
-        }}
-        onLostPointerCapture={(event) => {
-          setMagnifierPointer(null)
-
-          if (isSelectMode) {
-            movement.handlePointerCancel(event)
-          } else {
-            handlePointerCancel(event)
-          }
-        }}
-        onPointerLeave={() => {
-          if (!movement.isMoving) {
-            setHoverCursor('default')
-          }
-
-          clearPolygonPreview()
-          setMagnifierPointer(null)
-        }}
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerCancel}
+        onLostPointerCapture={handleCanvasPointerCancel}
+        onPointerLeave={handleCanvasPointerLeave}
       >
         {isLoading && (
           <div
@@ -701,7 +775,7 @@ export function AnnotationCanvas({
             role="status"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {instruction}
+            {annotationInput.mode === 'pen-only' ? `Pen only · ${instruction}` : instruction}
           </div>
         )}
       </div>
