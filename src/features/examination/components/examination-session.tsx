@@ -6,6 +6,8 @@ import { AnnotationWorkspace } from '@/features/annotation/components/annotation
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 
+import { createExaminationInformation } from '../utils/examination-information'
+
 import type { ExaminationStep, ReadyExamination } from '../types/examination'
 
 import { AudiometryStep } from './audiometry-step'
@@ -20,6 +22,8 @@ type SessionStep = Exclude<ExaminationStep, 'setup'>
 
 export function ExaminationSession({ examination, onBack }: ExaminationSessionProps) {
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
+
+  const [information, setInformation] = useState(createExaminationInformation)
 
   const annotationState = useAnnotations()
 
@@ -58,12 +62,13 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
             onNext={() => setCurrentStep('summary')}
           />
         )}
-
         {currentStep === 'summary' && (
           <ExaminationSummary
             examination={examination}
+            information={information}
             annotations={annotationState.annotations}
             measurement={measurement}
+            onInformationChange={setInformation}
             onBack={() => setCurrentStep('audiometry')}
             onEditOtoscopy={() => setCurrentStep('otoscopy')}
           />

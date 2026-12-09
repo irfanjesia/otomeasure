@@ -13,22 +13,29 @@ import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
 import type { ExaminationExportData } from '@/features/export/types/export'
 
-import type { ReadyExamination } from '../types/examination'
+import { validateExaminationInformation } from '../utils/examination-information'
+
+import type { ExaminationInformation, ReadyExamination } from '../types/examination'
 
 import { ExaminationProgress } from './examination-progress'
+import { PatientInformationForm } from './patient-information-form'
 
 interface ExaminationSummaryProps {
   examination: ReadyExamination
+  information: ExaminationInformation
   annotations: Annotation[]
   measurement: MeasurementResult
+  onInformationChange: (information: ExaminationInformation) => void
   onBack: () => void
   onEditOtoscopy: () => void
 }
 
 export function ExaminationSummary({
   examination,
+  information,
   annotations,
   measurement,
+  onInformationChange,
   onBack,
   onEditOtoscopy,
 }: ExaminationSummaryProps) {
@@ -38,10 +45,14 @@ export function ExaminationSummary({
 
   const data = measurement.status === 'ready' ? measurement.data : null
 
+  const informationErrors = validateExaminationInformation(information)
+
+  const isInformationValid = Object.keys(informationErrors).length === 0
+
   const earLabel = examination.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
 
   function handleExport() {
-    if (exportData) return
+    if (exportData || !isInformationValid) return
 
     const data = createExaminationExportData(examination, annotations, measurement)
 
@@ -73,6 +84,8 @@ export function ExaminationSummary({
       <div className="mx-auto w-full max-w-xl">
         <ExaminationProgress currentStep="summary" />
       </div>
+
+      <PatientInformationForm information={information} onChange={onInformationChange} />
 
       <Card>
         <CardHeader>
@@ -163,6 +176,11 @@ export function ExaminationSummary({
         </CardContent>
       </Card>
 
+      <p className="text-xs text-muted-foreground">
+        Patient information is retained during this examination but is not yet included in exported
+        files.
+      </p>
+
       <div className="flex items-center justify-between gap-3">
         <Button variant="outline" onClick={onBack}>
           <ArrowLeft data-icon="inline-start" aria-hidden="true" />
@@ -171,7 +189,7 @@ export function ExaminationSummary({
 
         <Button
           ref={exportButtonRef}
-          disabled={!data || exportData !== null}
+          disabled={!data || !isInformationValid || exportData !== null}
           onClick={handleExport}
           aria-haspopup="dialog"
         >

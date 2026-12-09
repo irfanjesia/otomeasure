@@ -1,4 +1,4 @@
-import type { EarSide, ExaminationStep } from '../types/examination'
+import type { EarSide, ExaminationStep, PatientAgeUnit, PatientSex } from '../types/examination'
 
 export const EAR_SIDE_OPTIONS: {
   value: EarSide
@@ -48,3 +48,29 @@ export const EXAMINATION_STEPS = [
     label: 'Summary',
   },
 ] as const satisfies readonly ExaminationStepDefinition[]
+
+export const PATIENT_SEX_OPTIONS: {
+  value: PatientSex
+  label: string
+}[] = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+  { value: 'unknown', label: 'Unknown' },
+]
+
+export const PATIENT_AGE_UNIT_OPTIONS: {
+  value: PatientAgeUnit
+  label: string
+}[] = [
+  { value: 'years', label: 'Years' },
+  { value: 'months', label: 'Months' },
+]
+
+export const MAX_PATIENT_INITIALS_LENGTH = 12
+
+export const MAX_EXAMINATION_NOTES_LENGTH = 1000
+
+export const MAX_PATIENT_AGE_YEARS = 150
+
+export const MAX_PATIENT_AGE_MONTHS = 1800
