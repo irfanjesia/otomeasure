@@ -527,7 +527,7 @@ export function AnnotationWorkspace({
 
         <p className="text-xs text-muted-foreground">
           {annotationInput.mode === 'pen-only'
-            ? 'Stylus input only for annotations.'
+            ? 'Use a stylus to annotate and one finger to pan.'
             : 'Mouse, stylus, and touch input.'}
         </p>
       </div>
