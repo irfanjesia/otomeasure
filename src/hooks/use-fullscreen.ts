@@ -16,7 +16,12 @@ function getServerSnapshot(): null {
   return null
 }
 
-export function useFullscreen<T extends HTMLElement>() {
+interface UseFullscreenOptions {
+  targetDocument?: boolean
+}
+export function useFullscreen<T extends HTMLElement>({
+  targetDocument = false,
+}: UseFullscreenOptions = {}) {
   const [target, setTarget] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,14 +37,17 @@ export function useFullscreen<T extends HTMLElement>() {
     typeof document.documentElement.requestFullscreen === 'function' &&
     typeof document.exitFullscreen === 'function'
 
-  const isFullscreen = target !== null && fullscreenElement === target
+  const fullscreenTarget =
+    targetDocument && typeof document !== 'undefined' ? document.documentElement : target
+
+  const isFullscreen = fullscreenTarget !== null && fullscreenElement === fullscreenTarget
 
   function clearError() {
     setError(null)
   }
 
   async function enterFullscreen(): Promise<boolean> {
-    if (!isSupported || !target) {
+    if (!isSupported || !fullscreenTarget) {
       setError('Fullscreen mode is unavailable.')
 
       return false
@@ -47,12 +55,12 @@ export function useFullscreen<T extends HTMLElement>() {
 
     setError(null)
 
-    if (document.fullscreenElement === target) {
+    if (document.fullscreenElement === fullscreenTarget) {
       return true
     }
 
     try {
-      await target.requestFullscreen()
+      await fullscreenTarget.requestFullscreen()
 
       return true
     } catch {
@@ -65,7 +73,7 @@ export function useFullscreen<T extends HTMLElement>() {
   async function exitFullscreen(): Promise<boolean> {
     setError(null)
 
-    if (!target || document.fullscreenElement !== target) {
+    if (!fullscreenTarget || document.fullscreenElement !== fullscreenTarget) {
       return true
     }
 
@@ -81,7 +89,7 @@ export function useFullscreen<T extends HTMLElement>() {
   }
 
   async function toggleFullscreen(): Promise<boolean> {
-    if (target && document.fullscreenElement === target) {
+    if (fullscreenTarget && document.fullscreenElement === fullscreenTarget) {
       return exitFullscreen()
     }
 
