@@ -76,6 +76,23 @@ Fullscreen mode and magnification are viewing aids that do not modify
 the original examination image, annotation coordinates, measurement
 calculations, or exported results.
 
+### Stylus and touch support
+
+- Standard and pen-only annotation input modes.
+- Mouse, stylus, and single-finger annotation in standard mode.
+- Stylus-exclusive annotation input in pen-only mode.
+- Single-finger canvas navigation in pen-only mode without changing the selected drawing tool.
+- Two-finger pinch-to-zoom and canvas panning.
+- Cancellation of unfinished touch annotations when transitioning to supported multi-touch gestures.
+- Automatic transition from two-finger navigation to single-finger panning.
+- Pointer ownership tracking to prevent unrelated input from interrupting active interactions.
+- Accidental touch filtering during active pen interactions.
+- Input mode settings preserved throughout the examination session.
+- Input mode switching restricted during active annotation and viewport interactions.
+
+Viewport navigation does not modify annotation coordinates, completed
+annotation history, measurement calculations, or exported results.
+
 ### Measurement
 
 - Automatic calculation of annotated areas.
@@ -163,6 +180,22 @@ original image file is important.
 
 The magnifier currently supports mouse and supported pen pointer input.
 Touch-based magnifier interaction is not supported.
+
+Stylus and multi-touch support depend on browser, operating system, and
+device compatibility. Stylus-specific input requires the browser to
+recognize the device as a pen pointer.
+
+Application-level touch filtering helps prevent accidental interactions
+during active pen strokes but does not guarantee hardware-level palm
+rejection.
+
+In standard mode, transitioning from annotation to multi-touch navigation
+requires an active tool pointer interaction. Some gestures initiated
+outside the image or without an active tool interaction may not initiate
+pinch-to-zoom.
+
+Pressure-sensitive drawing and stylus-specific hardware shortcuts are not
+supported.
 
 ## Technology stack
 
@@ -279,6 +312,26 @@ The application follows a feature-based architecture, separating examination man
 
 Drawing and viewing shortcuts are available when the image canvas is focused.
 
+## Input modes and gestures
+
+| Interaction               | Standard mode        | Pen-only mode |
+| ------------------------- | -------------------- | ------------- |
+| Mouse annotation          | Supported            | Disabled      |
+| Stylus annotation         | Supported            | Supported     |
+| Single-finger annotation  | Supported            | Disabled      |
+| Mouse panning             | Pan tool             | Pan tool      |
+| Single-finger panning     | Pan tool             | Any tool      |
+| Two-finger pinch-to-zoom  | Supported transition | Supported     |
+| Two-finger panning        | Supported transition | Supported     |
+| Touch during a pen stroke | Ignored              | Ignored       |
+
+Standard mode is selected by default. Pen-only mode is intended for
+examiners who prefer using a compatible stylus for annotation while
+navigating the image with touch gestures.
+
+After a multi-touch gesture, the remaining finger continues navigating
+the viewport until all tracked touch pointers are released.
+
 ## Testing
 
 Automated tests cover:
@@ -306,6 +359,11 @@ Automated tests cover:
 - Magnifier coordinate conversion and effective scale calculations.
 - Magnifier viewport placement and image boundary detection.
 - Clipboard image extraction, fallback handling, and non-image filtering.
+- Annotation input settings and independent settings initialization.
+- Pointer type normalization and input mode routing.
+- Pointer routing during active pen interactions.
+- Touch gesture midpoint, distance, and translation calculations.
+- Pinch scale factor calculations and invalid distance handling.
 
 Run the test suite:
 
