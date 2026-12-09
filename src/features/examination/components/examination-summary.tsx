@@ -73,11 +73,11 @@ export function ExaminationSummary({
   function handleExport() {
     if (isExportDisabled) return
 
-    const exportData = createExaminationExportData(examination, annotations, measurement)
+    const nextExportData = createExaminationExportData(examination, annotations, measurement)
 
-    if (!exportData) return
+    if (!nextExportData) return
 
-    setExportData(exportData)
+    setExportData(nextExportData)
   }
 
   function handleExportClose() {

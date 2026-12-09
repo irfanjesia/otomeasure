@@ -25,6 +25,9 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
   const [information, setInformation] = useState(createExaminationInformation)
   const [audiometry, setAudiometry] = useState(createAudiometryInformation)
+  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
+
+  const sessionRef = useRef<HTMLDivElement>(null)
 
   const annotationState = useAnnotations()
   const measurement = useMeasurement(
@@ -32,10 +35,6 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     examination.image.width,
     examination.image.height,
   )
-
-  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
-
-  const sessionRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     sessionRef.current?.querySelector<HTMLElement>('[data-page-heading]')?.focus()
