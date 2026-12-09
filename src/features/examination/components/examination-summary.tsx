@@ -1,25 +1,23 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, Download, Pencil } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 
-import { formatArea, formatPercentage } from '@/features/annotation/utils/measurement-format'
 import { AudiometrySummary } from '@/features/audiometry/components/audiometry-summary'
 import { ExportDialog } from '@/features/export/components/export-dialog'
 import { createExaminationExportData } from '@/features/export/utils/export-data'
 
 import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
-import type { ExaminationExportData } from '@/features/export/types/export'
 import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
+import type { ExaminationExportData } from '@/features/export/types/export'
 
 import { validateExaminationInformation } from '../utils/examination-information'
 
 import type { ExaminationInformation, ReadyExamination } from '../types/examination'
 
 import { ExaminationProgress } from './examination-progress'
+import { OtoscopySummary } from './otoscopy-summary'
 import { PatientInformationForm } from './patient-information-form'
 
 interface ExaminationSummaryProps {
@@ -54,8 +52,6 @@ export function ExaminationSummary({
   const informationErrors = validateExaminationInformation(information)
 
   const isInformationValid = Object.keys(informationErrors).length === 0
-
-  const earLabel = examination.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
 
   function handleExport() {
     if (exportData || !isInformationValid) return
@@ -93,84 +89,11 @@ export function ExaminationSummary({
 
       <PatientInformationForm information={information} onChange={onInformationChange} />
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Otoscopic examination</CardTitle>
-
-            <Button variant="outline" size="sm" onClick={onEditOtoscopy}>
-              <Pencil data-icon="inline-start" aria-hidden="true" />
-              Edit
-            </Button>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          <dl className="space-y-2 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">Examination side</dt>
-              <dd className="font-medium">{earLabel}</dd>
-            </div>
-
-            <div className="flex items-start justify-between gap-3">
-              <dt className="shrink-0 text-muted-foreground">Image</dt>
-              <dd className="min-w-0 text-right font-medium break-all">
-                {examination.image.file.name}
-              </dd>
-            </div>
-          </dl>
-
-          <Separator />
-
-          {data ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1 rounded-lg bg-primary/5 p-3">
-                  <p className="text-xs text-muted-foreground">Total perforation</p>
-
-                  <p className="text-2xl font-semibold text-primary tabular-nums">
-                    {formatPercentage(data.perforationPercentage)}
-                  </p>
-                </div>
-
-                <div className="space-y-1 rounded-lg bg-muted p-3">
-                  <p className="text-xs text-muted-foreground">Remaining membrane</p>
-
-                  <p className="text-2xl font-semibold tabular-nums">
-                    {formatPercentage(data.remainingPercentage)}
-                  </p>
-                </div>
-              </div>
-
-              <dl className="space-y-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Membrane area</dt>
-                  <dd className="font-medium tabular-nums">{formatArea(data.membraneArea)}</dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Perforated area</dt>
-                  <dd className="font-medium tabular-nums">{formatArea(data.perforatedArea)}</dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Remaining area</dt>
-                  <dd className="font-medium tabular-nums">{formatArea(data.remainingArea)}</dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Number of perforations</dt>
-                  <dd className="font-medium tabular-nums">{data.perforationCount}</dd>
-                </div>
-              </dl>
-            </>
-          ) : (
-            <p className="text-sm text-destructive">
-              A valid measurement is required before exporting.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <OtoscopySummary
+        examination={examination}
+        measurement={measurement}
+        onEdit={onEditOtoscopy}
+      />
 
       <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
 
