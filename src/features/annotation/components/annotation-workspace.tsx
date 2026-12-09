@@ -459,7 +459,7 @@ export function AnnotationWorkspace({
           size="icon"
           onClick={handleBack}
           aria-label="Back to examination setup"
-          className="row-span-2"
+          className="col-start-1 row-start-1 sm:row-span-2"
         >
           <ArrowLeft aria-hidden="true" />
         </Button>
@@ -472,7 +472,7 @@ export function AnnotationWorkspace({
           Examination workspace
         </h1>
 
-        <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-2">
+        <div className="col-span-3 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:col-start-2">
           <p
             className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
             title={image.file.name}
@@ -485,7 +485,7 @@ export function AnnotationWorkspace({
           </div>
         </div>
 
-        <div className="col-start-3 row-span-2 row-start-1 flex items-center gap-2">
+        <div className="col-start-3 row-start-1 flex items-center gap-2 sm:row-span-2">
           <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
             {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
           </div>

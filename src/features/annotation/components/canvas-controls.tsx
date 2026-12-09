@@ -34,7 +34,7 @@ export function CanvasControls({
 }: CanvasControlsProps) {
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
-      <div className="flex items-center gap-1">
+      <div className="flex w-full items-center justify-center gap-1 sm:w-auto">
         <Button
           variant="ghost"
           size="icon"
@@ -66,9 +66,7 @@ export function CanvasControls({
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <div aria-hidden="true" className="h-6 w-px shrink-0 bg-border sm:hidden" />
-
+      <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto">
         <Button
           variant="outline"
           size="sm"

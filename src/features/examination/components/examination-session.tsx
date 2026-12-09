@@ -41,7 +41,11 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   )
 
   useEffect(() => {
-    sessionRef.current?.querySelector<HTMLElement>('[data-page-heading]')?.focus()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+
+    sessionRef.current
+      ?.querySelector<HTMLElement>('[data-page-heading]')
+      ?.focus({ preventScroll: true })
   }, [currentStep])
 
   return (
