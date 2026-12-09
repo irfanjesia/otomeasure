@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ import type { ExaminationExportData } from '@/features/export/types/export'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 
-import { useAnnotations } from '../hooks/use-annotations'
+import type { useAnnotations } from '../hooks/use-annotations'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
@@ -44,10 +45,19 @@ interface ConfirmationContent {
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
+  annotationState: ReturnType<typeof useAnnotations>
+  hiddenAnnotationIds: Set<string>
+  setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
   onBack: () => void
 }
 
-export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspaceProps) {
+export function AnnotationWorkspace({
+  examination,
+  annotationState,
+  hiddenAnnotationIds,
+  setHiddenAnnotationIds,
+  onBack,
+}: AnnotationWorkspaceProps) {
   const { earSide, image } = examination
 
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
@@ -75,7 +85,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
     undo,
     redo,
-  } = useAnnotations()
+  } = annotationState
 
   const measurement = useMeasurement(annotations, image.width, image.height)
 
@@ -90,8 +100,6 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
 
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
-
-  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
