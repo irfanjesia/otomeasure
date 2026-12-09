@@ -1,5 +1,15 @@
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import {
@@ -15,7 +25,7 @@ import { AUDIOMETRY_STATUS_OPTIONS, MAX_AUDIOMETRY_NOTES_LENGTH } from '../const
 
 import { updateAudiometryStatus, validateAudiometryInformation } from '../utils/audiometry'
 
-import type { AudiometryInformation } from '../types/audiometry'
+import type { AudiometryInformation, AudiometryStatus } from '../types/audiometry'
 
 import { EarAudiometryForm } from './ear-audiometry-form'
 
@@ -27,6 +37,11 @@ interface AudiometryFormProps {
 export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
   const id = useId()
 
+  const [pendingStatus, setPendingStatus] = useState<AudiometryStatus | null>(null)
+
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
+  const statusTriggerRef = useRef<HTMLButtonElement>(null)
+
   const { status, left, right, notes } = information
 
   const errors = validateAudiometryInformation(information)
@@ -36,6 +51,32 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
     right.classification !== null ||
     left.degree !== null ||
     right.degree !== null
+
+  function handleStatusChange(nextStatus: AudiometryStatus) {
+    if (nextStatus === status) return
+
+    if (status === 'performed' && nextStatus !== 'performed' && hasRecordedFindings) {
+      setPendingStatus(nextStatus)
+      return
+    }
+
+    onChange(updateAudiometryStatus(information, nextStatus))
+  }
+
+  function handleConfirmStatusChange() {
+    if (pendingStatus === null) return
+
+    onChange(updateAudiometryStatus(information, pendingStatus))
+    setPendingStatus(null)
+  }
+
+  function handleCancelStatusChange() {
+    setPendingStatus(null)
+  }
+
+  const pendingStatusLabel = AUDIOMETRY_STATUS_OPTIONS.find(
+    (option) => option.value === pendingStatus,
+  )?.label
 
   return (
     <Card>
@@ -58,11 +99,12 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
               const option = AUDIOMETRY_STATUS_OPTIONS.find((option) => option.value === value)
 
               if (option) {
-                onChange(updateAudiometryStatus(information, option.value))
+                handleStatusChange(option.value)
               }
             }}
           >
             <SelectTrigger
+              ref={statusTriggerRef}
               id={`${id}-status`}
               className="w-full"
               aria-describedby={
@@ -161,6 +203,35 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
           </div>
         </div>
       </CardContent>
+
+      <AlertDialog
+        open={pendingStatus !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCancelStatusChange()
+          }
+        }}
+      >
+        <AlertDialogContent initialFocus={cancelButtonRef} finalFocus={statusTriggerRef}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear audiometry findings?</AlertDialogTitle>
+
+            <AlertDialogDescription>
+              Changing the audiometry status to {pendingStatusLabel ?? 'the selected status'} will
+              clear the recorded hearing classifications and degrees for both ears. Audiometry notes
+              will be preserved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel ref={cancelButtonRef}>Cancel</AlertDialogCancel>
+
+            <AlertDialogAction variant="destructive" onClick={handleConfirmStatusChange}>
+              Clear findings
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   )
 }
