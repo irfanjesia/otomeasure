@@ -135,11 +135,6 @@ export function ExaminationSummary({
       </div>
 
       <footer className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6">
-        <p className="text-xs text-muted-foreground">
-          Patient information and audiometry findings are included in CSV exports. PDF report
-          integration is under development.
-        </p>
-
         {!isInformationValid && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-destructive" role="status">

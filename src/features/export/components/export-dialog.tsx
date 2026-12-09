@@ -32,7 +32,8 @@ const EXPORT_OPTIONS = [
   {
     format: 'pdf',
     title: 'PDF report',
-    description: 'Examination summary, annotated image and measurement breakdown.',
+    description:
+      'Complete examination report with patient information, annotated image, measurements and audiometry findings.',
     icon: FileText,
     extension: '.pdf',
   },
@@ -209,10 +210,10 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
           </div>
         </div>
 
-        {format === 'csv' && (
+        {(format === 'csv' || format === 'pdf') && (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            CSV files include patient information, examination notes, audiometry findings and the
-            original image filename. Handle these files as confidential examination data.
+            Exported files contain patient information, examination notes and audiometry findings.
+            Handle these files as confidential examination data.
           </p>
         )}
 
