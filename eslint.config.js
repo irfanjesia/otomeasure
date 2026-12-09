@@ -6,6 +6,67 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+const localComponentPattern = '^(?:\\.\\.?/)(?:[^/]+/)*components/'
+const siblingComponentPattern = '^\\./[^/]+$'
+
+function createImportSortOptions({ includeSiblingComponents = false } = {}) {
+  return {
+    type: 'alphabetical',
+    order: 'asc',
+    newlinesBetween: 1,
+    newlinesInside: 0,
+    sortSideEffects: false,
+
+    customGroups: [
+      {
+        groupName: 'react',
+        elementNamePattern: '^react$',
+      },
+      {
+        groupName: 'shared',
+        elementNamePattern: ['^@/(?!features/)', '^cn$'],
+      },
+      {
+        groupName: 'cross-feature-types',
+        selector: 'type',
+        elementNamePattern: '^@/features/',
+      },
+      {
+        groupName: 'cross-feature',
+        elementNamePattern: '^@/features/',
+      },
+      {
+        groupName: 'local-types',
+        selector: 'type',
+        elementNamePattern: '^\\.',
+      },
+      {
+        groupName: 'local-components',
+        elementNamePattern: includeSiblingComponents
+          ? [localComponentPattern, siblingComponentPattern]
+          : localComponentPattern,
+      },
+      {
+        groupName: 'local',
+        elementNamePattern: '^\\.',
+      },
+    ],
+
+    groups: [
+      'react',
+      { newlinesBetween: 0 },
+      ['builtin', 'external', 'type-builtin', 'type-external'],
+      'shared',
+      'cross-feature',
+      'cross-feature-types',
+      'local',
+      'local-types',
+      'local-components',
+      'unknown',
+    ],
+  }
+}
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -39,62 +100,7 @@ export default defineConfig([
         },
       ],
 
-      'perfectionist/sort-imports': [
-        'warn',
-        {
-          type: 'alphabetical',
-          order: 'asc',
-          newlinesBetween: 1,
-          newlinesInside: 0,
-          sortSideEffects: false,
-
-          customGroups: [
-            {
-              groupName: 'react',
-              elementNamePattern: '^react$',
-            },
-            {
-              groupName: 'shared',
-              elementNamePattern: '^@/(?!features/)',
-            },
-            {
-              groupName: 'cross-feature-types',
-              selector: 'type',
-              elementNamePattern: '^@/features/',
-            },
-            {
-              groupName: 'cross-feature',
-              elementNamePattern: '^@/features/',
-            },
-            {
-              groupName: 'local-types',
-              selector: 'type',
-              elementNamePattern: '^\\.',
-            },
-            {
-              groupName: 'local-components',
-              elementNamePattern: '(^\\./[^/]+$|/components/)',
-            },
-            {
-              groupName: 'local',
-              elementNamePattern: '^\\.',
-            },
-          ],
-
-          groups: [
-            'react',
-            { newlinesBetween: 0 },
-            ['builtin', 'external', 'type-builtin', 'type-external'],
-            'shared',
-            'cross-feature',
-            'cross-feature-types',
-            'local',
-            'local-types',
-            'local-components',
-            'unknown',
-          ],
-        },
-      ],
+      'perfectionist/sort-imports': ['warn', createImportSortOptions()],
 
       'perfectionist/sort-named-imports': [
         'warn',
@@ -102,6 +108,15 @@ export default defineConfig([
           type: 'alphabetical',
           order: 'asc',
         },
+      ],
+    },
+  },
+  {
+    files: ['src/**/components/**/*.tsx'],
+    rules: {
+      'perfectionist/sort-imports': [
+        'warn',
+        createImportSortOptions({ includeSiblingComponents: true }),
       ],
     },
   },

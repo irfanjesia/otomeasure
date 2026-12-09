@@ -1,4 +1,5 @@
 import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
+
 import type { Point, ViewportTransform } from '../types/annotation'
 
 const VIEWPORT_PADDING = 24

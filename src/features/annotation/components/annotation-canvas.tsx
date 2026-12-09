@@ -1,12 +1,12 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
-
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
-import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
+
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'

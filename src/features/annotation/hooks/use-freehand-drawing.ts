@@ -5,10 +5,9 @@ import {
   FREEHAND_MIN_POINTS,
   FREEHAND_POINT_DISTANCE,
 } from '../constants/annotation'
+import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 import type { AnnotationTarget, PathAnnotation, Point } from '../types/annotation'
-
-import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 interface FreehandSession {
   pointerId: number

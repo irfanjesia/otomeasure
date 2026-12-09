@@ -13,7 +13,6 @@ import {
   HEARING_CLASSIFICATION_OPTIONS,
   HEARING_LOSS_DEGREE_OPTIONS,
 } from '../constants/audiometry'
-
 import { hasHearingLoss, updateHearingClassification } from '../utils/audiometry'
 
 import type { EarAudiometryResult } from '../types/audiometry'

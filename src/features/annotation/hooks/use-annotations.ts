@@ -1,8 +1,8 @@
 import { useReducer } from 'react'
 
-import type { Annotation, AnnotationTarget } from '../types/annotation'
-
 import { annotationHistoryReducer, initialAnnotationHistory } from '../utils/annotation-history'
+
+import type { Annotation, AnnotationTarget } from '../types/annotation'
 
 export function useAnnotations() {
   const [history, dispatch] = useReducer(annotationHistoryReducer, initialAnnotationHistory)

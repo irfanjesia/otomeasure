@@ -1,7 +1,7 @@
 import { useId } from 'react'
+import { Info } from 'lucide-react'
 
 import { cn } from 'cn'
-import { Info } from 'lucide-react'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
 

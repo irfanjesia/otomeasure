@@ -18,7 +18,6 @@ import {
   PATIENT_AGE_UNIT_OPTIONS,
   PATIENT_SEX_OPTIONS,
 } from '../constants/examination'
-
 import {
   getMaximumPatientAge,
   normalizePatientInitials,

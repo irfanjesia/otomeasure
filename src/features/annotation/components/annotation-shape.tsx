@@ -1,10 +1,9 @@
 import { Ellipse, Group, Line, Rect } from 'react-konva'
 
 import { ANNOTATION_COLORS, ANNOTATION_STROKE_WIDTH } from '../constants/annotation'
+import { flattenPoints, getAnnotationBounds } from '../utils/geometry'
 
 import type { Annotation } from '../types/annotation'
-
-import { flattenPoints, getAnnotationBounds } from '../utils/geometry'
 
 interface AnnotationShapeProps {
   annotation: Annotation

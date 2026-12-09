@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
-import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
-
 import {
   constrainAnnotationTranslation,
   getPointDistance,
@@ -11,9 +9,10 @@ import {
   resizeAnnotation,
   translateAnnotation,
 } from '../utils/geometry'
-
 import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 import { screenToImagePoint } from '../utils/viewport'
+
+import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
 
 const MOVEMENT_THRESHOLD = 4
 

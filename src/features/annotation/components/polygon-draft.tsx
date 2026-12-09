@@ -7,10 +7,9 @@ import {
   POLYGON_START_VERTEX_RADIUS,
   POLYGON_VERTEX_RADIUS,
 } from '../constants/annotation'
+import { flattenPoints, getPointDistance } from '../utils/geometry'
 
 import type { PathAnnotation, Point } from '../types/annotation'
-
-import { flattenPoints, getPointDistance } from '../utils/geometry'
 
 interface PolygonDraftProps {
   annotation: PathAnnotation

@@ -1,10 +1,9 @@
 import { Group, Rect } from 'react-konva'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+import { getResizeHandlePositions } from '../utils/geometry'
 
 import type { Annotation, ResizeHandle } from '../types/annotation'
-
-import { getResizeHandlePositions } from '../utils/geometry'
 
 interface AnnotationResizeHandlesProps {
   annotation: Annotation

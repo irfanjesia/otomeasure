@@ -5,10 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
-
-import type { Annotation } from '../types/annotation'
-import type { MeasurementResult } from '../types/measurement'
-
 import {
   formatArea,
   formatPercentage,
@@ -16,6 +12,9 @@ import {
   getMeasurementIssueAnnotationIds,
   getMeasurementIssueMessage,
 } from '../utils/measurement-format'
+
+import type { Annotation } from '../types/annotation'
+import type { MeasurementResult } from '../types/measurement'
 
 interface MeasurementPanelProps {
   measurement: MeasurementResult

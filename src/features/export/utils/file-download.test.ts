@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ExportFormat } from '../types/export'
-
 import { createExportFixture } from './__tests__/fixtures'
 import { getExportFileName } from './file-download'
+
+import type { ExportFormat } from '../types/export'
 
 describe('getExportFileName', () => {
   const formats: ExportFormat[] = ['pdf', 'png', 'csv']

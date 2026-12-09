@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+
 import type { Annotation } from '../types/annotation'
 
 interface AnnotationListProps {

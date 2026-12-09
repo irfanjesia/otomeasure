@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
-
 import {
   clampZoom,
   getFitToViewTransform,

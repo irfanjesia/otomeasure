@@ -1,14 +1,13 @@
-import type { Annotation } from '../types/annotation'
+import { validateAnnotationRelationships } from './annotation-relationships'
+import { getAnnotationArea } from './geometry'
+import { validateAnnotationGeometry } from './geometry-validation'
 
+import type { Annotation } from '../types/annotation'
 import type {
   MeasurementIssue,
   MeasurementResult,
   PerforationMeasurement,
 } from '../types/measurement'
-
-import { validateAnnotationRelationships } from './annotation-relationships'
-import { getAnnotationArea } from './geometry'
-import { validateAnnotationGeometry } from './geometry-validation'
 
 const AREA_RELATIVE_EPSILON = 1e-10
 

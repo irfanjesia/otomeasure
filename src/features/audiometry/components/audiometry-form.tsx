@@ -22,7 +22,6 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { AUDIOMETRY_STATUS_OPTIONS, MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
-
 import { updateAudiometryStatus, validateAudiometryInformation } from '../utils/audiometry'
 
 import type { AudiometryInformation, AudiometryStatus } from '../types/audiometry'

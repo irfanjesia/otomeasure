@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
 import {
   doSegmentsIntersect,
   hasSelfIntersection,
   isPointOnSegment,
   validateAnnotationGeometry,
 } from './geometry-validation'
-
-import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
 
 describe('doSegmentsIntersect', () => {
   it('detects crossing segments', () => {
