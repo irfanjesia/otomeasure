@@ -42,6 +42,23 @@ All examination image processing and measurements are performed locally in the b
 - Keyboard shortcuts.
 - Responsive desktop, tablet, and mobile layout.
 
+### Image enhancement
+
+- Adjustable brightness, contrast, and saturation.
+- Optional grayscale viewing mode.
+- Instant comparison between original and enhanced images.
+- One-click reset to default enhancement settings.
+- Collapsible enhancement controls.
+- Enhancement settings preserved throughout the examination session.
+
+Image enhancements are non-destructive viewing adjustments. They do not
+modify the original examination image, annotation coordinates, or measurement
+calculations.
+
+Examination summary previews, PDF reports, and annotated PNG exports use
+the original image with completed annotation boundaries, regardless of
+the active enhancement settings.
+
 ### Measurement
 
 - Automatic calculation of annotated areas.
@@ -112,6 +129,12 @@ Hidden annotations remain included in the calculation.
 - Audiometry findings are manually recorded by the examiner.
 
 OtoMeasure is intended to assist examination and documentation, not to provide automated medical diagnoses or replace clinical judgment.
+
+Image enhancement controls are intended to assist manual visual inspection.
+Adjustments may alter the appearance of anatomical features and should not
+be interpreted as improving diagnostic or measurement accuracy. Examiners
+should compare enhanced views with the original image when identifying
+annotation boundaries.
 
 ## Technology stack
 
@@ -245,6 +268,10 @@ Automated tests cover:
 - CSV spreadsheet formula injection mitigation.
 - PDF report generation and pagination.
 - Export filename generation and sanitization.
+- Image enhancement defaults and independent settings initialization.
+- Image enhancement adjustment normalization and range validation.
+- Image enhancement filter generation.
+- Active enhancement detection.
 
 Run the test suite:
 
