@@ -101,7 +101,6 @@ export function ExaminationSummary({
       currentStep="summary"
       title="Examination summary"
       description="Review the examination information and findings before exporting."
-      className="max-w-6xl"
       navigation={
         <ExaminationStepNavigation
           backAction={

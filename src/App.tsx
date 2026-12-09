@@ -24,7 +24,9 @@ function App() {
     previousWorkspace.current = isWorkspace
 
     if (!isWorkspace) {
-      document.querySelector<HTMLElement>('[data-page-heading]')?.focus()
+      window.scrollTo({ top: 0, behavior: 'instant' })
+
+      document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true })
     }
   }, [isWorkspace])
 

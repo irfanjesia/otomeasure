@@ -41,7 +41,6 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
       currentStep="setup"
       title="New examination"
       description="Upload an otoscopic image to begin measuring tympanic membrane perforation."
-      className="max-w-5xl"
       navigation={
         <ExaminationStepNavigation
           primaryAction={

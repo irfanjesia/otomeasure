@@ -467,8 +467,8 @@ export function AnnotationWorkspace({
     <ExaminationStepLayout
       currentStep="otoscopy"
       title="Examination workspace"
-      className="max-w-screen-2xl [html:fullscreen_&]:max-w-none"
-      contentClassName="gap-4 lg:min-h-0 lg:gap-3"
+      className="[html:fullscreen_&]:max-w-none"
+      contentClassName="gap-4"
       showProgress={!isFullscreen}
       header={
         <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
@@ -565,15 +565,17 @@ export function AnnotationWorkspace({
         </p>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
-        <AnnotationToolbar
-          activeTool={activeTool}
-          onToolChange={handleToolChange}
-          canUndo={canPerformUndo}
-          canRedo={canPerformRedo}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
-        />
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:gap-3 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
+        <div className="sticky top-18 z-10 self-start [html:fullscreen_&]:top-4">
+          <AnnotationToolbar
+            activeTool={activeTool}
+            onToolChange={handleToolChange}
+            canUndo={canPerformUndo}
+            canRedo={canPerformRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
+        </div>
 
         <div className="rounded-xl border bg-card p-3 lg:hidden">
           <p className="mb-2 text-sm font-medium">Annotation target</p>
@@ -587,7 +589,7 @@ export function AnnotationWorkspace({
           />
         </div>
 
-        <div className="min-h-0 min-w-0 lg:h-full">
+        <div className="min-w-0">
           <AnnotationCanvas
             examinationImage={image}
             imageEnhancement={displayedImageEnhancement}
@@ -607,15 +609,15 @@ export function AnnotationWorkspace({
           />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 lg:pr-1 lg:pl-px">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="shrink-0">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
             />
           </div>
 
-          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-col lg:items-stretch">
             <ImageEnhancementPanel
               settings={imageEnhancement}
               isEnhanced={isImageEnhanced}

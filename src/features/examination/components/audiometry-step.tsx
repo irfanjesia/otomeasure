@@ -44,7 +44,6 @@ export function AudiometryStep({
       currentStep="audiometry"
       title="Audiometry examination"
       description="Record the audiometry findings determined by the examiner."
-      className="max-w-3xl"
       navigation={
         <ExaminationStepNavigation
           backAction={

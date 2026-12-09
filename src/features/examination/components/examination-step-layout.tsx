@@ -32,7 +32,7 @@ export function ExaminationStepLayout({
   return (
     <div
       className={cn(
-        'mx-auto flex w-full min-w-0 flex-1 flex-col gap-5 px-4 pt-5 sm:gap-6 sm:px-6 sm:pt-6 lg:px-8',
+        'mx-auto flex w-full max-w-screen-2xl min-w-0 flex-1 flex-col gap-5 px-4 pt-5 sm:gap-6 sm:px-6 sm:pt-6 lg:px-8',
         className,
       )}
     >
