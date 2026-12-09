@@ -5,6 +5,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
+import { createAudiometryInformation } from '@/features/audiometry/utils/audiometry'
 
 import { createExaminationInformation } from '../utils/examination-information'
 
@@ -24,6 +25,8 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
 
   const [information, setInformation] = useState(createExaminationInformation)
+
+  const [audiometry, setAudiometry] = useState(createAudiometryInformation)
 
   const annotationState = useAnnotations()
 
@@ -58,19 +61,24 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
         {currentStep === 'audiometry' && (
           <AudiometryStep
+            information={audiometry}
+            onInformationChange={setAudiometry}
             onBack={() => setCurrentStep('otoscopy')}
             onNext={() => setCurrentStep('summary')}
           />
         )}
+
         {currentStep === 'summary' && (
           <ExaminationSummary
             examination={examination}
             information={information}
+            audiometry={audiometry}
             annotations={annotationState.annotations}
             measurement={measurement}
             onInformationChange={setInformation}
             onBack={() => setCurrentStep('audiometry')}
             onEditOtoscopy={() => setCurrentStep('otoscopy')}
+            onEditAudiometry={() => setCurrentStep('audiometry')}
           />
         )}
       </div>

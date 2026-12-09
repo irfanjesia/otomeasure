@@ -6,12 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
 import { formatArea, formatPercentage } from '@/features/annotation/utils/measurement-format'
+import { AudiometrySummary } from '@/features/audiometry/components/audiometry-summary'
 import { ExportDialog } from '@/features/export/components/export-dialog'
 import { createExaminationExportData } from '@/features/export/utils/export-data'
 
 import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
 import type { ExaminationExportData } from '@/features/export/types/export'
+import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
 
 import { validateExaminationInformation } from '../utils/examination-information'
 
@@ -23,21 +25,25 @@ import { PatientInformationForm } from './patient-information-form'
 interface ExaminationSummaryProps {
   examination: ReadyExamination
   information: ExaminationInformation
+  audiometry: AudiometryInformation
   annotations: Annotation[]
   measurement: MeasurementResult
   onInformationChange: (information: ExaminationInformation) => void
   onBack: () => void
   onEditOtoscopy: () => void
+  onEditAudiometry: () => void
 }
 
 export function ExaminationSummary({
   examination,
   information,
+  audiometry,
   annotations,
   measurement,
   onInformationChange,
   onBack,
   onEditOtoscopy,
+  onEditAudiometry,
 }: ExaminationSummaryProps) {
   const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
 
@@ -166,19 +172,11 @@ export function ExaminationSummary({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Audiometry examination</CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          <p className="text-sm text-muted-foreground">No audiometry findings recorded.</p>
-        </CardContent>
-      </Card>
+      <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
 
       <p className="text-xs text-muted-foreground">
-        Patient information is retained during this examination but is not yet included in exported
-        files.
+        Patient information and audiometry findings are retained during this examination but are not
+        yet included in exported files.
       </p>
 
       <div className="flex items-center justify-between gap-3">
