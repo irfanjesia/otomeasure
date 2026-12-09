@@ -10,7 +10,8 @@ import type { ExaminationData, ReadyExamination } from '../types/examination'
 
 import { EarSideSelector } from './ear-side-selector'
 import { ExaminationGuide } from './examination-guide'
-import { ExaminationProgress } from './examination-progress'
+import { ExaminationStepLayout } from './examination-step-layout'
+import { ExaminationStepNavigation } from './examination-step-navigation'
 import { ImageUploadZone } from './image-upload-zone'
 
 interface ExaminationSetupProps {
@@ -34,26 +35,24 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
       image,
     })
   }
+
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-      <header className="space-y-2">
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl"
-        >
-          New examination
-        </h1>
-
-        <p className="text-sm text-muted-foreground sm:text-base">
-          Upload an otoscopic image to begin measuring tympanic membrane perforation.
-        </p>
-      </header>
-
-      <div className="mx-auto w-full max-w-xl">
-        <ExaminationProgress currentStep="setup" />
-      </div>
-
+    <ExaminationStepLayout
+      currentStep="setup"
+      title="New examination"
+      description="Upload an otoscopic image to begin measuring tympanic membrane perforation."
+      className="max-w-5xl"
+      navigation={
+        <ExaminationStepNavigation
+          primaryAction={
+            <Button disabled={!isReady} onClick={handleStartExamination}>
+              {isImageLoading ? 'Processing image...' : 'Start examination'}
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
       <Card>
         <CardHeader>
           <CardTitle>Examination details</CardTitle>
@@ -111,29 +110,17 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
 
           <Separator />
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2">
-              <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
+          <div className="flex items-start gap-2">
+            <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
 
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Images are processed locally on your device and are not uploaded to a server.
-              </p>
-            </div>
-
-            <Button
-              size="lg"
-              className="w-full shrink-0 sm:w-auto"
-              disabled={!isReady}
-              onClick={handleStartExamination}
-            >
-              {isImageLoading ? 'Processing image...' : 'Start examination'}
-              <ArrowRight data-icon="inline-end" aria-hidden="true" />
-            </Button>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Images are processed locally on your device and are not uploaded to a server.
+            </p>
           </div>
         </CardContent>
       </Card>
 
       <ExaminationGuide />
-    </div>
+    </ExaminationStepLayout>
   )
 }

@@ -17,7 +17,8 @@ import { validateExaminationInformation } from '../utils/examination-information
 
 import type { ExaminationInformation, ReadyExamination } from '../types/examination'
 
-import { ExaminationProgress } from './examination-progress'
+import { ExaminationStepLayout } from './examination-step-layout'
+import { ExaminationStepNavigation } from './examination-step-navigation'
 import { OtoscopySummary } from './otoscopy-summary'
 import { PatientInformationForm } from './patient-information-form'
 
@@ -96,25 +97,57 @@ export function ExaminationSummary({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <header className="space-y-1">
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="text-2xl font-semibold tracking-tight focus:outline-none"
+    <ExaminationStepLayout
+      currentStep="summary"
+      title="Examination summary"
+      description="Review the examination information and findings before exporting."
+      className="max-w-6xl"
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
+            <Button variant="outline" onClick={onBack}>
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Button>
+          }
+          primaryAction={
+            <Button
+              ref={exportButtonRef}
+              disabled={isExportDisabled}
+              onClick={handleExport}
+              aria-haspopup="dialog"
+            >
+              <Download data-icon="inline-start" aria-hidden="true" />
+              Export
+            </Button>
+          }
         >
-          Examination summary
-        </h1>
+          {!isInformationValid && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-destructive" role="status">
+                Correct the invalid patient information before exporting.
+              </p>
 
-        <p className="text-sm text-muted-foreground">
-          Review the examination information and findings before exporting.
-        </p>
-      </header>
+              <Button variant="outline" size="sm" onClick={handleReviewPatientInformation}>
+                Review information
+              </Button>
+            </div>
+          )}
 
-      <div className="mx-auto w-full max-w-xl">
-        <ExaminationProgress currentStep="summary" />
-      </div>
+          {!isAudiometryValid && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-destructive" role="status">
+                Correct the invalid audiometry findings before exporting.
+              </p>
 
+              <Button variant="outline" size="sm" onClick={onEditAudiometry}>
+                Review audiometry
+              </Button>
+            </div>
+          )}
+        </ExaminationStepNavigation>
+      }
+    >
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
@@ -134,49 +167,6 @@ export function ExaminationSummary({
         </div>
       </div>
 
-      <footer className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6">
-        {!isInformationValid && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-destructive" role="status">
-              Correct the invalid patient information before exporting.
-            </p>
-
-            <Button variant="outline" size="sm" onClick={handleReviewPatientInformation}>
-              Review information
-            </Button>
-          </div>
-        )}
-
-        {!isAudiometryValid && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-destructive" role="status">
-              Correct the invalid audiometry findings before exporting.
-            </p>
-
-            <Button variant="outline" size="sm" onClick={onEditAudiometry}>
-              Review audiometry
-            </Button>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-3">
-          <Button variant="outline" onClick={onBack}>
-            <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-            Back
-          </Button>
-
-          <Button
-            ref={exportButtonRef}
-            disabled={isExportDisabled}
-            onClick={handleExport}
-            aria-haspopup="dialog"
-          >
-            <Download data-icon="inline-start" aria-hidden="true" />
-            Export
-          </Button>
-        </div>
-      </footer>
-
       {exportData && (
         <ExportDialog
           file={examination.image.file}
@@ -185,6 +175,6 @@ export function ExaminationSummary({
           returnFocusRef={exportButtonRef}
         />
       )}
-    </div>
+    </ExaminationStepLayout>
   )
 }
