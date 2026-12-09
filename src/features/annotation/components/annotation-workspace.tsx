@@ -1,22 +1,19 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
 import { ExaminationProgress } from '@/features/examination/components/examination-progress'
-import { ExportDialog } from '@/features/export/components/export-dialog'
-import { createExaminationExportData } from '@/features/export/utils/export-data'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
-import type { ExaminationExportData } from '@/features/export/types/export'
+import type { MeasurementResult } from '../types/measurement'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
-import { useMeasurement } from '../hooks/use-measurement'
 
 import type { useAnnotations } from '../hooks/use-annotations'
 
@@ -48,6 +45,7 @@ interface ConfirmationContent {
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
   annotationState: ReturnType<typeof useAnnotations>
+  measurement: MeasurementResult
   hiddenAnnotationIds: Set<string>
   setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
   onBack: () => void
@@ -57,6 +55,7 @@ interface AnnotationWorkspaceProps {
 export function AnnotationWorkspace({
   examination,
   annotationState,
+  measurement,
   hiddenAnnotationIds,
   setHiddenAnnotationIds,
   onBack,
@@ -69,10 +68,6 @@ export function AnnotationWorkspace({
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
 
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
-
-  const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
-
-  const exportButtonRef = useRef<HTMLButtonElement>(null)
 
   const {
     annotations,
@@ -90,8 +85,6 @@ export function AnnotationWorkspace({
     undo,
     redo,
   } = annotationState
-
-  const measurement = useMeasurement(annotations, image.width, image.height)
 
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
 
@@ -270,37 +263,11 @@ export function AnnotationWorkspace({
   }
 
   function handleNext() {
-    if (
-      draftHistory.isActive ||
-      measurement.status !== 'ready' ||
-      confirmationAction !== null ||
-      exportData !== null
-    ) {
+    if (draftHistory.isActive || measurement.status !== 'ready' || confirmationAction !== null) {
       return
     }
 
     onNext()
-  }
-
-  function handleExport() {
-    if (
-      draftHistory.isActive ||
-      measurement.status !== 'ready' ||
-      confirmationAction !== null ||
-      exportData !== null
-    ) {
-      return
-    }
-
-    const data = createExaminationExportData(examination, annotations, measurement)
-
-    if (!data) return
-
-    setExportData(data)
-  }
-
-  function handleExportClose() {
-    setExportData(null)
   }
 
   function handleBack() {
@@ -480,27 +447,13 @@ export function AnnotationWorkspace({
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 space-y-2 lg:pr-1 lg:pl-px">
+          <div className="shrink-0 lg:pr-1 lg:pl-px">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
-              onExport={handleExport}
-              exportButtonRef={exportButtonRef}
+              isNextDisabled={confirmationAction !== null}
+              onNext={handleNext}
             />
-
-            <Button
-              className="w-full"
-              disabled={
-                draftHistory.isActive ||
-                measurement.status !== 'ready' ||
-                confirmationAction !== null ||
-                exportData !== null
-              }
-              onClick={handleNext}
-            >
-              Next
-              <ArrowRight data-icon="inline-end" aria-hidden="true" />
-            </Button>
           </div>
 
           <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
@@ -538,15 +491,6 @@ export function AnnotationWorkspace({
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
       />
-
-      {exportData && (
-        <ExportDialog
-          file={image.file}
-          data={exportData}
-          onClose={handleExportClose}
-          returnFocusRef={exportButtonRef}
-        />
-      )}
     </div>
   )
 }

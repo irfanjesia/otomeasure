@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 
 import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
+import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 
 import type { ExaminationStep, ReadyExamination } from '../types/examination'
 
@@ -22,6 +23,12 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
   const annotationState = useAnnotations()
 
+  const measurement = useMeasurement(
+    annotationState.annotations,
+    examination.image.width,
+    examination.image.height,
+  )
+
   const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
   const sessionRef = useRef<HTMLDivElement>(null)
@@ -37,6 +44,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
           <AnnotationWorkspace
             examination={examination}
             annotationState={annotationState}
+            measurement={measurement}
             hiddenAnnotationIds={hiddenAnnotationIds}
             setHiddenAnnotationIds={setHiddenAnnotationIds}
             onBack={onBack}
@@ -54,6 +62,8 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
         {currentStep === 'summary' && (
           <ExaminationSummary
             examination={examination}
+            annotations={annotationState.annotations}
+            measurement={measurement}
             onBack={() => setCurrentStep('audiometry')}
             onEditOtoscopy={() => setCurrentStep('otoscopy')}
           />
