@@ -26,7 +26,7 @@ import { formatPercentage } from '@/features/annotation/utils/measurement-format
 
 import { useExaminationExport } from '../hooks/use-examination-export'
 
-import type { ExaminationExportData, ExportFormat } from '../types/export'
+import type { CombinedExaminationExportData, ExportFormat } from '../types/export'
 
 const EXPORT_OPTIONS = [
   {
@@ -54,7 +54,7 @@ const EXPORT_OPTIONS = [
 
 interface ExportDialogProps {
   file: File
-  data: ExaminationExportData
+  data: CombinedExaminationExportData
   onClose: () => void
   returnFocusRef: RefObject<HTMLButtonElement | null>
 }
