@@ -87,6 +87,7 @@ export function AnnotationWorkspace({
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
   const [isShowingOriginal, setIsShowingOriginal] = useState(false)
+  const [isViewportNavigating, setIsViewportNavigating] = useState(false)
 
   const {
     annotations,
@@ -164,7 +165,9 @@ export function AnnotationWorkspace({
   }
 
   function handleInputModeChange(mode: AnnotationInputMode) {
-    if (draftHistory.isActive) return
+    if (draftHistory.isActive || isViewportNavigating || confirmationAction !== null) {
+      return
+    }
 
     setAnnotationInput((previous) => {
       if (previous.mode === mode) {
@@ -521,14 +524,14 @@ export function AnnotationWorkspace({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
         <AnnotationInputModeSelector
           mode={annotationInput.mode}
-          disabled={draftHistory.isActive || confirmationAction !== null}
+          disabled={draftHistory.isActive || isViewportNavigating || confirmationAction !== null}
           onModeChange={handleInputModeChange}
         />
 
         <p className="text-xs text-muted-foreground">
           {annotationInput.mode === 'pen-only'
             ? 'Use a stylus to annotate, one finger to pan, and two fingers to zoom.'
-            : 'Mouse, stylus, and touch input.'}
+            : 'Use a mouse, stylus, or finger to annotate. Pinch with two fingers to zoom.'}
         </p>
       </div>
 
@@ -570,6 +573,7 @@ export function AnnotationWorkspace({
             onAnnotationUpdate={updateAnnotation}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
+            onViewportNavigationChange={setIsViewportNavigating}
           />
         </div>
 

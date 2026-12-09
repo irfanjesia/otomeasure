@@ -1,4 +1,4 @@
-import type { DrawingTool } from './annotation'
+import type { DrawingTool, Point } from './annotation'
 
 export type AnnotationInputMode = 'standard' | 'pen-only'
 
@@ -21,4 +21,5 @@ export interface ActiveToolPointer {
   pointerId: number
   pointerType: PointerInputType
   tool: DrawingTool
+  position: Point
 }

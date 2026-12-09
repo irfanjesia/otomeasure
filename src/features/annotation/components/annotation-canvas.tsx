@@ -75,6 +75,7 @@ interface AnnotationCanvasProps {
   onAnnotationUpdate: (annotation: Annotation) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
+  onViewportNavigationChange: (isNavigating: boolean) => void
 }
 
 export function AnnotationCanvas({
@@ -92,6 +93,7 @@ export function AnnotationCanvas({
   onAnnotationUpdate,
   onAnnotationSelect,
   onAnnotationDeselect,
+  onViewportNavigationChange,
 }: AnnotationCanvasProps) {
   const stageRef = useRef<KonvaStage>(null)
   const activeToolPointerRef = useRef<ActiveToolPointer | null>(null)
@@ -193,6 +195,7 @@ export function AnnotationCanvas({
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
+    cancelToolInteraction,
     handlePointerCancel,
 
     handlePolygonComplete,
@@ -358,22 +361,68 @@ export function AnnotationCanvas({
     })
   }
 
-  function handleCanvasPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!canRender || event.button !== 0) {
-      return
+  function handleTouchNavigationTransition(event: ReactPointerEvent<HTMLDivElement>): boolean {
+    const activePointer = activeToolPointerRef.current
+
+    if (
+      annotationInput.mode !== 'standard' ||
+      event.pointerType !== 'touch' ||
+      !activePointer ||
+      activePointer.pointerType !== 'touch' ||
+      activePointer.pointerId === event.pointerId
+    ) {
+      return false
     }
 
-    if (activeToolPointerRef.current !== null) return
+    const position = touchNavigation.getPointerPosition(event)
 
-    const interaction = getCanvasPointerInteraction(event)
+    if (!position) return false
+
+    const element = event.currentTarget
+
+    if (!element.hasPointerCapture(activePointer.pointerId)) {
+      return false
+    }
+
+    activeToolPointerRef.current = null
+
+    if (activePointer.tool === 'select') {
+      movement.cancelMovement()
+      setHoverCursor('default')
+    } else {
+      cancelToolInteraction()
+    }
+
+    clearPolygonPreview()
+    setMagnifierPointer(null)
+
+    touchNavigation.registerPointer(activePointer.pointerId, activePointer.position, element)
+
+    touchNavigation.registerPointer(event.pointerId, position, element)
+
+    event.preventDefault()
+
+    return true
+  }
+
+  function handleCanvasPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!canRender || event.button !== 0) return
 
     if (touchNavigation.hasActiveNavigation()) {
-      if (interaction === 'navigation') {
+      if (event.pointerType === 'touch') {
         touchNavigation.handlePointerDown(event)
       }
 
       return
     }
+
+    if (activeToolPointerRef.current !== null) {
+      handleTouchNavigationTransition(event)
+
+      return
+    }
+
+    const interaction = getCanvasPointerInteraction(event)
 
     if (interaction === 'navigation') {
       clearPolygonPreview()
@@ -386,12 +435,17 @@ export function AnnotationCanvas({
 
     if (interaction !== 'tool' || !event.isPrimary) return
 
+    const position = touchNavigation.getPointerPosition(event)
+
+    if (!position) return
+
     event.currentTarget.focus({ preventScroll: true })
 
     activeToolPointerRef.current = {
       pointerId: event.pointerId,
       pointerType: normalizePointerType(event.pointerType),
       tool: activeTool,
+      position,
     }
 
     if (isSelectMode) {
@@ -423,6 +477,14 @@ export function AnnotationCanvas({
     const interaction = getCanvasPointerInteraction(event)
 
     if (interaction !== 'tool') return
+
+    if (activePointer) {
+      const position = touchNavigation.getPointerPosition(event)
+
+      if (position) {
+        activePointer.position = position
+      }
+    }
 
     if (isSelectMode) {
       handleSelectPointerMove(event)
@@ -603,6 +665,10 @@ export function AnnotationCanvas({
       canRedo: canRedoDraft,
     })
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
+
+  useEffect(() => {
+    onViewportNavigationChange(isViewportNavigating)
+  }, [isViewportNavigating, onViewportNavigationChange])
 
   const selectCursor = movement.isEditingVertex
     ? 'grabbing'

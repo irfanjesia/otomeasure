@@ -49,21 +49,28 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'touch') return
 
-    const pointers = pointersRef.current
-
-    if (pointers.has(event.pointerId) || pointers.size >= 2) {
-      return
-    }
-
     const position = getPointerPosition(event)
 
     if (!position) return
 
-    event.preventDefault()
-    event.currentTarget.setPointerCapture(event.pointerId)
+    if (registerPointer(event.pointerId, position, event.currentTarget)) {
+      event.preventDefault()
+    }
+  }
 
-    pointers.set(event.pointerId, position)
+  function registerPointer(pointerId: number, position: Point, element: HTMLDivElement): boolean {
+    const pointers = pointersRef.current
+
+    if (pointers.has(pointerId) || pointers.size >= 2) {
+      return false
+    }
+
+    element.setPointerCapture(pointerId)
+
+    pointers.set(pointerId, position)
     setPointerCount(pointers.size)
+
+    return true
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -136,6 +143,8 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
     isPinching,
     hasActiveNavigation,
     ownsPointer,
+    registerPointer,
+    getPointerPosition,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp: endNavigation,
