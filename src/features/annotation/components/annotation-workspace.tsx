@@ -9,10 +9,15 @@ import { ExaminationProgress } from '@/features/examination/components/examinati
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
+import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
-import { updateImageEnhancementAdjustment } from '../utils/image-enhancement'
+import {
+  createImageEnhancementSettings,
+  hasImageEnhancement,
+  updateImageEnhancementAdjustment,
+} from '../utils/image-enhancement'
 
 import type { useAnnotations } from '../hooks/use-annotations'
 import type {
@@ -74,6 +79,7 @@ export function AnnotationWorkspace({
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
+  const [isShowingOriginal, setIsShowingOriginal] = useState(false)
 
   const {
     annotations,
@@ -366,7 +372,21 @@ export function AnnotationWorkspace({
     }))
   }
 
+  function handleToggleOriginalImage() {
+    if (!isImageEnhanced) return
+
+    setIsShowingOriginal((previousValue) => !previousValue)
+  }
+
+  function handleResetImageEnhancement() {
+    setImageEnhancement(createImageEnhancementSettings())
+    setIsShowingOriginal(false)
+  }
+
   const confirmationContent = getConfirmationContent()
+  const isImageEnhanced = hasImageEnhancement(imageEnhancement)
+
+  const displayedImageEnhancement = isShowingOriginal ? DEFAULT_IMAGE_ENHANCEMENT : imageEnhancement
 
   useAnnotationHistoryShortcuts({
     canUndo: canPerformUndo,
@@ -450,7 +470,7 @@ export function AnnotationWorkspace({
         <div className="min-h-0 min-w-0 lg:h-full">
           <AnnotationCanvas
             examinationImage={image}
-            imageEnhancement={imageEnhancement}
+            imageEnhancement={displayedImageEnhancement}
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
@@ -478,8 +498,12 @@ export function AnnotationWorkspace({
           <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
             <ImageEnhancementPanel
               settings={imageEnhancement}
+              isEnhanced={isImageEnhanced}
+              isShowingOriginal={isShowingOriginal}
               onAdjustmentChange={handleImageEnhancementChange}
               onGrayscaleChange={handleGrayscaleChange}
+              onToggleOriginal={handleToggleOriginalImage}
+              onReset={handleResetImageEnhancement}
             />
 
             <AnnotationPanel
