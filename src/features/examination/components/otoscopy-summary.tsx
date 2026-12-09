@@ -4,14 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
-import { formatArea, formatPercentage } from '@/features/annotation/utils/measurement-format'
-
 import type { Annotation } from '@/features/annotation/types/annotation'
 import type { MeasurementResult } from '@/features/annotation/types/measurement'
 
 import type { ReadyExamination } from '../types/examination'
 
 import { AnnotatedImagePreview } from './annotated-image-preview'
+import { OtoscopyMeasurementDetails } from './otoscopy-measurement-details'
 
 interface OtoscopySummaryProps {
   examination: ReadyExamination
@@ -72,47 +71,7 @@ export function OtoscopySummary({
         <Separator />
 
         {data ? (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1 rounded-lg bg-primary/5 p-3">
-                <p className="text-xs text-muted-foreground">Total perforation</p>
-
-                <p className="text-2xl font-semibold text-primary tabular-nums">
-                  {formatPercentage(data.perforationPercentage)}
-                </p>
-              </div>
-
-              <div className="space-y-1 rounded-lg bg-muted p-3">
-                <p className="text-xs text-muted-foreground">Remaining membrane</p>
-
-                <p className="text-2xl font-semibold tabular-nums">
-                  {formatPercentage(data.remainingPercentage)}
-                </p>
-              </div>
-            </div>
-
-            <dl className="space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Membrane area</dt>
-                <dd className="font-medium tabular-nums">{formatArea(data.membraneArea)}</dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Perforated area</dt>
-                <dd className="font-medium tabular-nums">{formatArea(data.perforatedArea)}</dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Remaining area</dt>
-                <dd className="font-medium tabular-nums">{formatArea(data.remainingArea)}</dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted-foreground">Number of perforations</dt>
-                <dd className="font-medium tabular-nums">{data.perforationCount}</dd>
-              </div>
-            </dl>
-          </>
+          <OtoscopyMeasurementDetails data={data} annotations={annotations} />
         ) : (
           <p className="text-sm text-destructive">
             A valid measurement is required before exporting.
