@@ -26,7 +26,6 @@ export function AudiometryStep({
   onNext,
 }: AudiometryStepProps) {
   const errors = validateAudiometryInformation(information)
-
   const isValid = Object.keys(errors).length === 0
 
   const isNotRecorded = information.status === 'not-recorded' && information.notes.trim() === ''

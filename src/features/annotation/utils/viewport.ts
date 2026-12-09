@@ -11,7 +11,6 @@ export function getFitToViewTransform(
   imageHeight: number,
 ): ViewportTransform {
   const availableWidth = Math.max(containerWidth - VIEWPORT_PADDING * 2, 1)
-
   const availableHeight = Math.max(containerHeight - VIEWPORT_PADDING * 2, 1)
 
   const scale = Math.min(availableWidth / imageWidth, availableHeight / imageHeight)

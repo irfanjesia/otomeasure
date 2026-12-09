@@ -10,11 +10,9 @@ export function useAnnotations() {
   const annotations = history.present
 
   const membrane = annotations.find((annotation) => annotation.target === 'membrane') ?? null
-
   const perforations = annotations.filter((annotation) => annotation.target === 'perforation')
 
   const canUndo = history.past.length > 0
-
   const canRedo = history.future.length > 0
 
   function addAnnotation(annotation: Annotation) {

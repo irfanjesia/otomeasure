@@ -25,11 +25,8 @@ export function AnnotationShape({
   onSelect,
 }: AnnotationShapeProps) {
   const color = ANNOTATION_COLORS[annotation.target]
-
   const canSelect = !isDraft && isSelectable
-
   const showSelection = !isDraft && isSelected && scale > 0
-
   const bounds = getAnnotationBounds(annotation)
 
   const commonProps = {

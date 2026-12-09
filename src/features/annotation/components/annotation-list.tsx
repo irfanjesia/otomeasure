@@ -35,7 +35,6 @@ export function AnnotationList({
   onClearAll,
 }: AnnotationListProps) {
   const membrane = annotations.find((annotation) => annotation.target === 'membrane')
-
   const perforations = annotations.filter((annotation) => annotation.target === 'perforation')
 
   const items = [
@@ -77,7 +76,6 @@ export function AnnotationList({
         <div role="list" aria-label="Annotation objects" className="space-y-1.5">
           {items.map(({ annotation, label }) => {
             const isSelected = selectedAnnotationId === annotation.id
-
             const isHidden = hiddenAnnotationIds.has(annotation.id)
 
             const visibilityLabel = isHidden ? `Show ${label}` : `Hide ${label}`

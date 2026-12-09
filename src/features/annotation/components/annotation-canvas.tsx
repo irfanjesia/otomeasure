@@ -104,11 +104,9 @@ export function AnnotationCanvas({
     ) ?? null
 
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
-
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
 
   const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
-
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
 
   function setHoverCursor(cursor: string) {

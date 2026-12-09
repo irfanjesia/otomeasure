@@ -91,7 +91,6 @@ export function AnnotationWorkspace({
   })
 
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
-
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =

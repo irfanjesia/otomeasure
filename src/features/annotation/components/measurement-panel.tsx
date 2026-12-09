@@ -30,7 +30,6 @@ export function MeasurementPanel({
   onAnnotationSelect,
 }: MeasurementPanelProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
-
   const issues = !isInteractionActive && measurement.status === 'invalid' ? measurement.issues : []
 
   return (

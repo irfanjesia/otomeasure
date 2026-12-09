@@ -23,7 +23,6 @@ export function PolygonDraft({ annotation, previewPoint, scale }: PolygonDraftPr
   if (points.length === 0 || scale <= 0) return null
 
   const color = ANNOTATION_COLORS[target]
-
   const firstPoint = points[0]
   const lastPoint = points[points.length - 1]
 
