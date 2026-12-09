@@ -46,6 +46,7 @@ export function ExaminationSummary({
   const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
 
   const exportButtonRef = useRef<HTMLButtonElement>(null)
+  const patientInformationRef = useRef<HTMLDivElement>(null)
 
   const data = measurement.status === 'ready' ? measurement.data : null
 
@@ -53,14 +54,32 @@ export function ExaminationSummary({
 
   const isInformationValid = Object.keys(informationErrors).length === 0
 
+  const isExportDisabled = !data || !isInformationValid || exportData !== null
+
+  function handleReviewPatientInformation() {
+    const container = patientInformationRef.current
+
+    if (!container) return
+
+    const invalidField = container.querySelector<HTMLElement>('[aria-invalid="true"]')
+
+    if (invalidField) {
+      invalidField.focus()
+      invalidField.scrollIntoView({ block: 'center' })
+      return
+    }
+
+    container.scrollIntoView({ block: 'start' })
+  }
+
   function handleExport() {
-    if (exportData || !isInformationValid) return
+    if (isExportDisabled) return
 
-    const data = createExaminationExportData(examination, annotations, measurement)
+    const exportData = createExaminationExportData(examination, annotations, measurement)
 
-    if (!data) return
+    if (!exportData) return
 
-    setExportData(data)
+    setExportData(exportData)
   }
 
   function handleExportClose() {
@@ -89,7 +108,9 @@ export function ExaminationSummary({
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <PatientInformationForm information={information} onChange={onInformationChange} />
+          <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
+            <PatientInformationForm information={information} onChange={onInformationChange} />
+          </div>
 
           <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
         </div>
@@ -104,27 +125,41 @@ export function ExaminationSummary({
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Patient information and audiometry findings are retained during this examination but are not
-        yet included in exported files.
-      </p>
+      <footer className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+        <p className="text-xs text-muted-foreground">
+          Patient information and audiometry findings are retained during this examination but are
+          not yet included in exported files.
+        </p>
 
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="outline" onClick={onBack}>
-          <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-          Back
-        </Button>
+        {!isInformationValid && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-destructive" role="status">
+              Correct the invalid patient information before exporting.
+            </p>
 
-        <Button
-          ref={exportButtonRef}
-          disabled={!data || !isInformationValid || exportData !== null}
-          onClick={handleExport}
-          aria-haspopup="dialog"
-        >
-          <Download data-icon="inline-start" aria-hidden="true" />
-          Export
-        </Button>
-      </div>
+            <Button variant="outline" size="sm" onClick={handleReviewPatientInformation}>
+              Review information
+            </Button>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3">
+          <Button variant="outline" onClick={onBack}>
+            <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+            Back
+          </Button>
+
+          <Button
+            ref={exportButtonRef}
+            disabled={isExportDisabled}
+            onClick={handleExport}
+            aria-haspopup="dialog"
+          >
+            <Download data-icon="inline-start" aria-hidden="true" />
+            Export
+          </Button>
+        </div>
+      </footer>
 
       {exportData && (
         <ExportDialog
