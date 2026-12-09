@@ -1,4 +1,5 @@
 import { MAX_ANNOTATION_HISTORY } from '../constants/annotation'
+
 import type { Annotation } from '../types/annotation'
 
 export interface AnnotationHistory {

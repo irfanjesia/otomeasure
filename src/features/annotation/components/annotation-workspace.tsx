@@ -7,30 +7,28 @@ import { Button } from '@/components/ui/button'
 import { ExaminationProgress } from '@/features/examination/components/examination-progress'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
-import type { MeasurementResult } from '../types/measurement'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
-
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
 
 import type { useAnnotations } from '../hooks/use-annotations'
-
 import type {
   AnnotationTarget,
   DraftHistoryActions,
   DraftHistoryState,
   DrawingTool,
 } from '../types/annotation'
+import type { MeasurementResult } from '../types/measurement'
 
 import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
 import { AnnotationPanel } from './annotation-panel'
+import { AnnotationTargetSelector } from './annotation-target-selector'
 import { AnnotationToolbar } from './annotation-toolbar'
 import { MeasurementPanel } from './measurement-panel'
 import { MeasurementSummary } from './measurement-summary'
-import { AnnotationTargetSelector } from './annotation-target-selector'
 
 type ConfirmationAction =
   { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
@@ -64,9 +62,7 @@ export function AnnotationWorkspace({
   const { earSide, image } = examination
 
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
-
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
-
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
 
   const {
@@ -95,7 +91,6 @@ export function AnnotationWorkspace({
   })
 
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
-
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =

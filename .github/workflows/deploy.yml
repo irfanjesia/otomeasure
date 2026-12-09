@@ -41,6 +41,9 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      - name: Check declaration grouping
+        run: pnpm group:declarations:check
+
       - name: Run ESLint
         run: pnpm lint
 

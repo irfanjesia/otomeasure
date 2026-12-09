@@ -1,4 +1,4 @@
-import { Hand, MousePointer2, Pencil, Pentagon, Circle, Undo2, Redo2 } from 'lucide-react'
+import { Circle, Hand, MousePointer2, Pencil, Pentagon, Redo2, Undo2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'

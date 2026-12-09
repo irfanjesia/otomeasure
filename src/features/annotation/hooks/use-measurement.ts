@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 
+import { calculateMeasurement } from '../utils/measurement'
+
 import type { Annotation } from '../types/annotation'
 import type { MeasurementResult } from '../types/measurement'
-
-import { calculateMeasurement } from '../utils/measurement'
 
 export function useMeasurement(
   annotations: Annotation[],

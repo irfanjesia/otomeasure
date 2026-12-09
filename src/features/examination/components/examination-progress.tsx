@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+
 import { cn } from 'cn'
 
 import { EXAMINATION_STEPS } from '../constants/examination'

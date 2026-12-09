@@ -7,10 +7,9 @@ import {
   POLYGON_START_VERTEX_RADIUS,
   POLYGON_VERTEX_RADIUS,
 } from '../constants/annotation'
+import { flattenPoints, getPointDistance } from '../utils/geometry'
 
 import type { PathAnnotation, Point } from '../types/annotation'
-
-import { flattenPoints, getPointDistance } from '../utils/geometry'
 
 interface PolygonDraftProps {
   annotation: PathAnnotation
@@ -24,7 +23,6 @@ export function PolygonDraft({ annotation, previewPoint, scale }: PolygonDraftPr
   if (points.length === 0 || scale <= 0) return null
 
   const color = ANNOTATION_COLORS[target]
-
   const firstPoint = points[0]
   const lastPoint = points[points.length - 1]
 

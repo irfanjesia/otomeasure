@@ -1,12 +1,12 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
-
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
 
-import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
+
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
@@ -77,9 +77,7 @@ export function AnnotationCanvas({
   const canvasDescriptionId = useId()
 
   const { containerRef, width, height } = useContainerSize()
-
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
-
   const viewport = useViewport({
     width,
     height,
@@ -94,7 +92,6 @@ export function AnnotationCanvas({
   const isSelectMode = activeTool === 'select'
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
-
   const [cursorState, setCursorState] = useState({
     cursor: 'default',
     context: '',
@@ -107,11 +104,9 @@ export function AnnotationCanvas({
     ) ?? null
 
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
-
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
 
   const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
-
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
 
   function setHoverCursor(cursor: string) {
@@ -326,9 +321,7 @@ export function AnnotationCanvas({
   }))
 
   const isDraftHistoryActive = movement.isMoving || draftHistory.isActive
-
   const canUndoDraft = movement.isMoving || draftHistory.canUndo
-
   const canRedoDraft = !movement.isMoving && draftHistory.canRedo
 
   useEffect(() => {

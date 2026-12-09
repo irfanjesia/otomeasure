@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+
 import type { Annotation } from '../types/annotation'
 
 interface AnnotationListProps {
@@ -34,7 +35,6 @@ export function AnnotationList({
   onClearAll,
 }: AnnotationListProps) {
   const membrane = annotations.find((annotation) => annotation.target === 'membrane')
-
   const perforations = annotations.filter((annotation) => annotation.target === 'perforation')
 
   const items = [
@@ -76,7 +76,6 @@ export function AnnotationList({
         <div role="list" aria-label="Annotation objects" className="space-y-1.5">
           {items.map(({ annotation, label }) => {
             const isSelected = selectedAnnotationId === annotation.id
-
             const isHidden = hiddenAnnotationIds.has(annotation.id)
 
             const visibilityLabel = isHidden ? `Show ${label}` : `Hide ${label}`

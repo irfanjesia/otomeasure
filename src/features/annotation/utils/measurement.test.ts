@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { calculateMeasurement } from './measurement'
-import { translateAnnotation } from './geometry'
-
 import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
+import { translateAnnotation } from './geometry'
+import { calculateMeasurement } from './measurement'
 
 describe('calculateMeasurement', () => {
   const membrane = createRectangle('membrane', 'membrane', 50, 50, 200, 100)

@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-
 import type { KonvaEventObject } from 'konva/lib/Node'
 
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { ZOOM_FACTOR } from '../constants/annotation'
+import { getPointDistance, isPointInsideImage } from '../utils/geometry'
+import { isInteractiveTarget, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
+import { screenToImagePoint } from '../utils/viewport'
+import { useEllipseDrawing } from './use-ellipse-drawing'
+import { useFreehandDrawing } from './use-freehand-drawing'
+import { usePolygonDrawing } from './use-polygon-drawing'
 
 import type {
   Annotation,
@@ -15,14 +20,6 @@ import type {
   Point,
   ViewportTransform,
 } from '../types/annotation'
-
-import { getPointDistance, isPointInsideImage } from '../utils/geometry'
-import { isInteractiveTarget, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
-import { screenToImagePoint } from '../utils/viewport'
-
-import { useEllipseDrawing } from './use-ellipse-drawing'
-import { useFreehandDrawing } from './use-freehand-drawing'
-import { usePolygonDrawing } from './use-polygon-drawing'
 import type { useViewport } from './use-viewport'
 
 interface UseCanvasInteractionOptions {
@@ -65,14 +62,12 @@ export function useCanvasInteraction({
     element: HTMLDivElement
     position: Point
   } | null>(null)
-
   const drawingTransformRef = useRef<{
     transform: ViewportTransform
     target: AnnotationTarget
     width: number
     height: number
   } | null>(null)
-
   const polygonPressRef = useRef<{
     pointerId: number
     position: Point
@@ -92,7 +87,6 @@ export function useCanvasInteraction({
     isDrawingPointer,
     hasActiveDrawing,
   } = useFreehandDrawing()
-
   const {
     draft: polygonDraft,
     previewPoint: polygonPreviewPoint,
@@ -108,7 +102,6 @@ export function useCanvasInteraction({
     cancelDrawing: cancelPolygonDrawing,
     hasActiveDrawing: hasActivePolygonDrawing,
   } = usePolygonDrawing()
-
   const {
     draft: ellipseDraft,
     startDrawing: startEllipseDrawing,

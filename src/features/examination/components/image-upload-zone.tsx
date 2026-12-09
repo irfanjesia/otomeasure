@@ -11,6 +11,7 @@ import {
   MAX_IMAGE_SIZE_BYTES,
   MAX_IMAGE_SIZE_MB,
 } from '../constants/examination'
+
 import type { ExaminationImage } from '../types/examination'
 
 interface ImageUploadZoneProps {

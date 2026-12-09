@@ -3,6 +3,7 @@ import { CheckCircle2, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import { EAR_SIDE_OPTIONS } from '../constants/examination'
+
 import type { EarSide } from '../types/examination'
 
 interface EarSideSelectorProps {

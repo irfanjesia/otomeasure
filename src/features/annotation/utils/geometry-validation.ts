@@ -1,6 +1,6 @@
-import type { Annotation, Point } from '../types/annotation'
-
 import { getAnnotationBounds, hasValidAnnotationGeometry } from './geometry'
+
+import type { Annotation, Point } from '../types/annotation'
 
 const GEOMETRY_EPSILON = 1e-6
 

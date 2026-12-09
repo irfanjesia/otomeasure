@@ -1,10 +1,9 @@
 import { Ellipse, Group, Line, Rect } from 'react-konva'
 
 import { ANNOTATION_COLORS, ANNOTATION_STROKE_WIDTH } from '../constants/annotation'
+import { flattenPoints, getAnnotationBounds } from '../utils/geometry'
 
 import type { Annotation } from '../types/annotation'
-
-import { flattenPoints, getAnnotationBounds } from '../utils/geometry'
 
 interface AnnotationShapeProps {
   annotation: Annotation
@@ -26,11 +25,8 @@ export function AnnotationShape({
   onSelect,
 }: AnnotationShapeProps) {
   const color = ANNOTATION_COLORS[annotation.target]
-
   const canSelect = !isDraft && isSelectable
-
   const showSelection = !isDraft && isSelected && scale > 0
-
   const bounds = getAnnotationBounds(annotation)
 
   const commonProps = {

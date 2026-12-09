@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { createRectangle } from './__tests__/fixtures'
 import {
   formatArea,
   formatPercentage,
@@ -7,8 +8,6 @@ import {
   getMeasurementIssueAnnotationIds,
   getMeasurementIssueMessage,
 } from './measurement-format'
-
-import { createRectangle } from './__tests__/fixtures'
 
 describe('formatArea', () => {
   it('formats area with pixel units', () => {

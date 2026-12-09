@@ -1,5 +1,4 @@
 import { ANNOTATION_COLORS } from '@/features/annotation/constants/annotation'
-
 import {
   formatArea,
   formatPercentage,

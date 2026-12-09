@@ -1,14 +1,13 @@
-import type { Annotation } from '../types/annotation'
+import { validateAnnotationRelationships } from './annotation-relationships'
+import { getAnnotationArea } from './geometry'
+import { validateAnnotationGeometry } from './geometry-validation'
 
+import type { Annotation } from '../types/annotation'
 import type {
   MeasurementIssue,
   MeasurementResult,
   PerforationMeasurement,
 } from '../types/measurement'
-
-import { validateAnnotationRelationships } from './annotation-relationships'
-import { getAnnotationArea } from './geometry'
-import { validateAnnotationGeometry } from './geometry-validation'
 
 const AREA_RELATIVE_EPSILON = 1e-10
 
@@ -18,7 +17,6 @@ export function calculateMeasurement(
   imageHeight: number,
 ): MeasurementResult {
   const membranes = annotations.filter((annotation) => annotation.target === 'membrane')
-
   const perforations = annotations.filter((annotation) => annotation.target === 'perforation')
 
   if (membranes.length === 0) {
@@ -108,11 +106,9 @@ export function calculateMeasurement(
 
   // Correct negligible floating-point overshoot only.
   const perforatedArea = Math.min(totalPerforationArea, membraneArea)
-
   const remainingArea = membraneArea - perforatedArea
 
   const perforationPercentage = (perforatedArea / membraneArea) * 100
-
   const remainingPercentage = 100 - perforationPercentage
 
   const perforationMeasurements: PerforationMeasurement[] = perforationAreas.map(

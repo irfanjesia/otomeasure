@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+import { formatPercentage } from '../utils/measurement-format'
 
 import type { MeasurementResult } from '../types/measurement'
-
-import { formatPercentage } from '../utils/measurement-format'
 
 interface MeasurementSummaryProps {
   measurement: MeasurementResult

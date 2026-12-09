@@ -12,7 +12,6 @@ function App() {
     earSide: null,
     image: null,
   })
-
   const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
 
   const isWorkspace = activeExamination !== null

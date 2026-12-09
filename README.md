@@ -8,6 +8,8 @@ A browser-based tool for measuring tympanic membrane perforation percentages thr
 
 OtoMeasure provides an interactive workspace for annotating otoscopic images, outlining tympanic membrane boundaries, and calculating perforation percentages based on annotated image areas.
 
+The application supports a structured examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
+
 All examination image processing and measurements are performed locally in the browser without requiring a backend server.
 
 ## Features
@@ -18,6 +20,16 @@ All examination image processing and measurements are performed locally in the b
 - JPG, JPEG, and PNG image support.
 - Drag-and-drop image upload.
 - Image preview and validation.
+- Multi-step examination workflow.
+
+### Patient information
+
+- Optional patient initials.
+- Patient age in years or months.
+- Patient sex.
+- Examination date.
+- Examination notes.
+- Input validation.
 
 ### Annotation workspace
 
@@ -39,11 +51,40 @@ All examination image processing and measurements are performed locally in the b
 - Boundary containment and intersection validation.
 - Real-time measurement updates after annotation changes.
 
+### Audiometry
+
+- Optional audiometry examination.
+- Independent hearing classification for both ears.
+- Hearing loss degree selection.
+- Audiometry status and additional notes.
+- Confirmation before clearing recorded findings.
+- Examiner-controlled findings without automatic audiogram interpretation.
+
+### Examination summary
+
+- Patient information review and editing.
+- Annotated otoscopic image preview.
+- Perforation percentage visualization.
+- Individual perforation measurement breakdown.
+- Audiometry findings review.
+- Navigation to previous examination steps.
+- Validation feedback before exporting.
+- Responsive examination summary layout.
+
 ### Export
 
 - Annotated PNG images.
 - CSV measurement data.
 - PDF examination reports.
+
+Patient information and audiometry findings are currently retained within the examination session. Their inclusion in exported reports is under development.
+
+## Examination workflow
+
+1. **Setup** — Select the examination side and upload an otoscopic image.
+2. **Otoscopy** — Annotate the tympanic membrane and perforations.
+3. **Audiometry** — Optionally record examiner-determined hearing findings.
+4. **Summary** — Review patient information, measurements, and audiometry findings before exporting.
 
 ## Measurement methodology
 
@@ -59,25 +100,34 @@ Measurements are based on projected two-dimensional image areas expressed in squ
 
 Hidden annotations remain included in the calculation.
 
+### Measurement limitations
+
+- Measurements depend on image quality and the accuracy of manual annotations.
+- Projected image areas do not represent calibrated physical surface areas.
+- Image perspective and distortion may affect measurement results.
+- Audiometry findings are manually recorded by the examiner.
+
+OtoMeasure is intended to assist examination and documentation, not to provide automated medical diagnoses or replace clinical judgment.
+
 ## Technology stack
 
-| Technology     | Purpose                               |
-| -------------- | ------------------------------------- |
-| React          | User interface                        |
-| TypeScript     | Type-safe development                 |
-| Vite           | Development server and build tooling  |
-| Tailwind CSS   | Styling and responsive layout         |
-| shadcn/ui      | UI components                         |
-| Base UI        | Accessible UI primitives              |
-| Konva          | Interactive canvas rendering          |
-| React Konva    | React integration for Konva           |
-| Lucide         | Icons                                 |
-| jsPDF          | PDF report generation                 |
-| Vitest         | Automated testing                     |
-| ESLint         | Static code analysis                  |
-| Prettier       | Code formatting                       |
-| GitHub Actions | Continuous integration and deployment |
-| GitHub Pages   | Application hosting                   |
+| Technology     | Purpose                                    |
+| -------------- | ------------------------------------------ |
+| React          | User interface                             |
+| TypeScript     | Type-safe development                      |
+| Vite           | Development server and build tooling       |
+| Tailwind CSS   | Styling and responsive layout              |
+| shadcn/ui      | UI components                              |
+| Base UI        | Accessible UI primitives                   |
+| Konva          | Interactive canvas rendering               |
+| React Konva    | React integration for Konva                |
+| Lucide         | Icons                                      |
+| jsPDF          | PDF report generation                      |
+| Vitest         | Automated testing                          |
+| ESLint         | Static analysis and convention enforcement |
+| Prettier       | Code formatting                            |
+| GitHub Actions | Continuous integration and deployment      |
+| GitHub Pages   | Application hosting                        |
 
 ## Getting started
 
@@ -111,35 +161,46 @@ Open the local URL displayed in the terminal.
 
 ## Development commands
 
-| Command             | Description                      |
-| ------------------- | -------------------------------- |
-| `pnpm dev`          | Start the development server     |
-| `pnpm build`        | Build the production application |
-| `pnpm preview`      | Preview the production build     |
-| `pnpm lint`         | Run ESLint                       |
-| `pnpm format`       | Format source files              |
-| `pnpm format:check` | Check code formatting            |
-| `pnpm test`         | Run automated tests              |
+| Command                         | Description                      |
+| ------------------------------- | -------------------------------- |
+| `pnpm dev`                      | Start the development server     |
+| `pnpm build`                    | Build the production application |
+| `pnpm preview`                  | Preview the production build     |
+| `pnpm lint`                     | Run ESLint                       |
+| `pnpm format`                   | Format project files             |
+| `pnpm format:check`             | Check code formatting            |
+| `pnpm group:declarations`       | Apply hook declaration grouping  |
+| `pnpm group:declarations:check` | Check hook declaration grouping  |
+| `pnpm test`                     | Run automated tests              |
 
 ## Project structure
 
 ```text
-src/
-├── assets/
-├── components/
-│   ├── layout/
-│   └── ui/
-├── features/
-│   ├── examination/
-│   ├── annotation/
-│   └── export/
-├── lib/
-├── App.tsx
-├── index.css
-└── main.tsx
+otomeasure/
+├── .github/
+│   └── workflows/
+├── public/
+├── scripts/
+│   └── group-declarations.mjs
+├── src/
+│   ├── assets/
+│   ├── components/
+│   │   ├── layout/
+│   │   └── ui/
+│   ├── features/
+│   │   ├── annotation/
+│   │   ├── audiometry/
+│   │   ├── examination/
+│   │   └── export/
+│   ├── lib/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── CONTRIBUTING.md
+└── README.md
 ```
 
-The application follows a feature-based architecture, separating examination setup, annotation interactions, measurement calculations, and export functionality.
+The application follows a feature-based architecture, separating examination management, annotation interactions, measurement calculations, audiometry findings, and export functionality.
 
 ## Keyboard shortcuts
 
@@ -172,6 +233,8 @@ Automated tests cover:
 - Measurement calculations.
 - Viewport transformations.
 - Keyboard shortcut handling.
+- Patient information validation and normalization.
+- Audiometry validation and state transitions.
 - Export data and formatting.
 
 Run the test suite:
@@ -182,18 +245,33 @@ pnpm test
 
 ## Privacy
 
-OtoMeasure processes examination images locally in the browser.
+OtoMeasure processes examination images and examination information locally in the browser.
 
 - Examination images are not uploaded to a server.
 - No account or authentication is required.
+- Patient information and audiometry findings are retained in memory during the examination session.
 - Examination data is not persistently stored by the application.
 - Exported examination files are downloaded directly to the user's device.
+
+Users are responsible for the appropriate handling and storage of examination data and exported files.
 
 ## Deployment
 
 OtoMeasure is deployed to GitHub Pages through GitHub Actions.
 
-The automated workflow validates formatting, linting, tests, and production builds before deploying changes from the main branch.
+The automated workflow validates:
+
+- Code formatting.
+- Declaration grouping.
+- ESLint rules.
+- Unit tests.
+- Production builds.
+
+Pull requests targeting the main branch or release branches undergo validation. Production deployment is restricted to the main branch outside pull request events.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines, coding conventions, project organization, validation requirements, and the Git workflow.
 
 ## Author
 

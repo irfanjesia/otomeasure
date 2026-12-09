@@ -1,10 +1,9 @@
 import { useState } from 'react'
 
 import { DEFAULT_ZOOM, ZOOM_FACTOR } from '../constants/annotation'
+import { clampZoom, getFitToViewTransform, getZoomedTransform } from '../utils/viewport'
 
 import type { Point, ViewportTransform } from '../types/annotation'
-
-import { clampZoom, getFitToViewTransform, getZoomedTransform } from '../utils/viewport'
 
 interface UseViewportOptions {
   width: number

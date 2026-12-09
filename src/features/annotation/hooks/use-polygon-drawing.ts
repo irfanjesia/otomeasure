@@ -6,10 +6,9 @@ import {
   POLYGON_MIN_POINT_DISTANCE,
   POLYGON_MIN_POINTS,
 } from '../constants/annotation'
+import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 import type { AnnotationTarget, PathAnnotation, Point } from '../types/annotation'
-
-import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 export function usePolygonDrawing() {
   const draftRef = useRef<PathAnnotation | null>(null)

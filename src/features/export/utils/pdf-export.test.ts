@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ExaminationExportData } from '../types/export'
-
 import { createExportFixture } from './__tests__/fixtures'
 import { generateMeasurementPdf } from './pdf-export'
+
+import type { ExaminationExportData } from '../types/export'
 
 const TEST_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg=='

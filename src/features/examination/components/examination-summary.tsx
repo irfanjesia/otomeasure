@@ -51,9 +51,7 @@ export function ExaminationSummary({
   const data = measurement.status === 'ready' ? measurement.data : null
 
   const informationErrors = validateExaminationInformation(information)
-
   const isInformationValid = Object.keys(informationErrors).length === 0
-
   const isExportDisabled = !data || !isInformationValid || exportData !== null
 
   function handleReviewPatientInformation() {
@@ -75,11 +73,11 @@ export function ExaminationSummary({
   function handleExport() {
     if (isExportDisabled) return
 
-    const exportData = createExaminationExportData(examination, annotations, measurement)
+    const nextExportData = createExaminationExportData(examination, annotations, measurement)
 
-    if (!exportData) return
+    if (!nextExportData) return
 
-    setExportData(exportData)
+    setExportData(nextExportData)
   }
 
   function handleExportClose() {

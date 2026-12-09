@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
 
 import { DRAWING_TOOL_SHORTCUTS } from '../constants/annotation'
+import { hasModifierKey, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 
 import type { DrawingTool } from '../types/annotation'
-
-import { hasModifierKey, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 
 interface UseAnnotationShortcutsOptions {
   selectedAnnotationId: string | null

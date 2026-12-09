@@ -1,6 +1,6 @@
-import type { Annotation, Point } from '../types/annotation'
-
 import { doSegmentsIntersect, isPointOnSegment, normalizeBoundary } from './geometry-validation'
+
+import type { Annotation, Point } from '../types/annotation'
 
 const ELLIPSE_SEGMENTS = 256
 const PARAMETER_EPSILON = 1e-12

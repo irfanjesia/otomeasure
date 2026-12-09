@@ -10,8 +10,8 @@ import type { ExaminationData, ReadyExamination } from '../types/examination'
 
 import { EarSideSelector } from './ear-side-selector'
 import { ExaminationGuide } from './examination-guide'
-import { ImageUploadZone } from './image-upload-zone'
 import { ExaminationProgress } from './examination-progress'
+import { ImageUploadZone } from './image-upload-zone'
 
 interface ExaminationSetupProps {
   examination: ExaminationData

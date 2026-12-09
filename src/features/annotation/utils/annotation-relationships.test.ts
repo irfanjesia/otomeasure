@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { getPointLocation, validateAnnotationRelationships } from './annotation-relationships'
-
 import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
+import { getPointLocation, validateAnnotationRelationships } from './annotation-relationships'
 
 describe('getPointLocation', () => {
   const boundary = [

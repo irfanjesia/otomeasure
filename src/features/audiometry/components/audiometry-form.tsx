@@ -22,7 +22,6 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { AUDIOMETRY_STATUS_OPTIONS, MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
-
 import { updateAudiometryStatus, validateAudiometryInformation } from '../utils/audiometry'
 
 import type { AudiometryInformation, AudiometryStatus } from '../types/audiometry'
@@ -35,15 +34,14 @@ interface AudiometryFormProps {
 }
 
 export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
-  const id = useId()
-
   const [pendingStatus, setPendingStatus] = useState<AudiometryStatus | null>(null)
 
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const statusTriggerRef = useRef<HTMLButtonElement>(null)
 
-  const { status, left, right, notes } = information
+  const id = useId()
 
+  const { status, left, right, notes } = information
   const errors = validateAudiometryInformation(information)
 
   const hasRecordedFindings =
@@ -51,6 +49,10 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
     right.classification !== null ||
     left.degree !== null ||
     right.degree !== null
+
+  const pendingStatusLabel = AUDIOMETRY_STATUS_OPTIONS.find(
+    (option) => option.value === pendingStatus,
+  )?.label
 
   function handleStatusChange(nextStatus: AudiometryStatus) {
     if (nextStatus === status) return
@@ -73,10 +75,6 @@ export function AudiometryForm({ information, onChange }: AudiometryFormProps) {
   function handleCancelStatusChange() {
     setPendingStatus(null)
   }
-
-  const pendingStatusLabel = AUDIOMETRY_STATUS_OPTIONS.find(
-    (option) => option.value === pendingStatus,
-  )?.label
 
   return (
     <Card>

@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from 'lucide-react'
-import { cn } from 'cn'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
+import { cn } from 'cn'
 
 import { formatPercentage } from '@/features/annotation/utils/measurement-format'
 
