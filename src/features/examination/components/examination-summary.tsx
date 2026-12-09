@@ -68,7 +68,7 @@ export function ExaminationSummary({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
       <header className="space-y-1">
         <h1
           tabIndex={-1}
@@ -87,16 +87,22 @@ export function ExaminationSummary({
         <ExaminationProgress currentStep="summary" />
       </div>
 
-      <PatientInformationForm information={information} onChange={onInformationChange} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <PatientInformationForm information={information} onChange={onInformationChange} />
 
-      <OtoscopySummary
-        examination={examination}
-        annotations={annotations}
-        measurement={measurement}
-        onEdit={onEditOtoscopy}
-      />
+          <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
+        </div>
 
-      <AudiometrySummary information={audiometry} onEdit={onEditAudiometry} />
+        <div className="min-w-0">
+          <OtoscopySummary
+            examination={examination}
+            annotations={annotations}
+            measurement={measurement}
+            onEdit={onEditOtoscopy}
+          />
+        </div>
+      </div>
 
       <p className="text-xs text-muted-foreground">
         Patient information and audiometry findings are retained during this examination but are not
