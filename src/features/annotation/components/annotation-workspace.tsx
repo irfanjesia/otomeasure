@@ -12,6 +12,7 @@ import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/an
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
+import { updateImageEnhancementAdjustment } from '../utils/image-enhancement'
 
 import type { useAnnotations } from '../hooks/use-annotations'
 import type {
@@ -20,7 +21,10 @@ import type {
   DraftHistoryState,
   DrawingTool,
 } from '../types/annotation'
-import type { ImageEnhancementSettings } from '../types/image-enhancement'
+import type {
+  ImageEnhancementAdjustment,
+  ImageEnhancementSettings,
+} from '../types/image-enhancement'
 import type { MeasurementResult } from '../types/measurement'
 
 import { AnnotationCanvas } from './annotation-canvas'
@@ -28,6 +32,7 @@ import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationTargetSelector } from './annotation-target-selector'
 import { AnnotationToolbar } from './annotation-toolbar'
+import { ImageEnhancementPanel } from './image-enhancement-panel'
 import { MeasurementPanel } from './measurement-panel'
 import { MeasurementSummary } from './measurement-summary'
 
@@ -60,6 +65,7 @@ export function AnnotationWorkspace({
   hiddenAnnotationIds,
   setHiddenAnnotationIds,
   imageEnhancement,
+  setImageEnhancement,
   onBack,
   onNext,
 }: AnnotationWorkspaceProps) {
@@ -347,6 +353,19 @@ export function AnnotationWorkspace({
     }
   }
 
+  function handleImageEnhancementChange(adjustment: ImageEnhancementAdjustment, value: number) {
+    setImageEnhancement((previousSettings) =>
+      updateImageEnhancementAdjustment(previousSettings, adjustment, value),
+    )
+  }
+
+  function handleGrayscaleChange(enabled: boolean) {
+    setImageEnhancement((previousSettings) => ({
+      ...previousSettings,
+      grayscale: enabled,
+    }))
+  }
+
   const confirmationContent = getConfirmationContent()
 
   useAnnotationHistoryShortcuts({
@@ -457,6 +476,12 @@ export function AnnotationWorkspace({
           </div>
 
           <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
+            <ImageEnhancementPanel
+              settings={imageEnhancement}
+              onAdjustmentChange={handleImageEnhancementChange}
+              onGrayscaleChange={handleGrayscaleChange}
+            />
+
             <AnnotationPanel
               activeTarget={activeTarget}
               onTargetChange={setActiveTarget}
