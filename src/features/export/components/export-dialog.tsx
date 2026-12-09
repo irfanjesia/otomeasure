@@ -25,6 +25,7 @@ import { cn } from 'cn'
 import { formatPercentage } from '@/features/annotation/utils/measurement-format'
 
 import { useExaminationExport } from '../hooks/use-examination-export'
+import { getExportFileName } from '../utils/file-download'
 
 import type { CombinedExaminationExportData, ExportFormat } from '../types/export'
 
@@ -68,6 +69,7 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
   const { measurement } = data
 
   const earLabel = data.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
+  const fileName = getExportFileName(data, format)
 
   function handleFormatChange(nextFormat: ExportFormat) {
     setFormat(nextFormat)
@@ -177,6 +179,14 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
               </label>
             )
           })}
+
+          <div className="space-y-1 rounded-lg border bg-muted/30 p-3">
+            <p className="text-xs text-muted-foreground">File name</p>
+
+            <p className="text-sm font-medium wrap-break-word" aria-live="polite">
+              {fileName}
+            </p>
+          </div>
         </fieldset>
 
         {error && (
@@ -200,13 +210,22 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
             aria-hidden="true"
           />
 
-          <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-            <p>
-              Files are generated locally on your device. Examination images and measurement data
-              are not uploaded.
-            </p>
+          <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+            <p>Files are generated locally on your device. Examination data is not uploaded.</p>
 
             <p>All completed annotations are included, even when hidden in the workspace.</p>
+
+            {format === 'png' ? (
+              <p>
+                Patient initials are included in the filename when provided. The image may contain
+                identifying information.
+              </p>
+            ) : (
+              <p>
+                This file contains confidential examination information. Patient initials are
+                included in the filename when provided.
+              </p>
+            )}
           </div>
         </div>
 
