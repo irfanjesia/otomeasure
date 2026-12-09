@@ -35,6 +35,7 @@ import type {
   ResizeHandle,
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
+import type { AnnotationInputSettings } from '../types/input'
 import type { MagnifierPosition, MagnifierZoom } from '../types/magnifier'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
@@ -63,6 +64,7 @@ interface AnnotationCanvasProps {
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
+  annotationInput: AnnotationInputSettings
   selectedAnnotationId: string | null
   hiddenAnnotationIds: ReadonlySet<string>
   draftHistoryRef: Ref<DraftHistoryActions>
@@ -79,6 +81,7 @@ export function AnnotationCanvas({
   activeTool,
   activeTarget,
   annotations,
+  annotationInput,
   selectedAnnotationId,
   hiddenAnnotationIds,
   draftHistoryRef,
@@ -503,8 +506,11 @@ export function AnnotationCanvas({
       <p id={canvasDescriptionId} className="sr-only">
         Interactive image annotation canvas. Drawing and editing boundaries require pointer input.
         Use the annotation toolbar to select a tool. Existing annotations can be selected and
-        managed from the annotation objects panel. Focus this canvas to use drawing tool keyboard
-        shortcuts.
+        managed from the annotation objects panel. Focus this canvas to use drawing and viewing
+        keyboard shortcuts.
+        {annotationInput.mode === 'pen-only'
+          ? ' Pen-only input mode selected.'
+          : ' Standard input mode selected.'}
       </p>
 
       <div

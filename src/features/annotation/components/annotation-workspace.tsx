@@ -31,10 +31,12 @@ import type {
   ImageEnhancementAdjustment,
   ImageEnhancementSettings,
 } from '../types/image-enhancement'
+import type { AnnotationInputMode, AnnotationInputSettings } from '../types/input'
 import type { MeasurementResult } from '../types/measurement'
 
 import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
+import { AnnotationInputModeSelector } from './annotation-input-mode-selector'
 import { AnnotationPanel } from './annotation-panel'
 import { AnnotationTargetSelector } from './annotation-target-selector'
 import { AnnotationToolbar } from './annotation-toolbar'
@@ -60,6 +62,8 @@ interface AnnotationWorkspaceProps {
   setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
   imageEnhancement: ImageEnhancementSettings
   setImageEnhancement: Dispatch<SetStateAction<ImageEnhancementSettings>>
+  annotationInput: AnnotationInputSettings
+  setAnnotationInput: Dispatch<SetStateAction<AnnotationInputSettings>>
   onBack: () => void
   onNext: () => void
 }
@@ -72,6 +76,8 @@ export function AnnotationWorkspace({
   setHiddenAnnotationIds,
   imageEnhancement,
   setImageEnhancement,
+  annotationInput,
+  setAnnotationInput,
   onBack,
   onNext,
 }: AnnotationWorkspaceProps) {
@@ -155,6 +161,21 @@ export function AnnotationWorkspace({
     if (tool === 'freehand' || tool === 'polygon' || tool === 'ellipse') {
       clearSelection()
     }
+  }
+
+  function handleInputModeChange(mode: AnnotationInputMode) {
+    if (draftHistory.isActive) return
+
+    setAnnotationInput((previous) => {
+      if (previous.mode === mode) {
+        return previous
+      }
+
+      return {
+        ...previous,
+        mode,
+      }
+    })
   }
 
   function handleToggleVisibility(id: string) {
@@ -497,6 +518,20 @@ export function AnnotationWorkspace({
         <ExaminationProgress currentStep="otoscopy" />
       </div>
 
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
+        <AnnotationInputModeSelector
+          mode={annotationInput.mode}
+          disabled={draftHistory.isActive || confirmationAction !== null}
+          onModeChange={handleInputModeChange}
+        />
+
+        <p className="text-xs text-muted-foreground">
+          {annotationInput.mode === 'pen-only'
+            ? 'Stylus input only for annotations.'
+            : 'Mouse, stylus, and touch input.'}
+        </p>
+      </div>
+
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
         <AnnotationToolbar
           activeTool={activeTool}
@@ -526,6 +561,7 @@ export function AnnotationWorkspace({
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
+            annotationInput={annotationInput}
             selectedAnnotationId={selectedAnnotationId}
             hiddenAnnotationIds={hiddenAnnotationIds}
             draftHistoryRef={draftHistoryRef}
