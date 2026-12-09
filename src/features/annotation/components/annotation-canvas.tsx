@@ -108,10 +108,13 @@ export function AnnotationCanvas({
     imageHeight: examinationImage.height,
   })
 
-  const { zoom, transform, panBy, zoomIn, zoomOut, resetViewport } = viewport
+  const { zoom, transform, panBy, zoomBy, zoomIn, zoomOut, resetViewport } = viewport
 
   const touchNavigation = useTouchNavigation({
+    width,
+    height,
     onPan: panBy,
+    onZoom: zoomBy,
   })
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
@@ -360,11 +363,17 @@ export function AnnotationCanvas({
       return
     }
 
-    if (activeToolPointerRef.current !== null || touchNavigation.hasActiveNavigation()) {
-      return
-    }
+    if (activeToolPointerRef.current !== null) return
 
     const interaction = getCanvasPointerInteraction(event)
+
+    if (touchNavigation.hasActiveNavigation()) {
+      if (interaction === 'navigation') {
+        touchNavigation.handlePointerDown(event)
+      }
+
+      return
+    }
 
     if (interaction === 'navigation') {
       clearPolygonPreview()
@@ -815,11 +824,13 @@ export function AnnotationCanvas({
             role="status"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {touchNavigation.isNavigating
-              ? 'Panning image'
-              : annotationInput.mode === 'pen-only'
-                ? `Pen only · ${instruction}`
-                : instruction}
+            {touchNavigation.isPinching
+              ? 'Pinch to zoom'
+              : touchNavigation.isNavigating
+                ? 'Panning image'
+                : annotationInput.mode === 'pen-only'
+                  ? `Pen only · ${instruction}`
+                  : instruction}
           </div>
         )}
       </div>

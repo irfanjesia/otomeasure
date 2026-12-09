@@ -1,71 +1,117 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
+import {
+  getPinchScaleFactor,
+  getTouchDelta,
+  getTouchDistance,
+  getTouchMidpoint,
+} from '../utils/touch-navigation'
+
 import type { Point } from '../types/annotation'
 
-interface TouchNavigationPointer {
-  pointerId: number
-  position: Point
-}
-
 interface UseTouchNavigationOptions {
+  width: number
+  height: number
   onPan: (delta: Point) => void
+  onZoom: (factor: number, anchor: Point) => void
 }
 
-export function useTouchNavigation({ onPan }: UseTouchNavigationOptions) {
-  const pointerRef = useRef<TouchNavigationPointer | null>(null)
+export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNavigationOptions) {
+  const pointersRef = useRef(new Map<number, Point>())
 
-  const [isNavigating, setIsNavigating] = useState(false)
+  const [pointerCount, setPointerCount] = useState(0)
+
+  const isNavigating = pointerCount > 0
+  const isPinching = pointerCount === 2
 
   function hasActiveNavigation(): boolean {
-    return pointerRef.current !== null
+    return pointersRef.current.size > 0
   }
 
   function ownsPointer(pointerId: number): boolean {
-    return pointerRef.current?.pointerId === pointerId
+    return pointersRef.current.has(pointerId)
+  }
+
+  function getPointerPosition(event: ReactPointerEvent<HTMLDivElement>): Point | null {
+    const bounds = event.currentTarget.getBoundingClientRect()
+
+    if (bounds.width <= 0 || bounds.height <= 0 || width <= 0 || height <= 0) {
+      return null
+    }
+
+    return {
+      x: (event.clientX - bounds.left) * (width / bounds.width),
+      y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== 'touch' || pointerRef.current) {
+    if (event.pointerType !== 'touch') return
+
+    const pointers = pointersRef.current
+
+    if (pointers.has(event.pointerId) || pointers.size >= 2) {
       return
     }
+
+    const position = getPointerPosition(event)
+
+    if (!position) return
 
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
 
-    pointerRef.current = {
-      pointerId: event.pointerId,
-      position: {
-        x: event.clientX,
-        y: event.clientY,
-      },
-    }
-
-    setIsNavigating(true)
+    pointers.set(event.pointerId, position)
+    setPointerCount(pointers.size)
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const pointer = pointerRef.current
+    const pointers = pointersRef.current
+    const previousPosition = pointers.get(event.pointerId)
 
-    if (!pointer || pointer.pointerId !== event.pointerId) {
-      return
-    }
+    if (!previousPosition) return
+
+    const position = getPointerPosition(event)
+
+    if (!position) return
 
     event.preventDefault()
 
-    const position = {
-      x: event.clientX,
-      y: event.clientY,
+    const previousPoints = [...pointers.values()]
+
+    pointers.set(event.pointerId, position)
+
+    if (pointers.size === 1) {
+      const delta = getTouchDelta(previousPosition, position)
+
+      if (delta.x !== 0 || delta.y !== 0) {
+        onPan(delta)
+      }
+
+      return
     }
 
-    const delta = {
-      x: position.x - pointer.position.x,
-      y: position.y - pointer.position.y,
+    const currentPoints = [...pointers.values()]
+
+    const [previousFirst, previousSecond] = previousPoints
+    const [currentFirst, currentSecond] = currentPoints
+
+    if (!previousFirst || !previousSecond || !currentFirst || !currentSecond) {
+      return
     }
 
-    pointerRef.current = {
-      pointerId: event.pointerId,
-      position,
+    const previousMidpoint = getTouchMidpoint(previousFirst, previousSecond)
+    const currentMidpoint = getTouchMidpoint(currentFirst, currentSecond)
+
+    const previousDistance = getTouchDistance(previousFirst, previousSecond)
+    const currentDistance = getTouchDistance(currentFirst, currentSecond)
+
+    const factor = getPinchScaleFactor(previousDistance, currentDistance)
+    const delta = getTouchDelta(previousMidpoint, currentMidpoint)
+
+    if (factor !== 1) {
+      onZoom(factor, previousMidpoint)
     }
 
     if (delta.x !== 0 || delta.y !== 0) {
@@ -74,10 +120,11 @@ export function useTouchNavigation({ onPan }: UseTouchNavigationOptions) {
   }
 
   function endNavigation(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!ownsPointer(event.pointerId)) return
+    const pointers = pointersRef.current
 
-    pointerRef.current = null
-    setIsNavigating(false)
+    if (!pointers.delete(event.pointerId)) return
+
+    setPointerCount(pointers.size)
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
@@ -86,6 +133,7 @@ export function useTouchNavigation({ onPan }: UseTouchNavigationOptions) {
 
   return {
     isNavigating,
+    isPinching,
     hasActiveNavigation,
     ownsPointer,
     handlePointerDown,
