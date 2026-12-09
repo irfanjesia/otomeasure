@@ -1,5 +1,9 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  Ref,
+} from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import { Group, Layer, Stage } from 'react-konva'
@@ -14,6 +18,12 @@ import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useViewport } from '../hooks/use-viewport'
+import {
+  createMagnifierSettings,
+  getMagnifierImagePosition,
+  getMagnifierPosition,
+  isMagnifierPointInsideImage,
+} from '../utils/magnifier'
 
 import type {
   Annotation,
@@ -25,7 +35,9 @@ import type {
   ResizeHandle,
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
+import type { MagnifierPosition, MagnifierZoom } from '../types/magnifier'
 
+import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
 import { AnnotationVertexHandles } from './annotation-vertex-handles'
@@ -92,15 +104,34 @@ export function AnnotationCanvas({
 
   const { zoom, transform, zoomIn, zoomOut, resetViewport } = viewport
 
-  const canRender = width > 0 && height > 0 && image !== null
-
-  const isSelectMode = activeTool === 'select'
-
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
   const [cursorState, setCursorState] = useState({
     cursor: 'default',
     context: '',
   })
+  const [magnifierSettings, setMagnifierSettings] = useState(createMagnifierSettings)
+  const [magnifierPointer, setMagnifierPointer] = useState<MagnifierPosition | null>(null)
+
+  const canRender = width > 0 && height > 0 && image !== null
+
+  const magnifierImagePosition =
+    canRender && magnifierPointer && Number.isFinite(transform.scale) && transform.scale > 0
+      ? getMagnifierImagePosition(magnifierPointer, transform.position, transform.scale)
+      : null
+
+  const isMagnifierInsideImage =
+    magnifierImagePosition !== null &&
+    isMagnifierPointInsideImage(magnifierImagePosition, {
+      width: examinationImage.width,
+      height: examinationImage.height,
+    })
+
+  const magnifierPosition =
+    magnifierSettings.enabled && canRender && magnifierPointer && isMagnifierInsideImage
+      ? getMagnifierPosition(magnifierPointer, { width, height })
+      : null
+
+  const isSelectMode = activeTool === 'select'
 
   const selectedAnnotation =
     annotations.find(
@@ -303,6 +334,74 @@ export function AnnotationCanvas({
     setHoverCursor('default')
   }
 
+  function handleMagnifierToggle() {
+    setMagnifierSettings((previous) => ({
+      ...previous,
+      enabled: !previous.enabled,
+    }))
+
+    setMagnifierPointer(null)
+  }
+
+  function handleMagnifierZoomChange(zoom: MagnifierZoom) {
+    setMagnifierSettings((previous) => ({
+      ...previous,
+      zoom,
+    }))
+  }
+
+  function handleMagnifierPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!magnifierSettings.enabled) return
+
+    if (!canRender || event.pointerType === 'touch' || !event.isPrimary) {
+      setMagnifierPointer(null)
+
+      return
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect()
+
+    if (bounds.width === 0 || bounds.height === 0) {
+      setMagnifierPointer(null)
+
+      return
+    }
+
+    const nextPosition = {
+      x: (event.clientX - bounds.left) * (width / bounds.width),
+      y: (event.clientY - bounds.top) * (height / bounds.height),
+    }
+
+    setMagnifierPointer((previous) => {
+      if (previous?.x === nextPosition.x && previous.y === nextPosition.y) {
+        return previous
+      }
+
+      return nextPosition
+    })
+  }
+
+  function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.nativeEvent.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.target !== event.currentTarget ||
+      !canRender
+    ) {
+      return
+    }
+
+    if (event.key.toLowerCase() === 'm') {
+      event.preventDefault()
+      handleMagnifierToggle()
+    }
+  }
+
   const displayedSelectedAnnotation =
     selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
       ? movement.preview
@@ -427,6 +526,7 @@ export function AnnotationCanvas({
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         style={isSelectMode ? { cursor: selectCursor } : undefined}
+        onKeyDown={handleCanvasKeyDown}
         onPointerDown={(event) => {
           if (event.isPrimary && event.button === 0) {
             event.currentTarget.focus({ preventScroll: true })
@@ -438,9 +538,19 @@ export function AnnotationCanvas({
             handlePointerDown(event)
           }
         }}
-        onPointerMove={isSelectMode ? handleSelectPointerMove : handlePointerMove}
+        onPointerMove={(event) => {
+          if (isSelectMode) {
+            handleSelectPointerMove(event)
+          } else {
+            handlePointerMove(event)
+          }
+
+          handleMagnifierPointerMove(event)
+        }}
         onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
         onPointerCancel={(event) => {
+          setMagnifierPointer(null)
+
           if (isSelectMode) {
             movement.handlePointerCancel(event)
             setHoverCursor('default')
@@ -448,13 +558,22 @@ export function AnnotationCanvas({
             handlePointerCancel(event)
           }
         }}
-        onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
+        onLostPointerCapture={(event) => {
+          setMagnifierPointer(null)
+
+          if (isSelectMode) {
+            movement.handlePointerCancel(event)
+          } else {
+            handlePointerCancel(event)
+          }
+        }}
         onPointerLeave={() => {
           if (!movement.isMoving) {
             setHoverCursor('default')
           }
 
           clearPolygonPreview()
+          setMagnifierPointer(null)
         }}
       >
         {isLoading && (
@@ -562,6 +681,15 @@ export function AnnotationCanvas({
           </Stage>
         )}
 
+        {magnifierPosition && magnifierPointer && !isPanning && (
+          <AnnotationMagnifier
+            stageRef={stageRef}
+            pointer={magnifierPointer}
+            position={magnifierPosition}
+            zoom={magnifierSettings.zoom}
+          />
+        )}
+
         {canRender && instruction && (
           <div
             role="status"
@@ -587,6 +715,8 @@ export function AnnotationCanvas({
         disabled={
           !canRender || draft !== null || ellipseDraft !== null || isPanning || movement.isMoving
         }
+        magnifierDisabled={!canRender}
+        magnifierSettings={magnifierSettings}
         onZoomIn={() => {
           clearPolygonPreview()
           zoomIn()
@@ -599,6 +729,8 @@ export function AnnotationCanvas({
           clearPolygonPreview()
           resetViewport()
         }}
+        onMagnifierToggle={handleMagnifierToggle}
+        onMagnifierZoomChange={handleMagnifierZoomChange}
       />
     </div>
   )

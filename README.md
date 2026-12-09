@@ -21,6 +21,8 @@ All examination image processing and measurements are performed locally in the b
 - Drag-and-drop image upload.
 - Image preview and validation.
 - Multi-step examination workflow.
+- Direct image pasting from the clipboard using Ctrl/Cmd + V.
+- Clipboard-based image replacement with the same validation as file uploads.
 
 ### Patient information
 
@@ -58,6 +60,21 @@ calculations.
 Examination summary previews, PDF reports, and annotated PNG exports use
 the original image with completed annotation boundaries, regardless of
 the active enhancement settings.
+
+### Workspace productivity
+
+- Native fullscreen examination mode on supported browsers.
+- Expanded annotation workspace with surrounding application elements hidden.
+- Interactive magnifier with 2×, 3×, and 4× magnification levels.
+- Pointer-following magnifier for mouse and supported pen input.
+- Magnifier rendering that reflects the current image enhancement settings and visible annotations.
+- Independent magnification without changing the canvas zoom or viewport position.
+- Keyboard shortcut support for toggling the magnifier.
+- Automatic fullscreen exit when navigating away from the annotation workspace.
+
+Fullscreen mode and magnification are viewing aids that do not modify
+the original examination image, annotation coordinates, measurement
+calculations, or exported results.
 
 ### Measurement
 
@@ -135,6 +152,17 @@ Adjustments may alter the appearance of anatomical features and should not
 be interpreted as improving diagnostic or measurement accuracy. Examiners
 should compare enhanced views with the original image when identifying
 annotation boundaries.
+
+Magnification enlarges the existing rendered image and does not recover
+anatomical detail beyond the available source image resolution.
+
+Fullscreen availability and clipboard image support depend on the browser
+and operating system. Clipboard images may be re-encoded before reaching
+the application. Direct file upload is recommended when preserving the
+original image file is important.
+
+The magnifier currently supports mouse and supported pen pointer input.
+Touch-based magnifier interaction is not supported.
 
 ## Technology stack
 
@@ -219,6 +247,7 @@ otomeasure/
 │   │   ├── audiometry/
 │   │   ├── examination/
 │   │   └── export/
+│   ├── hooks/
 │   ├── lib/
 │   ├── App.tsx
 │   ├── index.css
@@ -238,6 +267,7 @@ The application follows a feature-based architecture, separating examination man
 | Freehand                    | F                    |
 | Polygon                     | P                    |
 | Ellipse                     | E                    |
+| Toggle magnifier            | M                    |
 | Finish polygon              | Enter                |
 | Remove polygon point        | Backspace            |
 | Cancel or exit editing      | Esc                  |
@@ -247,7 +277,7 @@ The application follows a feature-based architecture, separating examination man
 | Alternative redo            | Ctrl/Cmd + Y         |
 | Constrain ellipse or resize | Shift + drag         |
 
-Drawing tool shortcuts are available when the image canvas is focused.
+Drawing and viewing shortcuts are available when the image canvas is focused.
 
 ## Testing
 
@@ -272,6 +302,10 @@ Automated tests cover:
 - Image enhancement adjustment normalization and range validation.
 - Image enhancement filter generation.
 - Active enhancement detection.
+- Magnifier settings initialization and supported magnification validation.
+- Magnifier coordinate conversion and effective scale calculations.
+- Magnifier viewport placement and image boundary detection.
+- Clipboard image extraction, fallback handling, and non-image filtering.
 
 Run the test suite:
 
@@ -295,6 +329,10 @@ OtoMeasure processes examination images and examination information locally in t
 Exported files may contain confidential examination information. Omitting patient initials does not guarantee that an exported file is anonymous.
 
 Users are responsible for the appropriate handling, sharing, and storage of examination data and exported files.
+
+Clipboard image handling is limited to user-initiated paste events during
+examination setup. Pasted images are processed locally using the same
+validation pipeline as uploaded images.
 
 ## Deployment
 

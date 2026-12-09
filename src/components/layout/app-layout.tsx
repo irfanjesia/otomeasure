@@ -16,9 +16,10 @@ export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
       className={cn(
         'flex min-h-dvh flex-col bg-background',
         workspaceMode && 'lg:h-dvh lg:overflow-hidden',
+        workspaceMode && '[html:fullscreen_&]:h-dvh',
       )}
     >
-      <div className="shrink-0">
+      <div className={cn('shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
         <AppHeader />
       </div>
 
@@ -26,12 +27,13 @@ export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
         className={cn(
           'flex min-w-0 flex-1 flex-col',
           workspaceMode && 'lg:min-h-0 lg:overflow-y-auto',
+          workspaceMode && '[html:fullscreen_&]:min-h-0 [html:fullscreen_&]:overflow-y-auto',
         )}
       >
         {children}
       </main>
 
-      <div className="shrink-0">
+      <div className={cn('shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
         <AppFooter />
       </div>
     </div>

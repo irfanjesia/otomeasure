@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useFullscreen } from '@/hooks/use-fullscreen'
 
 import { ExaminationProgress } from '@/features/examination/components/examination-progress'
 
@@ -111,6 +112,16 @@ export function AnnotationWorkspace({
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
+  const {
+    isSupported: isFullscreenSupported,
+    isFullscreen,
+    error: fullscreenError,
+    clearError: clearFullscreenError,
+    exitFullscreen,
+    toggleFullscreen,
+  } = useFullscreen<HTMLDivElement>({
+    targetDocument: true,
+  })
 
   function handleAnnotationSelect(id: string) {
     if (hiddenAnnotationIds.has(id)) return
@@ -273,12 +284,26 @@ export function AnnotationWorkspace({
     redo()
   }
 
+  async function handleToggleFullscreen() {
+    await toggleFullscreen()
+  }
+
+  async function leaveWorkspace(onLeave: () => void) {
+    if (isFullscreen) {
+      const success = await exitFullscreen()
+
+      if (!success) return
+    }
+
+    onLeave()
+  }
+
   function handleNext() {
     if (draftHistory.isActive || measurement.status !== 'ready' || confirmationAction !== null) {
       return
     }
 
-    onNext()
+    void leaveWorkspace(onNext)
   }
 
   function handleBack() {
@@ -293,7 +318,7 @@ export function AnnotationWorkspace({
       return
     }
 
-    onBack()
+    void leaveWorkspace(onBack)
   }
 
   function handleConfirmationCancel() {
@@ -317,7 +342,7 @@ export function AnnotationWorkspace({
         break
 
       case 'leave-examination':
-        onBack()
+        void leaveWorkspace(onBack)
         break
     }
   }
@@ -403,8 +428,8 @@ export function AnnotationWorkspace({
   })
 
   return (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8">
-      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8 [html:fullscreen_&]:max-w-none">
+      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
         <Button
           variant="outline"
           size="icon"
@@ -436,10 +461,37 @@ export function AnnotationWorkspace({
           </div>
         </div>
 
-        <div className="col-start-3 row-span-2 row-start-1 hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
-          {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+        <div className="col-start-3 row-span-2 row-start-1 flex items-center gap-2">
+          <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
+            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          </div>
+
+          {isFullscreenSupported && (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            >
+              {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+            </Button>
+          )}
         </div>
       </header>
+
+      {fullscreenError && (
+        <div
+          role="alert"
+          className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+        >
+          <p className="text-xs text-destructive">{fullscreenError}</p>
+
+          <Button variant="ghost" size="sm" onClick={clearFullscreenError}>
+            Dismiss
+          </Button>
+        </div>
+      )}
 
       <div className="mx-auto w-full max-w-xl shrink-0">
         <ExaminationProgress currentStep="otoscopy" />

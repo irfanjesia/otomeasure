@@ -34,6 +34,10 @@ const SHORTCUT_GROUPS = [
     ],
   },
   {
+    label: 'View controls',
+    shortcuts: [{ label: 'Toggle magnifier', keys: 'M' }],
+  },
+  {
     label: 'History',
     shortcuts: [
       { label: 'Undo', keys: 'Ctrl/Cmd + Z' },
@@ -64,8 +68,8 @@ export function KeyboardShortcutsDialog() {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
 
           <DialogDescription>
-            Focus the image canvas to use drawing tool shortcuts. Use Ctrl on Windows or Linux and
-            Cmd on macOS.
+            Focus the image canvas to use drawing and viewing shortcuts. Use Ctrl on Windows or
+            Linux and Cmd on macOS.
           </DialogDescription>
         </DialogHeader>
 
