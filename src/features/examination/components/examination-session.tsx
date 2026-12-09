@@ -6,6 +6,7 @@ import { AnnotationWorkspace } from '@/features/annotation/components/annotation
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 import { createImageEnhancementSettings } from '@/features/annotation/utils/image-enhancement'
+import { createAnnotationInputSettings } from '@/features/annotation/utils/input'
 import { createAudiometryInformation } from '@/features/audiometry/utils/audiometry'
 
 import { createExaminationInformation } from '../utils/examination-information'
@@ -28,6 +29,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const [audiometry, setAudiometry] = useState(createAudiometryInformation)
   const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
   const [imageEnhancement, setImageEnhancement] = useState(createImageEnhancementSettings)
+  const [annotationInput, setAnnotationInput] = useState(createAnnotationInputSettings)
 
   const sessionRef = useRef<HTMLDivElement>(null)
 
@@ -54,6 +56,8 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
             setHiddenAnnotationIds={setHiddenAnnotationIds}
             imageEnhancement={imageEnhancement}
             setImageEnhancement={setImageEnhancement}
+            annotationInput={annotationInput}
+            setAnnotationInput={setAnnotationInput}
             onBack={onBack}
             onNext={() => setCurrentStep('audiometry')}
           />

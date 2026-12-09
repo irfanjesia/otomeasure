@@ -622,6 +622,15 @@ export function useCanvasInteraction({
     }
   }
 
+  function cancelToolInteraction() {
+    polygonPressRef.current = null
+    dragRef.current = null
+
+    clearPolygonPreview()
+    cancelCurrentDrawing()
+    setIsPanning(false)
+  }
+
   function handlePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
     if (polygonPressRef.current?.pointerId === event.pointerId) {
       polygonPressRef.current = null
@@ -680,6 +689,7 @@ export function useCanvasInteraction({
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
+    cancelToolInteraction,
     handlePointerCancel,
 
     handlePolygonComplete,

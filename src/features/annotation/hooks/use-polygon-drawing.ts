@@ -6,6 +6,7 @@ import {
   POLYGON_MIN_POINT_DISTANCE,
   POLYGON_MIN_POINTS,
 } from '../constants/annotation'
+import { createAnnotationId } from '../utils/annotation-id'
 import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 import type { AnnotationTarget, PathAnnotation, Point } from '../types/annotation'
@@ -68,7 +69,7 @@ export function usePolygonDrawing() {
       setPreviewPoint(null)
 
       updateDraft({
-        id: crypto.randomUUID(),
+        id: createAnnotationId(),
         type: 'polygon',
         target,
         points: [point],
