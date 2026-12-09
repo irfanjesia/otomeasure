@@ -1,12 +1,49 @@
-import type { ExaminationExportData, ExportFormat } from '../types/export'
+import type { CombinedExaminationExportData, ExportFormat } from '../types/export'
 
-export function getExportFileName(data: ExaminationExportData, format: ExportFormat): string {
-  const timestamp = data.exportedAt
-    .replace(/[-:]/g, '')
-    .replace('T', '-')
-    .replace(/\.\d+Z$/, 'Z')
+const EXPORT_SUFFIXES: Record<ExportFormat, string> = {
+  pdf: 'Report',
+  csv: 'Data',
+  png: 'Annotated',
+}
 
-  return `otomeasure-${data.earSide}-${timestamp}.${format}`
+function formatExportTimestamp(timestamp: string): string {
+  const date = new Date(timestamp)
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error('Invalid export timestamp.')
+  }
+
+  const year = String(date.getFullYear()).padStart(4, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  const seconds = String(date.getSeconds()).padStart(2, '0')
+
+  return `${year}${month}${day}_${hours}${minutes}${seconds}`
+}
+
+function sanitizePatientInitials(initials: string): string {
+  return initials
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export function getExportFileName(
+  data: CombinedExaminationExportData,
+  format: ExportFormat,
+): string {
+  const ear = data.earSide === 'left' ? 'AS' : 'AD'
+  const timestamp = formatExportTimestamp(data.exportedAt)
+  const suffix = EXPORT_SUFFIXES[format]
+  const initials = sanitizePatientInitials(data.information.patient.initials)
+
+  const parts = ['OtoMeasure', initials, ear, timestamp, suffix]
+
+  return `${parts.filter(Boolean).join('_')}.${format}`
 }
 
 export function downloadBlob(blob: Blob, fileName: string): void {
