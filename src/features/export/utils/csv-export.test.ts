@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createCombinedExportFixture,
   createEllipseExportFixture,
-  createExportFixture,
   TEST_TIMESTAMP,
 } from './__tests__/fixtures'
 import { generateMeasurementCsv } from './csv-export'
 
 describe('generateMeasurementCsv', () => {
   it('generates a CSV blob with the correct MIME type', () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     const blob = generateMeasurementCsv(data)
 
@@ -18,7 +18,7 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('includes a UTF-8 byte order mark', async () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     const blob = generateMeasurementCsv(data)
 
@@ -28,7 +28,7 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('includes the expected CSV headers', async () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     const content = await generateMeasurementCsv(data).text()
 
@@ -52,6 +52,19 @@ describe('generateMeasurementCsv', () => {
         'annotation_type',
         'perforation_area_px2',
         'perforation_percentage',
+        'examination_date',
+        'patient_initials',
+        'patient_age',
+        'patient_age_unit',
+        'patient_sex',
+        'examination_notes',
+        'audiometry_status',
+        'right_hearing_classification',
+        'right_hearing_loss_degree',
+        'left_hearing_classification',
+        'left_hearing_loss_degree',
+        'audiometry_notes',
+        'measurement_basis',
       ]
         .map((value) => `"${value}"`)
         .join(','),
@@ -59,7 +72,7 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('creates one data row per perforation', async () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     const content = await generateMeasurementCsv(data).text()
 
@@ -69,7 +82,7 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('exports accurate measurement values', async () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     const content = await generateMeasurementCsv(data).text()
 
@@ -78,23 +91,26 @@ describe('generateMeasurementCsv', () => {
     const sharedValues =
       `"${TEST_TIMESTAMP}","left","examination.png",` + '500,500,20000,5000,15000,25,75,2'
 
-    expect(firstRow).toBe(`${sharedValues},1,"p1","polygon",2000,10`)
-
-    expect(secondRow).toBe(`${sharedValues},2,"p2","polygon",3000,15`)
+    expect(firstRow.startsWith(`${sharedValues},1,"p1","polygon",2000,10,`)).toBe(true)
+    expect(secondRow.startsWith(`${sharedValues},2,"p2","polygon",3000,15,`)).toBe(true)
   })
 
   it('preserves full numerical precision', async () => {
-    const data = createEllipseExportFixture()
+    const fixture = createCombinedExportFixture()
+
+    const data = {
+      ...fixture.data,
+      ...createEllipseExportFixture(),
+    }
 
     const content = await generateMeasurementCsv(data).text()
 
     expect(content).toContain(String(data.measurement.membraneArea))
-
     expect(content).toContain(String(data.measurement.perforatedArea))
   })
 
   it('escapes commas and quotes in image filenames', async () => {
-    const { data } = createExportFixture('examination, "left".png')
+    const { data } = createCombinedExportFixture('examination, "left".png')
 
     const content = await generateMeasurementCsv(data).text()
 
@@ -102,7 +118,7 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('preserves Unicode filenames', async () => {
-    const { data } = createExportFixture('耳-examination.png')
+    const { data } = createCombinedExportFixture('耳-examination.png')
 
     const content = await generateMeasurementCsv(data).text()
 
@@ -112,7 +128,7 @@ describe('generateMeasurementCsv', () => {
   it.each(['=1+1.png', '+1+1.png', '-1+1.png', '@SUM(1).png', ' =1+1.png', '\t=1+1.png'])(
     'protects against formula injection: %s',
     async (name) => {
-      const { data } = createExportFixture(name)
+      const { data } = createCombinedExportFixture(name)
 
       const content = await generateMeasurementCsv(data).text()
 
@@ -121,7 +137,7 @@ describe('generateMeasurementCsv', () => {
   )
 
   it('rejects non-finite numerical values', () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     data.measurement.membraneArea = Number.NaN
 
@@ -129,10 +145,106 @@ describe('generateMeasurementCsv', () => {
   })
 
   it('rejects measurements with missing annotations', () => {
-    const { data } = createExportFixture()
+    const { data } = createCombinedExportFixture()
 
     data.annotations = data.annotations.filter((annotation) => annotation.id !== 'p1')
 
     expect(() => generateMeasurementCsv(data)).toThrow('does not match the exported annotations')
+  })
+
+  it('includes patient information and examination notes', async () => {
+    const { data } = createCombinedExportFixture()
+
+    data.information.patient.initials = 'AB'
+    data.information.patient.age = 28
+    data.information.patient.sex = 'male'
+    data.information.notes = 'Examination observations'
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain('"2026-12-09","AB",28,"years","male","Examination observations"')
+  })
+
+  it('includes bilateral audiometry findings', async () => {
+    const { data } = createCombinedExportFixture()
+
+    data.audiometry.status = 'performed'
+    data.audiometry.right.classification = 'normal'
+    data.audiometry.left.classification = 'conductive'
+    data.audiometry.left.degree = 'moderate'
+    data.audiometry.notes = 'Audiometry observations'
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain(
+      '"performed","normal","","conductive","moderate","Audiometry observations"',
+    )
+  })
+
+  it('exports missing optional information as empty values', async () => {
+    const { data } = createCombinedExportFixture()
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain('"2026-12-09","","","","","","not-recorded","","","","",""')
+  })
+
+  it('preserves a patient age of zero', async () => {
+    const { data } = createCombinedExportFixture()
+
+    data.information.patient.initials = 'AB'
+    data.information.patient.age = 0
+    data.information.patient.ageUnit = 'months'
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain('"2026-12-09","AB",0,"months"')
+  })
+
+  it('preserves commas, quotes and line breaks in examination notes', async () => {
+    const { data } = createCombinedExportFixture()
+
+    data.information.notes = 'First observation, "left ear"\nSecond observation'
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain('"First observation, ""left ear""\nSecond observation"')
+  })
+
+  it.each(['=1+1', '+1+1', '-1+1', '@SUM(1)', ' =1+1', '\t=1+1', '＝1+1'])(
+    'mitigates formula injection in examination notes: %s',
+    async (notes) => {
+      const { data } = createCombinedExportFixture()
+
+      data.information.notes = notes
+      data.audiometry.notes = notes
+
+      const content = await generateMeasurementCsv(data).text()
+
+      const escapedValue = `"'${notes}"`
+
+      expect(content).toContain(escapedValue)
+
+      // Both notes appear once per perforation.
+      expect(content.split(escapedValue)).toHaveLength(5)
+    },
+  )
+
+  it('mitigates formula injection in patient initials', async () => {
+    const { data } = createCombinedExportFixture()
+
+    data.information.patient.initials = '=AB'
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain(`"'=AB"`)
+  })
+
+  it('includes the measurement limitations', async () => {
+    const { data } = createCombinedExportFixture()
+
+    const content = await generateMeasurementCsv(data).text()
+
+    expect(content).toContain('Projected two-dimensional image areas; not physical surface areas.')
   })
 })

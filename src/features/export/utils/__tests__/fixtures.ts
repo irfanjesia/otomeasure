@@ -1,9 +1,13 @@
 import { createEllipse, createRectangle } from '@/features/annotation/utils/__tests__/fixtures'
 import { calculateMeasurement } from '@/features/annotation/utils/measurement'
+import { createAudiometryInformation } from '@/features/audiometry/utils/audiometry'
+import { createExaminationInformation } from '@/features/examination/utils/examination-information'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
 import { createExaminationExportData } from '../export-data'
+
+import type { CombinedExaminationExportData } from '../../types/export'
 
 export const TEST_TIMESTAMP = '2026-12-08T15:15:00.000Z'
 
@@ -71,5 +75,23 @@ export function createEllipseExportFixture() {
   return {
     ...data,
     exportedAt: TEST_TIMESTAMP,
+  }
+}
+
+export function createCombinedExportFixture(imageName = 'examination.png') {
+  const fixture = createExportFixture(imageName)
+
+  const information = createExaminationInformation(new Date(2026, 11, 9))
+  const audiometry = createAudiometryInformation()
+
+  const data: CombinedExaminationExportData = {
+    ...fixture.data,
+    information,
+    audiometry,
+  }
+
+  return {
+    ...fixture,
+    data,
   }
 }

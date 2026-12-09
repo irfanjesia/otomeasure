@@ -45,8 +45,8 @@ const EXPORT_OPTIONS = [
   },
   {
     format: 'csv',
-    title: 'Measurement data',
-    description: 'Structured numerical data for spreadsheets and research.',
+    title: 'Examination data',
+    description: 'Patient information, measurements and audiometry findings for spreadsheets.',
     icon: FileSpreadsheet,
     extension: '.csv',
   },
@@ -211,8 +211,8 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
 
         {format === 'csv' && (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            CSV files include the original image filename. Avoid sharing files containing
-            patient-identifying information.
+            CSV files include patient information, examination notes, audiometry findings and the
+            original image filename. Handle these files as confidential examination data.
           </p>
         )}
 
