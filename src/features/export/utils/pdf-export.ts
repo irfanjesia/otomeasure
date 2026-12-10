@@ -1,3 +1,5 @@
+import otomeasureReportLogo from '@/assets/otomeasure-report-logo.png?inline'
+
 import { ANNOTATION_COLORS } from '@/features/annotation/constants/annotation'
 import {
   formatArea,
@@ -19,6 +21,8 @@ import type { CombinedExaminationExportData } from '../types/export'
 const PAGE_MARGIN = 16
 const FOOTER_HEIGHT = 25
 const MAX_IMAGE_HEIGHT = 74
+const HEADER_LOGO_SIZE = 11
+const HEADER_LOGO_GAP = 3.5
 
 const COLORS = {
   primary: '#07569D',
@@ -74,11 +78,24 @@ export async function generateMeasurementPdf(
   })
 
   function drawHeader(continued = false) {
+    const headerTop = y - 5.5
+    const headerTextX = PAGE_MARGIN + HEADER_LOGO_SIZE + HEADER_LOGO_GAP
+
+    pdf.addImage(
+      otomeasureReportLogo,
+      'PNG',
+      PAGE_MARGIN,
+      headerTop,
+      HEADER_LOGO_SIZE,
+      HEADER_LOGO_SIZE,
+      'otomeasure-logo',
+    )
+
     pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(20)
     pdf.setTextColor(COLORS.primary)
 
-    pdf.text('OtoMeasure', PAGE_MARGIN, y)
+    pdf.text('OtoMeasure', headerTextX, y)
 
     y += 5
 
@@ -86,7 +103,7 @@ export async function generateMeasurementPdf(
     pdf.setFontSize(9)
     pdf.setTextColor(COLORS.muted)
 
-    pdf.text('Tympanic Membrane Analysis', PAGE_MARGIN, y)
+    pdf.text('Tympanic Membrane Analysis', headerTextX, y)
 
     y += 5
 
