@@ -7,7 +7,7 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 import { ZOOM_FACTOR } from '../constants/annotation'
 import { getPointDistance, isPointInsideImage } from '../utils/geometry'
 import { isInteractiveTarget, shouldIgnoreKeyboardEvent } from '../utils/keyboard'
-import { screenToImagePoint } from '../utils/viewport'
+import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
 import { useEllipseDrawing } from './use-ellipse-drawing'
 import { useFreehandDrawing } from './use-freehand-drawing'
 import { usePolygonDrawing } from './use-polygon-drawing'
@@ -218,17 +218,14 @@ export function useCanvasInteraction({
     }
   })
 
-  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point {
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    return {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point | null {
+    return getPointerScreenPoint(event, width, height)
   }
 
-  function getImagePoint(event: ReactPointerEvent<HTMLDivElement>): Point {
-    return screenToImagePoint(getScreenPoint(event), transform)
+  function getImagePoint(event: ReactPointerEvent<HTMLDivElement>): Point | null {
+    const point = getScreenPoint(event)
+
+    return point ? screenToImagePoint(point, transform) : null
   }
 
   function isInsideImage(point: Point): boolean {
@@ -375,12 +372,16 @@ export function useCanvasInteraction({
     setDrawingMessage(null)
 
     if (isPanMode) {
+      const position = getScreenPoint(event)
+
+      if (!position) return
+
       event.currentTarget.setPointerCapture(event.pointerId)
 
       dragRef.current = {
         pointerId: event.pointerId,
         element: event.currentTarget,
-        position: getScreenPoint(event),
+        position,
       }
 
       setIsPanning(true)
@@ -393,7 +394,7 @@ export function useCanvasInteraction({
 
       const point = getImagePoint(event)
 
-      if (!isInsideImage(point)) return
+      if (!point || !isInsideImage(point)) return
 
       event.currentTarget.setPointerCapture(event.pointerId)
 
@@ -419,7 +420,7 @@ export function useCanvasInteraction({
 
     const point = getImagePoint(event)
 
-    if (!isInsideImage(point)) return
+    if (!point || !isInsideImage(point)) return
 
     event.currentTarget.setPointerCapture(event.pointerId)
 
@@ -444,6 +445,12 @@ export function useCanvasInteraction({
 
     if (drag && drag.pointerId === event.pointerId) {
       const position = getScreenPoint(event)
+
+      if (!position) {
+        cancelPanning()
+
+        return
+      }
 
       panBy({
         x: position.x - drag.position.x,
@@ -480,7 +487,7 @@ export function useCanvasInteraction({
 
       const point = getImagePoint(event)
 
-      setPolygonPreviewPoint(isInsideImage(point) ? point : null)
+      setPolygonPreviewPoint(point && isInsideImage(point) ? point : null)
 
       return
     }
@@ -501,7 +508,7 @@ export function useCanvasInteraction({
 
     const point = getImagePoint(event)
 
-    if (!isInsideImage(point)) {
+    if (!point || !isInsideImage(point)) {
       cancelCurrentDrawing('Keep the boundary inside the image.')
 
       releasePointer(event)
@@ -563,7 +570,7 @@ export function useCanvasInteraction({
 
       const point = getImagePoint(event)
 
-      if (!isInsideImage(point)) return
+      if (!point || !isInsideImage(point)) return
 
       const annotation = addPolygonPoint(point, activeTarget, transform.scale)
 
@@ -595,7 +602,7 @@ export function useCanvasInteraction({
 
     const point = getImagePoint(event)
 
-    if (!isInsideImage(point)) {
+    if (!point || !isInsideImage(point)) {
       cancelCurrentDrawing('Keep the boundary inside the image.')
 
       releasePointer(event)

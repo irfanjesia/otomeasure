@@ -7,6 +7,7 @@ import {
   getTouchDistance,
   getTouchMidpoint,
 } from '../utils/touch-navigation'
+import { getPointerScreenPoint } from '../utils/viewport'
 
 import type { Point } from '../types/annotation'
 
@@ -34,16 +35,7 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
   }
 
   function getPointerPosition(event: ReactPointerEvent<HTMLDivElement>): Point | null {
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    if (bounds.width <= 0 || bounds.height <= 0 || width <= 0 || height <= 0) {
-      return null
-    }
-
-    return {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+    return getPointerScreenPoint(event, width, height)
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {

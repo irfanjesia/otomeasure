@@ -10,7 +10,7 @@ import {
   translateAnnotation,
 } from '../utils/geometry'
 import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
-import { screenToImagePoint } from '../utils/viewport'
+import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
 
 import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
 
@@ -133,13 +133,8 @@ export function useAnnotationMovement({
     }
   }, [enabled, selectedAnnotationId, cancelMovement, onEscape])
 
-  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point {
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    return {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point | null {
+    return getPointerScreenPoint(event, width, height)
   }
 
   function getUpdatedAnnotation(
@@ -200,6 +195,8 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
+    if (!point) return
+
     const vertexIndex = selectedAnnotationId && isVertexEditMode ? getVertexIndex(point) : null
 
     const resizeHandle = selectedAnnotationId && !isVertexEditMode ? getResizeHandle(point) : null
@@ -249,6 +246,12 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
+    if (!point) {
+      cancelMovement()
+
+      return
+    }
+
     if (getPointDistance(session.start, point) >= MOVEMENT_THRESHOLD) {
       session.moved = true
     }
@@ -275,6 +278,12 @@ export function useAnnotationMovement({
     }
 
     const point = getScreenPoint(event)
+
+    if (!point) {
+      cancelMovement()
+
+      return
+    }
 
     const hasMoved = session.moved || getPointDistance(session.start, point) >= MOVEMENT_THRESHOLD
 

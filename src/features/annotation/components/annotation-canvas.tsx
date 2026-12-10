@@ -26,6 +26,7 @@ import {
   getMagnifierPosition,
   isMagnifierPointInsideImage,
 } from '../utils/magnifier'
+import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
   Annotation,
@@ -294,16 +295,9 @@ export function AnnotationCanvas({
       return 'default'
     }
 
-    const bounds = event.currentTarget.getBoundingClientRect()
+    const point = getPointerScreenPoint(event, width, height)
 
-    if (bounds.width === 0 || bounds.height === 0) {
-      return 'default'
-    }
-
-    const point: Point = {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+    if (!point) return 'default'
 
     if (isVertexEditMode && getVertexIndex(point) !== null) {
       return 'grab'
@@ -600,17 +594,12 @@ export function AnnotationCanvas({
       return
     }
 
-    const bounds = event.currentTarget.getBoundingClientRect()
+    const nextPosition = getPointerScreenPoint(event, width, height)
 
-    if (bounds.width === 0 || bounds.height === 0) {
+    if (!nextPosition) {
       setMagnifierPointer(null)
 
       return
-    }
-
-    const nextPosition = {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
     }
 
     setMagnifierPointer((previous) => {
