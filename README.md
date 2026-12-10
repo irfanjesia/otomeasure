@@ -91,6 +91,7 @@ calculations, or exported results.
 - Input mode settings preserved throughout the examination session.
 - Input mode switching restricted during active annotation and viewport interactions.
 - Multi-touch gesture initiation from empty canvas space in standard mode.
+- Additional touch pointer tracking to prevent premature navigation termination.
 
 Viewport navigation does not modify annotation coordinates, completed
 annotation history, measurement calculations, or exported results.
@@ -335,8 +336,14 @@ Standard mode is selected by default. Pen-only mode is intended for
 examiners who prefer using a compatible stylus for annotation while
 navigating the image with touch gestures.
 
-After a multi-touch gesture, the remaining finger continues navigating
-the viewport until all tracked touch pointers are released.
+The first two registered touch pointers control pinch-to-zoom and panning.
+Additional touch pointers are tracked without directly affecting viewport
+transformations. When a controlling pointer is released, the next available
+pointer takes its place.
+
+When only one tracked touch pointer remains, it continues navigating the
+viewport. Normal annotation input resumes after all tracked touch pointers
+are released.
 
 ## Testing
 
