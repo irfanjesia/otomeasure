@@ -58,6 +58,9 @@ export function useCanvasPointerRouting({
   setHoverCursor,
 }: UseCanvasPointerRoutingOptions) {
   const activeToolPointerRef = useRef<ActiveToolPointer | null>(null)
+  const pendingTouchPointerRef = useRef<Pick<ActiveToolPointer, 'pointerId' | 'position'> | null>(
+    null,
+  )
 
   function getCanvasPointerInteraction(event: CanvasPointerEvent) {
     return getPointerInteraction({
@@ -69,15 +72,20 @@ export function useCanvasPointerRouting({
   }
 
   function handleTouchNavigationTransition(event: CanvasPointerEvent): boolean {
-    const activePointer = activeToolPointerRef.current
+    if (annotationInput.mode !== 'standard' || event.pointerType !== 'touch') {
+      return false
+    }
 
-    if (
-      annotationInput.mode !== 'standard' ||
-      event.pointerType !== 'touch' ||
-      !activePointer ||
-      activePointer.pointerType !== 'touch' ||
-      activePointer.pointerId === event.pointerId
-    ) {
+    const activePointer = activeToolPointerRef.current
+    const pendingPointer = pendingTouchPointerRef.current
+
+    if (activePointer && activePointer.pointerType !== 'touch') {
+      return false
+    }
+
+    const firstPointer = activePointer ?? pendingPointer
+
+    if (!firstPointer || firstPointer.pointerId === event.pointerId) {
       return false
     }
 
@@ -87,23 +95,26 @@ export function useCanvasPointerRouting({
 
     const element = event.currentTarget
 
-    if (!element.hasPointerCapture(activePointer.pointerId)) {
+    if (!element.hasPointerCapture(firstPointer.pointerId)) {
       return false
     }
 
     activeToolPointerRef.current = null
+    pendingTouchPointerRef.current = null
 
-    if (activePointer.tool === 'select') {
-      movement.cancelMovement()
-      setHoverCursor('default')
-    } else {
-      cancelToolInteraction()
+    if (activePointer) {
+      if (activePointer.tool === 'select') {
+        movement.cancelMovement()
+        setHoverCursor('default')
+      } else {
+        cancelToolInteraction()
+      }
     }
 
     clearPolygonPreview()
     clearMagnifierPointer()
 
-    touchNavigation.registerPointer(activePointer.pointerId, activePointer.position, element)
+    touchNavigation.registerPointer(firstPointer.pointerId, firstPointer.position, element)
 
     touchNavigation.registerPointer(event.pointerId, position, element)
 
@@ -123,7 +134,7 @@ export function useCanvasPointerRouting({
       return
     }
 
-    if (activeToolPointerRef.current !== null) {
+    if (activeToolPointerRef.current !== null || pendingTouchPointerRef.current !== null) {
       handleTouchNavigationTransition(event)
 
       return
@@ -161,8 +172,62 @@ export function useCanvasPointerRouting({
       handlePointerDown(event)
     }
 
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
-      activeToolPointerRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return
+    }
+
+    activeToolPointerRef.current = null
+
+    if (annotationInput.mode === 'standard' && event.pointerType === 'touch') {
+      event.currentTarget.setPointerCapture(event.pointerId)
+
+      pendingTouchPointerRef.current = {
+        pointerId: event.pointerId,
+        position,
+      }
+
+      clearPolygonPreview()
+      clearMagnifierPointer()
+    }
+  }
+
+  function releasePendingTouchPointer(event: CanvasPointerEvent): boolean {
+    const pendingPointer = pendingTouchPointerRef.current
+
+    if (!pendingPointer || pendingPointer.pointerId !== event.pointerId) {
+      return false
+    }
+
+    pendingTouchPointerRef.current = null
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
+    return true
+  }
+
+  function cancelActiveToolPointer(event: CanvasPointerEvent) {
+    const activePointer = activeToolPointerRef.current
+
+    if (!activePointer || activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    activeToolPointerRef.current = null
+
+    clearMagnifierPointer()
+    clearPolygonPreview()
+
+    if (activePointer.tool === 'select') {
+      movement.handlePointerCancel(event)
+      setHoverCursor('default')
+    } else {
+      handlePointerCancel(event)
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
 
@@ -175,6 +240,30 @@ export function useCanvasPointerRouting({
       return
     }
 
+    const pendingPointer = pendingTouchPointerRef.current
+
+    if (pendingPointer) {
+      if (pendingPointer.pointerId !== event.pointerId) return
+
+      if (!canRender || annotationInput.mode !== 'standard') {
+        releasePendingTouchPointer(event)
+
+        return
+      }
+
+      const position = touchNavigation.getPointerPosition(event)
+
+      if (!position) {
+        releasePendingTouchPointer(event)
+
+        return
+      }
+
+      pendingPointer.position = position
+
+      return
+    }
+
     const activePointer = activeToolPointerRef.current
 
     if (activePointer && activePointer.pointerId !== event.pointerId) {
@@ -183,15 +272,35 @@ export function useCanvasPointerRouting({
 
     const interaction = getCanvasPointerInteraction(event)
 
-    if (interaction !== 'tool') return
-
     if (activePointer) {
+      if (!canRender || activePointer.tool !== activeTool || interaction !== 'tool') {
+        cancelActiveToolPointer(event)
+
+        return
+      }
+
       const position = touchNavigation.getPointerPosition(event)
 
-      if (position) {
-        activePointer.position = position
+      if (!position) {
+        cancelActiveToolPointer(event)
+
+        return
       }
+
+      activePointer.position = position
+
+      if (activePointer.tool === 'select') {
+        handleSelectPointerMove(event)
+      } else {
+        handlePointerMove(event)
+      }
+
+      handleMagnifierPointerMove(event)
+
+      return
     }
+
+    if (!canRender || interaction !== 'tool') return
 
     if (isSelectMode) {
       handleSelectPointerMove(event)
@@ -209,9 +318,21 @@ export function useCanvasPointerRouting({
       return
     }
 
+    if (releasePendingTouchPointer(event)) return
+
     const activePointer = activeToolPointerRef.current
 
     if (!activePointer || activePointer.pointerId !== event.pointerId) {
+      return
+    }
+
+    if (
+      !canRender ||
+      activePointer.tool !== activeTool ||
+      getCanvasPointerInteraction(event) !== 'tool'
+    ) {
+      cancelActiveToolPointer(event)
+
       return
     }
 
@@ -234,22 +355,9 @@ export function useCanvasPointerRouting({
       return
     }
 
-    const activePointer = activeToolPointerRef.current
+    if (releasePendingTouchPointer(event)) return
 
-    if (!activePointer || activePointer.pointerId !== event.pointerId) {
-      return
-    }
-
-    activeToolPointerRef.current = null
-
-    clearMagnifierPointer()
-
-    if (activePointer.tool === 'select') {
-      movement.handlePointerCancel(event)
-      setHoverCursor('default')
-    } else {
-      handlePointerCancel(event)
-    }
+    cancelActiveToolPointer(event)
   }
 
   function handleCanvasLostPointerCapture(event: CanvasPointerEvent) {
@@ -265,6 +373,8 @@ export function useCanvasPointerRouting({
 
   function handleCanvasPointerLeave(event: CanvasPointerEvent) {
     if (touchNavigation.hasActiveNavigation()) return
+
+    if (pendingTouchPointerRef.current !== null) return
 
     const activePointer = activeToolPointerRef.current
 

@@ -84,9 +84,10 @@ export function CanvasControls({
           size="sm"
           disabled={magnifierDisabled}
           aria-label="Toggle magnifier"
+          aria-description="Available with mouse or stylus input only"
           aria-pressed={magnifierSettings.enabled}
           aria-keyshortcuts="M"
-          title="Magnifier (M)"
+          title="Magnifier (M) — available with mouse or stylus input"
           onClick={onMagnifierToggle}
         >
           <Search data-icon="inline-start" aria-hidden="true" />

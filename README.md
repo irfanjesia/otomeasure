@@ -90,6 +90,7 @@ calculations, or exported results.
 - Accidental touch filtering during active pen interactions.
 - Input mode settings preserved throughout the examination session.
 - Input mode switching restricted during active annotation and viewport interactions.
+- Multi-touch gesture initiation from empty canvas space in standard mode.
 
 Viewport navigation does not modify annotation coordinates, completed
 annotation history, measurement calculations, or exported results.
@@ -194,10 +195,10 @@ Application-level touch filtering helps prevent accidental interactions
 during active pen strokes but does not guarantee hardware-level palm
 rejection.
 
-In standard mode, transitioning from annotation to multi-touch navigation
-requires an active tool pointer interaction. Some gestures initiated
-outside the image or without an active tool interaction may not initiate
-pinch-to-zoom.
+In standard mode, two-finger navigation can begin from an active annotation
+interaction or from unused space within the image canvas. Unfinished
+annotation interactions are cancelled when transitioning to multi-touch
+navigation, while completed annotations remain unchanged.
 
 Pressure-sensitive drawing and stylus-specific hardware shortcuts are not
 supported.
