@@ -292,6 +292,7 @@ otomeasure/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
+├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -422,6 +423,11 @@ The automated workflow validates:
 - Production builds.
 
 Pull requests targeting the main branch or release branches undergo validation. Production deployment is restricted to the main branch outside pull request events.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and notable changes
+across application versions.
 
 ## Contributing
 
