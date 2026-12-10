@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
 
-import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 import { createImageEnhancementSettings } from '@/features/annotation/utils/image-enhancement'
@@ -15,6 +14,12 @@ import type { ExaminationStep, ReadyExamination } from '../types/examination'
 
 import { AudiometryStep } from './audiometry-step'
 import { ExaminationSummary } from './examination-summary'
+
+const AnnotationWorkspace = lazy(() =>
+  import('@/features/annotation/components/annotation-workspace').then((module) => ({
+    default: module.AnnotationWorkspace,
+  })),
+)
 
 interface ExaminationSessionProps {
   examination: ReadyExamination
@@ -52,19 +57,30 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     <AppLayout workspaceMode={currentStep === 'otoscopy'}>
       <div ref={sessionRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {currentStep === 'otoscopy' && (
-          <AnnotationWorkspace
-            examination={examination}
-            annotationState={annotationState}
-            measurement={measurement}
-            hiddenAnnotationIds={hiddenAnnotationIds}
-            setHiddenAnnotationIds={setHiddenAnnotationIds}
-            imageEnhancement={imageEnhancement}
-            setImageEnhancement={setImageEnhancement}
-            annotationInput={annotationInput}
-            setAnnotationInput={setAnnotationInput}
-            onBack={onBack}
-            onNext={() => setCurrentStep('audiometry')}
-          />
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="flex min-h-64 flex-1 items-center justify-center px-4 text-sm text-muted-foreground"
+              >
+                Loading examination workspace...
+              </div>
+            }
+          >
+            <AnnotationWorkspace
+              examination={examination}
+              annotationState={annotationState}
+              measurement={measurement}
+              hiddenAnnotationIds={hiddenAnnotationIds}
+              setHiddenAnnotationIds={setHiddenAnnotationIds}
+              imageEnhancement={imageEnhancement}
+              setImageEnhancement={setImageEnhancement}
+              annotationInput={annotationInput}
+              setAnnotationInput={setAnnotationInput}
+              onBack={onBack}
+              onNext={() => setCurrentStep('audiometry')}
+            />
+          </Suspense>
         )}
 
         {currentStep === 'audiometry' && (
