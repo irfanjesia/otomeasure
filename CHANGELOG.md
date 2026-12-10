@@ -4,6 +4,28 @@ All notable changes to OtoMeasure are documented in this file.
 
 This project follows Semantic Versioning.
 
+## [1.1.1] - 2026-12-11
+
+This release focuses on branding and visual identity without changing
+annotation behavior, measurement calculations, examination workflows,
+or exported clinical data.
+
+### Added
+
+- ICO favicon for browser compatibility.
+- Apple touch icon.
+- Application icons for future PWA support.
+- Branded social preview image.
+- Open Graph image and Twitter card metadata.
+
+### Changed
+
+- Introduced a new tympanic membrane-inspired visual identity.
+- Updated the application header logo and browser favicon.
+- Integrated the new logo into PDF examination reports.
+- Refined PDF header logo proportions and alignment.
+- Improved social sharing metadata and link previews.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
@@ -106,5 +128,6 @@ Bundle size measurements refer to the main JavaScript chunk and do not represent
 - PDF, CSV, and annotated PNG exports.
 - Local browser-based image processing and measurement calculations.
 
+[1.1.1]: https://github.com/irfanjesia/otomeasure/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/irfanjesia/otomeasure/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/irfanjesia/otomeasure/releases/tag/v1.0.0
