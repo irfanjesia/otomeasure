@@ -73,6 +73,7 @@ export function AnnotationToolbar({
                   <Button
                     variant={activeTool === value ? 'default' : 'ghost'}
                     size="icon-lg"
+                    className="size-11 lg:size-9"
                     onClick={() => onToolChange(value)}
                     aria-label={label}
                     aria-pressed={activeTool === value}
@@ -111,6 +112,7 @@ export function AnnotationToolbar({
                   <Button
                     variant={activeTool === value ? 'default' : 'ghost'}
                     size="icon-lg"
+                    className="size-11 lg:size-9"
                     onClick={() => onToolChange(value)}
                     aria-label={label}
                     aria-pressed={activeTool === value}
@@ -148,6 +150,7 @@ export function AnnotationToolbar({
                 <Button
                   variant="ghost"
                   size="icon-lg"
+                  className="size-11 lg:size-9"
                   disabled={!canUndo}
                   onClick={onUndo}
                   aria-label="Undo annotation"
@@ -172,6 +175,7 @@ export function AnnotationToolbar({
                 <Button
                   variant="ghost"
                   size="icon-lg"
+                  className="size-11 lg:size-9"
                   disabled={!canRedo}
                   onClick={onRedo}
                   aria-label="Redo annotation"

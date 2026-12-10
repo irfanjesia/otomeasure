@@ -55,6 +55,7 @@ export function KeyboardShortcutsDialog() {
           <Button
             variant="ghost"
             size="icon"
+            className="size-11 lg:size-8"
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts"
           />

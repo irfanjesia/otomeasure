@@ -41,6 +41,7 @@ export function CanvasControls({
         <Button
           variant="ghost"
           size="icon"
+          className="size-11 lg:size-8"
           disabled={disabled || zoom <= MIN_ZOOM}
           onClick={onZoomOut}
           aria-label="Zoom out"
@@ -60,6 +61,7 @@ export function CanvasControls({
         <Button
           variant="ghost"
           size="icon"
+          className="size-11 lg:size-8"
           disabled={disabled || zoom >= MAX_ZOOM}
           onClick={onZoomIn}
           aria-label="Zoom in"
@@ -73,6 +75,7 @@ export function CanvasControls({
         <Button
           variant="outline"
           size="sm"
+          className="h-11 lg:h-7"
           disabled={disabled}
           onClick={onReset}
           aria-label="Fit image to view"
@@ -85,6 +88,7 @@ export function CanvasControls({
         <Button
           variant={magnifierSettings.enabled ? 'secondary' : 'outline'}
           size="sm"
+          className="h-11 lg:h-7"
           disabled={magnifierDisabled}
           aria-label="Toggle magnifier"
           aria-describedby={magnifierSettings.enabled ? magnifierDescriptionId : undefined}
@@ -108,6 +112,7 @@ export function CanvasControls({
                 key={option}
                 variant={magnifierSettings.zoom === option ? 'secondary' : 'ghost'}
                 size="xs"
+                className="h-11 min-w-11 lg:h-6 lg:min-w-0"
                 disabled={magnifierDisabled}
                 aria-label={`Magnifier ${option} times`}
                 aria-pressed={magnifierSettings.zoom === option}
