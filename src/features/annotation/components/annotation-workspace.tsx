@@ -500,7 +500,7 @@ export function AnnotationWorkspace({
 
           <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1">
             <p
-              className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
+              className="min-w-0 flex-1 truncate text-sm text-muted-foreground sm:text-base"
               title={image.file.name}
             >
               {image.file.name}
