@@ -15,17 +15,12 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
+import { useCanvasMagnifier } from '../hooks/use-canvas-magnifier'
 import { useCanvasPointerRouting } from '../hooks/use-canvas-pointer-routing'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
-import {
-  createMagnifierSettings,
-  getMagnifierImagePosition,
-  getMagnifierPosition,
-  isMagnifierPointInsideImage,
-} from '../utils/magnifier'
 import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
@@ -39,7 +34,6 @@ import type {
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
 import type { AnnotationInputSettings } from '../types/input'
-import type { MagnifierPosition, MagnifierZoom } from '../types/magnifier'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
@@ -124,27 +118,26 @@ export function AnnotationCanvas({
     cursor: 'default',
     context: '',
   })
-  const [magnifierSettings, setMagnifierSettings] = useState(createMagnifierSettings)
-  const [magnifierPointer, setMagnifierPointer] = useState<MagnifierPosition | null>(null)
 
   const canRender = width > 0 && height > 0 && image !== null
 
-  const magnifierImagePosition =
-    canRender && magnifierPointer && Number.isFinite(transform.scale) && transform.scale > 0
-      ? getMagnifierImagePosition(magnifierPointer, transform.position, transform.scale)
-      : null
+  const {
+    magnifierSettings,
+    magnifierPointer,
+    magnifierPosition,
 
-  const isMagnifierInsideImage =
-    magnifierImagePosition !== null &&
-    isMagnifierPointInsideImage(magnifierImagePosition, {
-      width: examinationImage.width,
-      height: examinationImage.height,
-    })
-
-  const magnifierPosition =
-    magnifierSettings.enabled && canRender && magnifierPointer && isMagnifierInsideImage
-      ? getMagnifierPosition(magnifierPointer, { width, height })
-      : null
+    clearMagnifierPointer,
+    handleMagnifierToggle,
+    handleMagnifierZoomChange,
+    handleMagnifierPointerMove,
+  } = useCanvasMagnifier({
+    canRender,
+    width,
+    height,
+    imageWidth: examinationImage.width,
+    imageHeight: examinationImage.height,
+    transform,
+  })
 
   const isSelectMode = activeTool === 'select'
 
@@ -345,48 +338,6 @@ export function AnnotationCanvas({
     setHoverCursor('default')
   }
 
-  function handleMagnifierToggle() {
-    setMagnifierSettings((previous) => ({
-      ...previous,
-      enabled: !previous.enabled,
-    }))
-
-    setMagnifierPointer(null)
-  }
-
-  function handleMagnifierZoomChange(zoom: MagnifierZoom) {
-    setMagnifierSettings((previous) => ({
-      ...previous,
-      zoom,
-    }))
-  }
-
-  function handleMagnifierPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!magnifierSettings.enabled) return
-
-    if (!canRender || event.pointerType === 'touch' || !event.isPrimary) {
-      setMagnifierPointer(null)
-
-      return
-    }
-
-    const nextPosition = getPointerScreenPoint(event, width, height)
-
-    if (!nextPosition) {
-      setMagnifierPointer(null)
-
-      return
-    }
-
-    setMagnifierPointer((previous) => {
-      if (previous?.x === nextPosition.x && previous.y === nextPosition.y) {
-        return previous
-      }
-
-      return nextPosition
-    })
-  }
-
   const {
     handleCanvasPointerDown,
     handleCanvasPointerMove,
@@ -414,7 +365,7 @@ export function AnnotationCanvas({
     handleSelectPointerUp,
 
     handleMagnifierPointerMove,
-    clearMagnifierPointer: () => setMagnifierPointer(null),
+    clearMagnifierPointer,
     clearPolygonPreview,
     cancelToolInteraction,
     setHoverCursor,
