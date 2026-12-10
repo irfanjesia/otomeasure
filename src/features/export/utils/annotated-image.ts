@@ -1,4 +1,5 @@
 import { ANNOTATION_COLORS } from '@/features/annotation/constants/annotation'
+
 import type { Annotation } from '@/features/annotation/types/annotation'
 
 import type { ExaminationExportData } from '../types/export'

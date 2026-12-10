@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
-import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
+
+import { ExaminationSession } from '@/features/examination/components/examination-session'
 import { ExaminationSetup } from '@/features/examination/components/examination-setup'
+
 import type { ExaminationData, ReadyExamination } from '@/features/examination/types/examination'
 
 function App() {
@@ -10,7 +12,6 @@ function App() {
     earSide: null,
     image: null,
   })
-
   const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
 
   const isWorkspace = activeExamination !== null
@@ -22,25 +23,29 @@ function App() {
 
     previousWorkspace.current = isWorkspace
 
-    const heading = document.querySelector<HTMLElement>('[data-page-heading]')
+    if (!isWorkspace) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
 
-    heading?.focus()
+      document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true })
+    }
   }, [isWorkspace])
 
+  if (activeExamination) {
+    return (
+      <ExaminationSession
+        examination={activeExamination}
+        onBack={() => setActiveExamination(null)}
+      />
+    )
+  }
+
   return (
-    <AppLayout workspaceMode={isWorkspace}>
-      {activeExamination ? (
-        <AnnotationWorkspace
-          examination={activeExamination}
-          onBack={() => setActiveExamination(null)}
-        />
-      ) : (
-        <ExaminationSetup
-          examination={examination}
-          onChange={setExamination}
-          onStart={setActiveExamination}
-        />
-      )}
+    <AppLayout>
+      <ExaminationSetup
+        examination={examination}
+        onChange={setExamination}
+        onStart={setActiveExamination}
+      />
     </AppLayout>
   )
 }

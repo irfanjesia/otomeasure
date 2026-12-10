@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
 import {
   getAnnotationArea,
   getAnnotationBounds,
@@ -8,8 +9,6 @@ import {
   resizeAnnotation,
   translateAnnotation,
 } from './geometry'
-
-import { createEllipse, createPolygon, createRectangle } from './__tests__/fixtures'
 
 describe('getPolygonArea', () => {
   it('calculates the area of a rectangle', () => {

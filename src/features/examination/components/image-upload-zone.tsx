@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
-import { ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ClipboardPaste, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,8 @@ import {
   MAX_IMAGE_SIZE_BYTES,
   MAX_IMAGE_SIZE_MB,
 } from '../constants/examination'
+import { getClipboardImage, isEditablePasteTarget } from '../utils/clipboard-image'
+
 import type { ExaminationImage } from '../types/examination'
 
 interface ImageUploadZoneProps {
@@ -57,11 +59,11 @@ function ImagePreview({ image }: { image: ExaminationImage }) {
   }, [image.file])
 
   return (
-    <div className="flex h-48 items-center justify-center overflow-hidden rounded-lg bg-canvas p-3 md:h-40">
+    <div className="flex h-[clamp(220px,35dvh,320px)] items-center justify-center overflow-hidden rounded-lg bg-canvas p-3 md:h-[clamp(280px,40dvh,480px)]">
       <img
         ref={imageRef}
         alt="Uploaded otoscopic image"
-        className="max-h-full max-w-full rounded-md object-contain"
+        className="h-full w-full rounded-md object-contain"
       />
     </div>
   )
@@ -133,6 +135,32 @@ export function ImageUploadZone({
       }
     }
   }
+
+  const handleClipboardPaste = useEffectEvent((event: ClipboardEvent) => {
+    if (event.defaultPrevented || !event.clipboardData || isEditablePasteTarget(event.target)) {
+      return
+    }
+
+    const file = getClipboardImage(event.clipboardData)
+
+    if (!file) return
+
+    event.preventDefault()
+
+    void handleFile(file)
+  })
+
+  useEffect(() => {
+    function handlePaste(event: ClipboardEvent) {
+      handleClipboardPaste(event)
+    }
+
+    document.addEventListener('paste', handlePaste)
+
+    return () => {
+      document.removeEventListener('paste', handlePaste)
+    }
+  }, [])
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -239,6 +267,11 @@ export function ImageUploadZone({
               </Button>
             </div>
           </div>
+
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
+            Paste another image to replace the current image.
+          </p>
         </div>
       ) : (
         <div
@@ -258,7 +291,7 @@ export function ImageUploadZone({
             <h3 className="text-base font-semibold">Upload otoscopic image</h3>
 
             <p className="text-sm text-muted-foreground">
-              Drag and drop your image here, or browse files.
+              Drag and drop, paste from clipboard, or browse files.
             </p>
           </div>
 
@@ -270,6 +303,16 @@ export function ImageUploadZone({
           <p className="text-xs text-muted-foreground">
             JPG, JPEG, PNG · Up to {MAX_IMAGE_SIZE_MB} MB
           </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
+            <ClipboardPaste className="size-3.5" aria-hidden="true" />
+
+            <span>Paste an image using</span>
+
+            <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium">
+              Ctrl / Cmd + V
+            </kbd>
+          </div>
         </div>
       )}
 

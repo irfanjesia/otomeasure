@@ -149,10 +149,10 @@
   }
 
   body {
-    @apply min-h-screen bg-background text-foreground;
+    @apply min-h-dvh bg-background text-foreground;
   }
 
   #root {
-    @apply min-h-screen;
+    @apply min-h-dvh;
   }
 }

@@ -1,19 +1,27 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
-
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  Ref,
+} from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { ImageOff, LoaderCircle } from 'lucide-react'
-import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva'
+import { Group, Layer, Stage } from 'react-konva'
 
-import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
+
 import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
+import { useCanvasMagnifier } from '../hooks/use-canvas-magnifier'
+import { useCanvasPointerRouting } from '../hooks/use-canvas-pointer-routing'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
+import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
+import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
   Annotation,
@@ -24,11 +32,15 @@ import type {
   Point,
   ResizeHandle,
 } from '../types/annotation'
+import type { ImageEnhancementSettings } from '../types/image-enhancement'
+import type { AnnotationInputSettings } from '../types/input'
 
+import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
 import { AnnotationShape } from './annotation-shape'
 import { AnnotationVertexHandles } from './annotation-vertex-handles'
 import { CanvasControls } from './canvas-controls'
+import { EnhancedExaminationImage } from './enhanced-examination-image'
 import { PolygonActions } from './polygon-actions'
 import { PolygonDraft } from './polygon-draft'
 
@@ -42,11 +54,14 @@ const RESIZE_CURSORS: Record<ResizeHandle, string> = {
   'bottom-left': 'nesw-resize',
   left: 'ew-resize',
 }
+
 interface AnnotationCanvasProps {
   examinationImage: ExaminationImage
+  imageEnhancement: ImageEnhancementSettings
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
+  annotationInput: AnnotationInputSettings
   selectedAnnotationId: string | null
   hiddenAnnotationIds: ReadonlySet<string>
   draftHistoryRef: Ref<DraftHistoryActions>
@@ -55,13 +70,16 @@ interface AnnotationCanvasProps {
   onAnnotationUpdate: (annotation: Annotation) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
+  onViewportNavigationChange: (isNavigating: boolean) => void
 }
 
 export function AnnotationCanvas({
   examinationImage,
+  imageEnhancement,
   activeTool,
   activeTarget,
   annotations,
+  annotationInput,
   selectedAnnotationId,
   hiddenAnnotationIds,
   draftHistoryRef,
@@ -70,6 +88,7 @@ export function AnnotationCanvas({
   onAnnotationUpdate,
   onAnnotationSelect,
   onAnnotationDeselect,
+  onViewportNavigationChange,
 }: AnnotationCanvasProps) {
   const stageRef = useRef<KonvaStage>(null)
 
@@ -77,9 +96,7 @@ export function AnnotationCanvas({
   const canvasDescriptionId = useId()
 
   const { containerRef, width, height } = useContainerSize()
-
   const { image, isLoading, error } = useLocalImage(examinationImage.file)
-
   const viewport = useViewport({
     width,
     height,
@@ -87,18 +104,42 @@ export function AnnotationCanvas({
     imageHeight: examinationImage.height,
   })
 
-  const { zoom, transform, zoomIn, zoomOut, resetViewport } = viewport
+  const { zoom, transform, panBy, zoomBy, zoomIn, zoomOut, resetViewport } = viewport
 
-  const canRender = width > 0 && height > 0 && image !== null
-
-  const isSelectMode = activeTool === 'select'
+  const touchNavigation = useTouchNavigation({
+    width,
+    height,
+    onPan: panBy,
+    onZoom: zoomBy,
+  })
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
-
   const [cursorState, setCursorState] = useState({
     cursor: 'default',
     context: '',
   })
+
+  const canRender = width > 0 && height > 0 && image !== null
+
+  const {
+    magnifierSettings,
+    magnifierPointer,
+    magnifierPosition,
+
+    clearMagnifierPointer,
+    handleMagnifierToggle,
+    handleMagnifierZoomChange,
+    handleMagnifierPointerMove,
+  } = useCanvasMagnifier({
+    canRender,
+    width,
+    height,
+    imageWidth: examinationImage.width,
+    imageHeight: examinationImage.height,
+    transform,
+  })
+
+  const isSelectMode = activeTool === 'select'
 
   const selectedAnnotation =
     annotations.find(
@@ -107,11 +148,9 @@ export function AnnotationCanvas({
     ) ?? null
 
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
-
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
 
   const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
-
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
 
   function setHoverCursor(cursor: string) {
@@ -149,6 +188,7 @@ export function AnnotationCanvas({
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
+    cancelToolInteraction,
     handlePointerCancel,
 
     handlePolygonComplete,
@@ -169,6 +209,8 @@ export function AnnotationCanvas({
     canRender,
     viewport,
   })
+
+  const isViewportNavigating = isPanning || touchNavigation.isNavigating
 
   function getAnnotationId(point: Point): string | null {
     const hit = stageRef.current?.getIntersection(point)
@@ -245,16 +287,9 @@ export function AnnotationCanvas({
       return 'default'
     }
 
-    const bounds = event.currentTarget.getBoundingClientRect()
+    const point = getPointerScreenPoint(event, width, height)
 
-    if (bounds.width === 0 || bounds.height === 0) {
-      return 'default'
-    }
-
-    const point: Point = {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+    if (!point) return 'default'
 
     if (isVertexEditMode && getVertexIndex(point) !== null) {
       return 'grab'
@@ -303,6 +338,60 @@ export function AnnotationCanvas({
     setHoverCursor('default')
   }
 
+  const {
+    handleCanvasPointerDown,
+    handleCanvasPointerMove,
+    handleCanvasPointerUp,
+    handleCanvasPointerCancel,
+    handleCanvasLostPointerCapture,
+    handleCanvasPointerLeave,
+  } = useCanvasPointerRouting({
+    canRender,
+    activeTool,
+    annotationInput,
+    isSelectMode,
+    isPanMode,
+
+    touchNavigation,
+    movement,
+
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
+
+    handleSelectPointerDown,
+    handleSelectPointerMove,
+    handleSelectPointerUp,
+
+    handleMagnifierPointerMove,
+    clearMagnifierPointer,
+    clearPolygonPreview,
+    cancelToolInteraction,
+    setHoverCursor,
+  })
+
+  function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.nativeEvent.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.target !== event.currentTarget ||
+      !canRender
+    ) {
+      return
+    }
+
+    if (event.key.toLowerCase() === 'm') {
+      event.preventDefault()
+      handleMagnifierToggle()
+    }
+  }
+
   const displayedSelectedAnnotation =
     selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
       ? movement.preview
@@ -326,9 +415,7 @@ export function AnnotationCanvas({
   }))
 
   const isDraftHistoryActive = movement.isMoving || draftHistory.isActive
-
   const canUndoDraft = movement.isMoving || draftHistory.canUndo
-
   const canRedoDraft = !movement.isMoving && draftHistory.canRedo
 
   useEffect(() => {
@@ -338,6 +425,10 @@ export function AnnotationCanvas({
       canRedo: canRedoDraft,
     })
   }, [isDraftHistoryActive, canUndoDraft, canRedoDraft, onDraftHistoryChange])
+
+  useEffect(() => {
+    onViewportNavigationChange(isViewportNavigating)
+  }, [isViewportNavigating, onViewportNavigationChange])
 
   const selectCursor = movement.isEditingVertex
     ? 'grabbing'
@@ -361,8 +452,19 @@ export function AnnotationCanvas({
                 : 'Click or tap an annotation to select'
     : canvasMessage
 
+  const instructionMessage =
+    canRender && instruction
+      ? touchNavigation.isPinching
+        ? 'Pinch to zoom'
+        : touchNavigation.isNavigating
+          ? 'Panning image'
+          : annotationInput.mode === 'pen-only'
+            ? `Pen only · ${instruction}`
+            : instruction
+      : ''
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-full">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           <p id={canvasLabelId} className="text-sm font-medium">
@@ -406,8 +508,11 @@ export function AnnotationCanvas({
       <p id={canvasDescriptionId} className="sr-only">
         Interactive image annotation canvas. Drawing and editing boundaries require pointer input.
         Use the annotation toolbar to select a tool. Existing annotations can be selected and
-        managed from the annotation objects panel. Focus this canvas to use drawing tool keyboard
-        shortcuts.
+        managed from the annotation objects panel. Focus this canvas to use drawing and viewing
+        keyboard shortcuts.
+        {annotationInput.mode === 'pen-only'
+          ? ' Pen-only input mode selected.'
+          : ' Standard input mode selected.'}
       </p>
 
       <div
@@ -419,7 +524,7 @@ export function AnnotationCanvas({
         tabIndex={0}
         data-annotation-canvas
         className={cn(
-          'relative h-[clamp(240px,45dvh,420px)] min-h-0 w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-auto lg:flex-1',
+          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-[clamp(360px,55dvh,720px)] [html:fullscreen_&]:h-[clamp(240px,65dvh,1000px)]',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
@@ -429,35 +534,13 @@ export function AnnotationCanvas({
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
         style={isSelectMode ? { cursor: selectCursor } : undefined}
-        onPointerDown={(event) => {
-          if (event.isPrimary && event.button === 0) {
-            event.currentTarget.focus({ preventScroll: true })
-          }
-
-          if (isSelectMode) {
-            handleSelectPointerDown(event)
-          } else {
-            handlePointerDown(event)
-          }
-        }}
-        onPointerMove={isSelectMode ? handleSelectPointerMove : handlePointerMove}
-        onPointerUp={isSelectMode ? handleSelectPointerUp : handlePointerUp}
-        onPointerCancel={(event) => {
-          if (isSelectMode) {
-            movement.handlePointerCancel(event)
-            setHoverCursor('default')
-          } else {
-            handlePointerCancel(event)
-          }
-        }}
-        onLostPointerCapture={isSelectMode ? movement.handlePointerCancel : handlePointerCancel}
-        onPointerLeave={() => {
-          if (!movement.isMoving) {
-            setHoverCursor('default')
-          }
-
-          clearPolygonPreview()
-        }}
+        onKeyDown={handleCanvasKeyDown}
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerCancel={handleCanvasPointerCancel}
+        onLostPointerCapture={handleCanvasLostPointerCapture}
+        onPointerLeave={handleCanvasPointerLeave}
       >
         {isLoading && (
           <div
@@ -487,7 +570,7 @@ export function AnnotationCanvas({
             width={width}
             height={height}
             onWheel={(event) => {
-              if (movement.isMoving) {
+              if (movement.isMoving || touchNavigation.hasActiveNavigation()) {
                 if (!event.evt.ctrlKey && !event.evt.metaKey) {
                   event.evt.preventDefault()
                 }
@@ -505,11 +588,11 @@ export function AnnotationCanvas({
                 scaleX={transform.scale}
                 scaleY={transform.scale}
               >
-                <KonvaImage
+                <EnhancedExaminationImage
                   image={image}
                   width={examinationImage.width}
                   height={examinationImage.height}
-                  listening={false}
+                  settings={imageEnhancement}
                 />
 
                 {annotations
@@ -564,12 +647,25 @@ export function AnnotationCanvas({
           </Stage>
         )}
 
-        {canRender && instruction && (
+        {magnifierPosition && magnifierPointer && !isViewportNavigating && (
+          <AnnotationMagnifier
+            stageRef={stageRef}
+            pointer={magnifierPointer}
+            position={magnifierPosition}
+            zoom={magnifierSettings.zoom}
+          />
+        )}
+
+        <div role="status" aria-atomic="true" className="sr-only">
+          {instructionMessage}
+        </div>
+
+        {instructionMessage && (
           <div
-            role="status"
+            aria-hidden="true"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {instruction}
+            {instructionMessage}
           </div>
         )}
       </div>
@@ -587,8 +683,14 @@ export function AnnotationCanvas({
       <CanvasControls
         zoom={zoom}
         disabled={
-          !canRender || draft !== null || ellipseDraft !== null || isPanning || movement.isMoving
+          !canRender ||
+          draft !== null ||
+          ellipseDraft !== null ||
+          isViewportNavigating ||
+          movement.isMoving
         }
+        magnifierDisabled={!canRender}
+        magnifierSettings={magnifierSettings}
         onZoomIn={() => {
           clearPolygonPreview()
           zoomIn()
@@ -601,6 +703,8 @@ export function AnnotationCanvas({
           clearPolygonPreview()
           resetViewport()
         }}
+        onMagnifierToggle={handleMagnifierToggle}
+        onMagnifierZoomChange={handleMagnifierZoomChange}
       />
     </div>
   )

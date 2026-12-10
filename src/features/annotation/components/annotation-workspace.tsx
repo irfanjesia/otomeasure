@@ -1,36 +1,49 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import type { Dispatch, SetStateAction } from 'react'
+import { ArrowLeft, ArrowRight, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useFullscreen } from '@/hooks/use-fullscreen'
 
-import { ExportDialog } from '@/features/export/components/export-dialog'
-import { createExaminationExportData } from '@/features/export/utils/export-data'
+import { ExaminationStepLayout } from '@/features/examination/components/examination-step-layout'
+import { ExaminationStepNavigation } from '@/features/examination/components/examination-step-navigation'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
-import type { ExaminationExportData } from '@/features/export/types/export'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
-
-import { useAnnotations } from '../hooks/use-annotations'
+import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
-import { useMeasurement } from '../hooks/use-measurement'
+import {
+  createImageEnhancementSettings,
+  hasImageEnhancement,
+  updateImageEnhancementAdjustment,
+} from '../utils/image-enhancement'
 
+import type { useAnnotations } from '../hooks/use-annotations'
 import type {
   AnnotationTarget,
   DraftHistoryActions,
   DraftHistoryState,
   DrawingTool,
 } from '../types/annotation'
+import type {
+  ImageEnhancementAdjustment,
+  ImageEnhancementSettings,
+} from '../types/image-enhancement'
+import type { AnnotationInputMode, AnnotationInputSettings } from '../types/input'
+import type { MeasurementResult } from '../types/measurement'
 
 import { AnnotationCanvas } from './annotation-canvas'
 import { AnnotationConfirmationDialog } from './annotation-confirmation-dialog'
+import { AnnotationInputModeSelector } from './annotation-input-mode-selector'
 import { AnnotationPanel } from './annotation-panel'
+import { AnnotationTargetSelector } from './annotation-target-selector'
 import { AnnotationToolbar } from './annotation-toolbar'
+import { ImageEnhancementPanel } from './image-enhancement-panel'
 import { MeasurementPanel } from './measurement-panel'
 import { MeasurementSummary } from './measurement-summary'
-import { AnnotationTargetSelector } from './annotation-target-selector'
 
 type ConfirmationAction =
   { type: 'delete-membrane'; id: string } | { type: 'clear-all' } | { type: 'leave-examination' }
@@ -44,21 +57,44 @@ interface ConfirmationContent {
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
+  annotationState: ReturnType<typeof useAnnotations>
+  measurement: MeasurementResult
+  hiddenAnnotationIds: Set<string>
+  setHiddenAnnotationIds: Dispatch<SetStateAction<Set<string>>>
+  imageEnhancement: ImageEnhancementSettings
+  setImageEnhancement: Dispatch<SetStateAction<ImageEnhancementSettings>>
+  annotationInput: AnnotationInputSettings
+  setAnnotationInput: Dispatch<SetStateAction<AnnotationInputSettings>>
   onBack: () => void
+  onNext: () => void
 }
 
-export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspaceProps) {
+export function AnnotationWorkspace({
+  examination,
+  annotationState,
+  measurement,
+  hiddenAnnotationIds,
+  setHiddenAnnotationIds,
+  imageEnhancement,
+  setImageEnhancement,
+  annotationInput,
+  setAnnotationInput,
+  onBack,
+  onNext,
+}: AnnotationWorkspaceProps) {
   const { earSide, image } = examination
 
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
-
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
-
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
-
-  const [exportData, setExportData] = useState<ExaminationExportData | null>(null)
-
-  const exportButtonRef = useRef<HTMLButtonElement>(null)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
+  const [isShowingOriginal, setIsShowingOriginal] = useState(false)
+  const [isViewportNavigating, setIsViewportNavigating] = useState(false)
+  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
+    isActive: false,
+    canUndo: false,
+    canRedo: false,
+  })
 
   const {
     annotations,
@@ -75,26 +111,33 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
 
     undo,
     redo,
-  } = useAnnotations()
-
-  const measurement = useMeasurement(annotations, image.width, image.height)
+  } = annotationState
 
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
-
-  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
-    isActive: false,
-    canUndo: false,
-    canRedo: false,
-  })
+  const confirmedActionRef = useRef<ConfirmationAction | null>(null)
 
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
-
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
-
-  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
+  const {
+    isSupported: isFullscreenSupported,
+    isFullscreen,
+    error: fullscreenError,
+    clearError: clearFullscreenError,
+    exitFullscreen,
+    toggleFullscreen,
+  } = useFullscreen<HTMLDivElement>({
+    targetDocument: true,
+  })
+
+  function openConfirmation(action: ConfirmationAction) {
+    if (confirmationAction !== null) return
+
+    setConfirmationAction(action)
+    setIsConfirmationOpen(true)
+  }
 
   function handleAnnotationSelect(id: string) {
     if (hiddenAnnotationIds.has(id)) return
@@ -128,6 +171,23 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     if (tool === 'freehand' || tool === 'polygon' || tool === 'ellipse') {
       clearSelection()
     }
+  }
+
+  function handleInputModeChange(mode: AnnotationInputMode) {
+    if (draftHistory.isActive || isViewportNavigating || confirmationAction !== null) {
+      return
+    }
+
+    setAnnotationInput((previous) => {
+      if (previous.mode === mode) {
+        return previous
+      }
+
+      return {
+        ...previous,
+        mode,
+      }
+    })
   }
 
   function handleToggleVisibility(id: string) {
@@ -188,7 +248,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     if (!annotation) return
 
     if (annotation.target === 'membrane') {
-      setConfirmationAction({
+      openConfirmation({
         type: 'delete-membrane',
         id,
       })
@@ -211,7 +271,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
   function handleClearAnnotations() {
     if (annotations.length === 0) return
 
-    setConfirmationAction({
+    openConfirmation({
       type: 'clear-all',
     })
   }
@@ -257,25 +317,31 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     redo()
   }
 
-  function handleExport() {
+  async function handleToggleFullscreen() {
+    await toggleFullscreen()
+  }
+
+  async function leaveWorkspace(onLeave: () => void) {
+    if (isFullscreen) {
+      const success = await exitFullscreen()
+
+      if (!success) return
+    }
+
+    onLeave()
+  }
+
+  function handleNext() {
     if (
       draftHistory.isActive ||
+      isViewportNavigating ||
       measurement.status !== 'ready' ||
-      confirmationAction !== null ||
-      exportData !== null
+      confirmationAction !== null
     ) {
       return
     }
 
-    const data = createExaminationExportData(examination, annotations, measurement)
-
-    if (!data) return
-
-    setExportData(data)
-  }
-
-  function handleExportClose() {
-    setExportData(null)
+    void leaveWorkspace(onNext)
   }
 
   function handleBack() {
@@ -283,26 +349,36 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
 
     if (hasAnnotationHistory) {
-      setConfirmationAction({
+      openConfirmation({
         type: 'leave-examination',
       })
 
       return
     }
 
-    onBack()
+    void leaveWorkspace(onBack)
   }
 
   function handleConfirmationCancel() {
-    setConfirmationAction(null)
+    setIsConfirmationOpen(false)
   }
 
   function handleConfirmationConfirm() {
-    if (!confirmationAction) return
+    if (!confirmationAction || !isConfirmationOpen) return
 
-    const action = confirmationAction
+    confirmedActionRef.current = confirmationAction
+
+    setIsConfirmationOpen(false)
+  }
+
+  function handleConfirmationCloseComplete() {
+    const action = confirmedActionRef.current
+
+    confirmedActionRef.current = null
 
     setConfirmationAction(null)
+
+    if (!action) return
 
     switch (action.type) {
       case 'delete-membrane':
@@ -314,7 +390,7 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
         break
 
       case 'leave-examination':
-        onBack()
+        void leaveWorkspace(onBack)
         break
     }
   }
@@ -356,7 +432,34 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     }
   }
 
+  function handleImageEnhancementChange(adjustment: ImageEnhancementAdjustment, value: number) {
+    setImageEnhancement((previousSettings) =>
+      updateImageEnhancementAdjustment(previousSettings, adjustment, value),
+    )
+  }
+
+  function handleGrayscaleChange(enabled: boolean) {
+    setImageEnhancement((previousSettings) => ({
+      ...previousSettings,
+      grayscale: enabled,
+    }))
+  }
+
+  function handleToggleOriginalImage() {
+    if (!isImageEnhanced) return
+
+    setIsShowingOriginal((previousValue) => !previousValue)
+  }
+
+  function handleResetImageEnhancement() {
+    setImageEnhancement(createImageEnhancementSettings())
+    setIsShowingOriginal(false)
+  }
+
   const confirmationContent = getConfirmationContent()
+  const isImageEnhanced = hasImageEnhancement(imageEnhancement)
+
+  const displayedImageEnhancement = isShowingOriginal ? DEFAULT_IMAGE_ENHANCEMENT : imageEnhancement
 
   useAnnotationHistoryShortcuts({
     canUndo: canPerformUndo,
@@ -372,54 +475,125 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
     onAnnotationDelete: handleDeleteAnnotation,
   })
 
+  const isNextDisabled =
+    draftHistory.isActive ||
+    isViewportNavigating ||
+    measurement.status !== 'ready' ||
+    confirmationAction !== null
+
   return (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8">
-      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={handleBack}
-          aria-label="Back to examination setup"
-          className="row-span-2"
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="col-start-2 row-start-1 text-lg font-semibold tracking-tight focus:outline-none sm:text-2xl"
-        >
-          Examination workspace
-        </h1>
-
-        <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-2">
-          <p
-            className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-            title={image.file.name}
+    <ExaminationStepLayout
+      currentStep="otoscopy"
+      title="Examination workspace"
+      className="[html:fullscreen_&]:max-w-none"
+      contentClassName="gap-4"
+      showProgress={!isFullscreen}
+      header={
+        <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+          <h1
+            tabIndex={-1}
+            data-page-heading
+            className="col-start-1 row-start-1 text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl"
           >
-            {image.file.name}
-          </p>
+            Examination workspace
+          </h1>
 
-          <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
-            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+            <p
+              className="min-w-0 flex-1 truncate text-sm text-muted-foreground sm:text-base"
+              title={image.file.name}
+            >
+              {image.file.name}
+            </p>
+
+            <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
           </div>
-        </div>
 
-        <div className="col-start-3 row-span-2 row-start-1 hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
-          {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
-        </div>
-      </header>
+          <div className="col-start-2 row-start-1 flex items-center gap-2 sm:row-span-2">
+            <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
-        <AnnotationToolbar
-          activeTool={activeTool}
-          onToolChange={handleToolChange}
-          canUndo={canPerformUndo}
-          canRedo={canPerformRedo}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
+            {isFullscreenSupported && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              >
+                {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              </Button>
+            )}
+          </div>
+        </header>
+      }
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
+            <Button
+              variant="outline"
+              disabled={isViewportNavigating || confirmationAction !== null}
+              onClick={handleBack}
+              aria-label="Back to examination setup"
+            >
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Button>
+          }
+          primaryAction={
+            <Button
+              disabled={isNextDisabled}
+              onClick={handleNext}
+              aria-label="Continue to audiometry examination"
+            >
+              Next
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
         />
+      }
+    >
+      {fullscreenError && (
+        <div
+          role="alert"
+          className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+        >
+          <p className="text-xs text-destructive">{fullscreenError}</p>
+
+          <Button variant="ghost" size="sm" onClick={clearFullscreenError}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
+        <AnnotationInputModeSelector
+          mode={annotationInput.mode}
+          disabled={draftHistory.isActive || isViewportNavigating || confirmationAction !== null}
+          onModeChange={handleInputModeChange}
+        />
+
+        <p className="text-xs text-muted-foreground">
+          {annotationInput.mode === 'pen-only'
+            ? 'Use a stylus to annotate, one finger to pan, and two fingers to zoom.'
+            : 'Use a mouse, stylus, or finger to annotate. Pinch with two fingers to zoom.'}
+        </p>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:gap-3 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
+        <div className="sticky top-18 z-10 self-start [html:fullscreen_&]:top-4">
+          <AnnotationToolbar
+            activeTool={activeTool}
+            onToolChange={handleToolChange}
+            canUndo={canPerformUndo}
+            canRedo={canPerformRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
+        </div>
 
         <div className="rounded-xl border bg-card p-3 lg:hidden">
           <p className="mb-2 text-sm font-medium">Annotation target</p>
@@ -433,12 +607,14 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
           />
         </div>
 
-        <div className="min-h-0 min-w-0 lg:h-full">
+        <div className="min-w-0">
           <AnnotationCanvas
             examinationImage={image}
+            imageEnhancement={displayedImageEnhancement}
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
+            annotationInput={annotationInput}
             selectedAnnotationId={selectedAnnotationId}
             hiddenAnnotationIds={hiddenAnnotationIds}
             draftHistoryRef={draftHistoryRef}
@@ -447,20 +623,29 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
             onAnnotationUpdate={updateAnnotation}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
+            onViewportNavigationChange={setIsViewportNavigating}
           />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 lg:pr-1 lg:pl-px">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="shrink-0">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
-              onExport={handleExport}
-              exportButtonRef={exportButtonRef}
             />
           </div>
 
-          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-col lg:items-stretch">
+            <ImageEnhancementPanel
+              settings={imageEnhancement}
+              isEnhanced={isImageEnhanced}
+              isShowingOriginal={isShowingOriginal}
+              onAdjustmentChange={handleImageEnhancementChange}
+              onGrayscaleChange={handleGrayscaleChange}
+              onToggleOriginal={handleToggleOriginalImage}
+              onReset={handleResetImageEnhancement}
+            />
+
             <AnnotationPanel
               activeTarget={activeTarget}
               onTargetChange={setActiveTarget}
@@ -487,23 +672,15 @@ export function AnnotationWorkspace({ examination, onBack }: AnnotationWorkspace
       </div>
 
       <AnnotationConfirmationDialog
-        open={confirmationAction !== null}
+        open={isConfirmationOpen}
         title={confirmationContent?.title ?? ''}
         description={confirmationContent?.description ?? ''}
         confirmLabel={confirmationContent?.confirmLabel ?? ''}
         variant={confirmationContent?.variant}
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
+        onCloseComplete={handleConfirmationCloseComplete}
       />
-
-      {exportData && (
-        <ExportDialog
-          file={image.file}
-          data={exportData}
-          onClose={handleExportClose}
-          returnFocusRef={exportButtonRef}
-        />
-      )}
-    </div>
+    </ExaminationStepLayout>
   )
 }

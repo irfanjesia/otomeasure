@@ -1,14 +1,119 @@
 import { describe, expect, it } from 'vitest'
 
 import { MAX_ZOOM, MIN_ZOOM } from '../constants/annotation'
-
 import {
   clampZoom,
+  clientToScreenPoint,
   getFitToViewTransform,
+  getPointerScreenPoint,
   getZoomedTransform,
   imageToScreenPoint,
   screenToImagePoint,
 } from './viewport'
+
+describe('clientToScreenPoint', () => {
+  const bounds = {
+    left: 100,
+    top: 50,
+    width: 400,
+    height: 300,
+  }
+
+  it('converts client coordinates to canvas coordinates', () => {
+    expect(clientToScreenPoint({ x: 200, y: 150 }, bounds, 400, 300)).toEqual({ x: 100, y: 100 })
+  })
+
+  it('accounts for different DOM and canvas dimensions', () => {
+    expect(clientToScreenPoint({ x: 200, y: 150 }, bounds, 800, 600)).toEqual({ x: 200, y: 200 })
+  })
+
+  it('supports independent horizontal and vertical scaling', () => {
+    expect(clientToScreenPoint({ x: 200, y: 150 }, bounds, 800, 150)).toEqual({ x: 200, y: 50 })
+  })
+
+  it('maps the top-left corner to the canvas origin', () => {
+    expect(clientToScreenPoint({ x: 100, y: 50 }, bounds, 400, 300)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('maps the bottom-right corner correctly', () => {
+    expect(clientToScreenPoint({ x: 500, y: 350 }, bounds, 800, 600)).toEqual({ x: 800, y: 600 })
+  })
+
+  it('preserves coordinates outside the canvas', () => {
+    expect(clientToScreenPoint({ x: 50, y: 400 }, bounds, 400, 300)).toEqual({ x: -50, y: 350 })
+  })
+
+  it('supports negative viewport offsets', () => {
+    expect(
+      clientToScreenPoint({ x: 50, y: 50 }, { ...bounds, left: -50, top: -100 }, 400, 300),
+    ).toEqual({ x: 100, y: 150 })
+  })
+
+  it.each([0, -1, NaN, Infinity, -Infinity])('rejects invalid DOM dimensions: %s', (dimension) => {
+    expect(
+      clientToScreenPoint({ x: 200, y: 150 }, { ...bounds, width: dimension }, 400, 300),
+    ).toBeNull()
+
+    expect(
+      clientToScreenPoint({ x: 200, y: 150 }, { ...bounds, height: dimension }, 400, 300),
+    ).toBeNull()
+  })
+
+  it.each([0, -1, NaN, Infinity, -Infinity])(
+    'rejects invalid canvas dimensions: %s',
+    (dimension) => {
+      expect(clientToScreenPoint({ x: 200, y: 150 }, bounds, dimension, 300)).toBeNull()
+
+      expect(clientToScreenPoint({ x: 200, y: 150 }, bounds, 400, dimension)).toBeNull()
+    },
+  )
+
+  it.each([NaN, Infinity, -Infinity])(
+    'rejects non-finite pointer coordinates: %s',
+    (coordinate) => {
+      expect(clientToScreenPoint({ x: coordinate, y: 150 }, bounds, 400, 300)).toBeNull()
+
+      expect(clientToScreenPoint({ x: 200, y: coordinate }, bounds, 400, 300)).toBeNull()
+    },
+  )
+
+  it('rejects non-finite viewport offsets', () => {
+    expect(clientToScreenPoint({ x: 200, y: 150 }, { ...bounds, left: NaN }, 400, 300)).toBeNull()
+
+    expect(
+      clientToScreenPoint({ x: 200, y: 150 }, { ...bounds, top: Infinity }, 400, 300),
+    ).toBeNull()
+  })
+
+  it('rejects coordinate calculations that overflow', () => {
+    expect(clientToScreenPoint({ x: Number.MAX_VALUE, y: 150 }, bounds, 800, 600)).toBeNull()
+  })
+})
+
+describe('getPointerScreenPoint', () => {
+  it('converts pointer coordinates using the target element bounds', () => {
+    const currentTarget = {
+      getBoundingClientRect: () => ({
+        left: 100,
+        top: 50,
+        width: 400,
+        height: 300,
+      }),
+    } as unknown as HTMLElement
+
+    expect(
+      getPointerScreenPoint(
+        {
+          clientX: 200,
+          clientY: 150,
+          currentTarget,
+        },
+        800,
+        600,
+      ),
+    ).toEqual({ x: 200, y: 200 })
+  })
+})
 
 describe('getFitToViewTransform', () => {
   it('fits and centers a landscape image', () => {

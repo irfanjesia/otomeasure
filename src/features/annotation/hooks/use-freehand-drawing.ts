@@ -5,10 +5,10 @@ import {
   FREEHAND_MIN_POINTS,
   FREEHAND_POINT_DISTANCE,
 } from '../constants/annotation'
+import { createAnnotationId } from '../utils/annotation-id'
+import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 import type { AnnotationTarget, PathAnnotation, Point } from '../types/annotation'
-
-import { getPointDistance, getPolygonArea } from '../utils/geometry'
 
 interface FreehandSession {
   pointerId: number
@@ -25,7 +25,7 @@ export function useFreehandDrawing() {
     if (sessionRef.current) return
 
     const annotation: PathAnnotation = {
-      id: crypto.randomUUID(),
+      id: createAnnotationId(),
       type: 'freehand',
       target,
       points: [point],

@@ -1,15 +1,23 @@
 import { ANNOTATION_COLORS } from '@/features/annotation/constants/annotation'
-
 import {
   formatArea,
   formatPercentage,
   getAnnotationLabel,
 } from '@/features/annotation/utils/measurement-format'
+import {
+  AUDIOMETRY_STATUS_OPTIONS,
+  HEARING_CLASSIFICATION_OPTIONS,
+  HEARING_LOSS_DEGREE_OPTIONS,
+} from '@/features/audiometry/constants/audiometry'
+import { hasHearingLoss } from '@/features/audiometry/utils/audiometry'
+import { PATIENT_SEX_OPTIONS } from '@/features/examination/constants/examination'
 
-import type { ExaminationExportData } from '../types/export'
+import type { EarAudiometryResult } from '@/features/audiometry/types/audiometry'
+
+import type { CombinedExaminationExportData } from '../types/export'
 
 const PAGE_MARGIN = 16
-const FOOTER_HEIGHT = 20
+const FOOTER_HEIGHT = 25
 const MAX_IMAGE_HEIGHT = 74
 
 const COLORS = {
@@ -22,7 +30,7 @@ const COLORS = {
 }
 
 export async function generateMeasurementPdf(
-  data: ExaminationExportData,
+  data: CombinedExaminationExportData,
   annotatedImage: Blob,
 ): Promise<Blob> {
   const { jsPDF } = await import('jspdf')
@@ -40,7 +48,16 @@ export async function generateMeasurementPdf(
   const contentWidth = pageWidth - PAGE_MARGIN * 2
   const contentBottom = pageHeight - FOOTER_HEIGHT
 
-  const { measurement } = data
+  const { measurement, information, audiometry } = data
+  const { patient } = information
+
+  const patientSex =
+    PATIENT_SEX_OPTIONS.find((option) => option.value === patient.sex)?.label ?? 'Not recorded'
+
+  const patientAge =
+    patient.age === null
+      ? 'Not recorded'
+      : `${patient.age} ${patient.age === 1 ? patient.ageUnit.slice(0, -1) : patient.ageUnit}`
 
   const earLabel = data.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
 
@@ -128,6 +145,64 @@ export async function generateMeasurementPdf(
     y += 5
   }
 
+  function drawTextSection(title: string, text: string) {
+    const fontSize = 10
+    const lineHeightFactor = 1.4
+    const lineHeight = ((fontSize * 25.4) / 72) * lineHeightFactor
+
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(fontSize)
+
+    const lines: string[] = pdf.splitTextToSize(text.trim() || 'Not recorded', contentWidth)
+
+    ensureSpace(7 + lineHeight)
+    drawSectionTitle(title)
+
+    for (const line of lines) {
+      if (ensureSpace(lineHeight)) {
+        drawSectionTitle(`${title} (continued)`)
+      }
+
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(fontSize)
+      pdf.setTextColor(COLORS.foreground)
+
+      pdf.text(line, PAGE_MARGIN, y)
+
+      y += lineHeight
+    }
+
+    y += 4
+  }
+
+  function drawEarAudiometry(label: string, result: EarAudiometryResult) {
+    const classification =
+      HEARING_CLASSIFICATION_OPTIONS.find((option) => option.value === result.classification)
+        ?.label ?? 'Not assessed'
+
+    const degree =
+      HEARING_LOSS_DEGREE_OPTIONS.find((option) => option.value === result.degree)?.label ??
+      'Not specified'
+
+    ensureSpace(22)
+
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(10)
+    pdf.setTextColor(COLORS.foreground)
+
+    pdf.text(label, PAGE_MARGIN, y)
+
+    y += 6
+
+    drawDetailRow('Hearing classification', classification)
+
+    if (hasHearingLoss(result.classification)) {
+      drawDetailRow('Degree of hearing loss', degree)
+    }
+
+    y += 3
+  }
+
   function drawSeparator() {
     pdf.setDrawColor(COLORS.border)
     pdf.setLineWidth(0.25)
@@ -158,15 +233,29 @@ export async function generateMeasurementPdf(
   // Report header and examination details.
   drawHeader()
 
+  drawDetailRow('Examination date', information.examinationDate || 'Not recorded')
   drawDetailRow('Ear examined', earLabel)
-
   drawDetailRow('Image dimensions', `${data.imageWidth} x ${data.imageHeight} px`)
-
   drawDetailRow('Generated at', generatedAt)
 
   y += 3
 
+  drawSeparator()
+
+  // Patient information.
+  ensureSpace(28)
+  drawSectionTitle('Patient information')
+
+  drawDetailRow('Patient initials', patient.initials || 'Not recorded')
+  drawDetailRow('Age', patientAge)
+  drawDetailRow('Sex', patientSex)
+
+  y += 3
+
+  drawSeparator()
+
   // Annotated image.
+  ensureSpace(MAX_IMAGE_HEIGHT + 24)
   drawSectionTitle('Annotated image')
 
   const imageBytes = new Uint8Array(await annotatedImage.arrayBuffer())
@@ -295,6 +384,29 @@ export async function generateMeasurementPdf(
 
     y += 5
   }
+
+  // Audiometry findings.
+  y += 3
+
+  ensureSpace(40)
+  drawSeparator()
+  drawSectionTitle('Audiometry examination')
+
+  const audiometryStatus =
+    AUDIOMETRY_STATUS_OPTIONS.find((option) => option.value === audiometry.status)?.label ??
+    'Not recorded'
+
+  drawDetailRow('Audiometry status', audiometryStatus)
+
+  y += 3
+
+  if (audiometry.status === 'performed') {
+    drawEarAudiometry(earLabel, audiometry[data.earSide])
+  }
+
+  // Examiner-recorded notes.
+  drawTextSection('Examination notes', information.notes)
+  drawTextSection('Audiometry notes', audiometry.notes)
 
   // Measurement methodology and limitations.
   y += 3

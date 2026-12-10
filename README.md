@@ -8,6 +8,8 @@ A browser-based tool for measuring tympanic membrane perforation percentages thr
 
 OtoMeasure provides an interactive workspace for annotating otoscopic images, outlining tympanic membrane boundaries, and calculating perforation percentages based on annotated image areas.
 
+The application supports a structured single-ear examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
+
 All examination image processing and measurements are performed locally in the browser without requiring a backend server.
 
 ## Features
@@ -17,7 +19,20 @@ All examination image processing and measurements are performed locally in the b
 - Left and right ear selection (AS and AD).
 - JPG, JPEG, and PNG image support.
 - Drag-and-drop image upload.
-- Image preview and validation.
+- Responsive image preview and validation.
+- Structured multi-step examination workflow.
+- Consistent responsive layouts and persistent examination navigation.
+- Direct image pasting from the clipboard using Ctrl/Cmd + V.
+- Clipboard-based image replacement with the same validation as file uploads.
+
+### Patient information
+
+- Optional patient initials.
+- Patient age in years or months.
+- Patient sex.
+- Examination date.
+- Examination notes.
+- Input validation.
 
 ### Annotation workspace
 
@@ -30,6 +45,57 @@ All examination image processing and measurements are performed locally in the b
 - Keyboard shortcuts.
 - Responsive desktop, tablet, and mobile layout.
 
+### Image enhancement
+
+- Adjustable brightness, contrast, and saturation.
+- Optional grayscale viewing mode.
+- Instant comparison between original and enhanced images.
+- One-click reset to default enhancement settings.
+- Collapsible enhancement controls.
+- Enhancement settings preserved throughout the examination session.
+
+Image enhancements are non-destructive viewing adjustments. They do not
+modify the original examination image, annotation coordinates, or measurement
+calculations.
+
+Examination summary previews, PDF reports, and annotated PNG exports use
+the original image with completed annotation boundaries, regardless of
+the active enhancement settings.
+
+### Workspace productivity
+
+- Native fullscreen examination mode on supported browsers.
+- Expanded annotation workspace with surrounding application elements hidden.
+- Interactive magnifier with 2×, 3×, and 4× magnification levels.
+- Pointer-following magnifier for mouse and supported pen input.
+- Magnifier rendering that reflects the current image enhancement settings and visible annotations.
+- Independent magnification without changing the canvas zoom or viewport position.
+- Keyboard shortcut support for toggling the magnifier.
+- Automatic fullscreen exit when navigating away from the annotation workspace.
+
+Fullscreen mode and magnification are viewing aids that do not modify
+the original examination image, annotation coordinates, measurement
+calculations, or exported results.
+
+### Stylus and touch support
+
+- Standard and pen-only annotation input modes.
+- Mouse, stylus, and single-finger annotation in standard mode.
+- Stylus-exclusive annotation input in pen-only mode.
+- Single-finger canvas navigation in pen-only mode without changing the selected drawing tool.
+- Two-finger pinch-to-zoom and canvas panning.
+- Cancellation of unfinished touch annotations when transitioning to supported multi-touch gestures.
+- Automatic transition from two-finger navigation to single-finger panning.
+- Pointer ownership tracking to prevent unrelated input from interrupting active interactions.
+- Accidental touch filtering during active pen interactions.
+- Input mode settings preserved throughout the examination session.
+- Input mode switching restricted during active annotation and viewport interactions.
+- Multi-touch gesture initiation from empty canvas space in standard mode.
+- Additional touch pointer tracking to prevent premature navigation termination.
+
+Viewport navigation does not modify annotation coordinates, completed
+annotation history, measurement calculations, or exported results.
+
 ### Measurement
 
 - Automatic calculation of annotated areas.
@@ -39,11 +105,47 @@ All examination image processing and measurements are performed locally in the b
 - Boundary containment and intersection validation.
 - Real-time measurement updates after annotation changes.
 
+### Audiometry
+
+- Optional audiometry examination for the selected ear.
+- Hearing classification for the selected examination side.
+- Optional degree of hearing loss.
+- Audiometry status and additional notes.
+- Validation of findings for the examined ear.
+- Confirmation before clearing recorded findings.
+- Examiner-controlled findings without automatic audiogram interpretation.
+
+### Examination summary
+
+- Patient information review and editing.
+- Annotated otoscopic image preview.
+- Perforation percentage visualization.
+- Individual perforation measurement breakdown.
+- Audiometry findings review for the examined ear.
+- Navigation to previous examination steps.
+- Validation feedback before exporting.
+- Responsive examination summary layout.
+
 ### Export
 
-- Annotated PNG images.
-- CSV measurement data.
-- PDF examination reports.
+- Comprehensive PDF examination reports containing patient information, annotated images, measurements, and audiometry findings for the examined ear.
+- Structured CSV examination data with individual perforation measurements and audiometry findings for the examined ear.
+- Original-resolution annotated PNG images.
+- Standardized filenames containing the examination side and local export timestamp.
+- Automatic inclusion of patient initials in filenames when provided.
+- Dynamic filename preview before exporting.
+- Local file generation without server-side processing.
+
+CSV exports retain fields for both ears, with fields for the unexamined ear left empty.
+
+All completed annotations are included in exported measurements and annotated images, regardless of their visibility in the workspace.
+
+## Examination workflow
+
+1. **Setup** — Select the examination side and upload an otoscopic image.
+2. **Otoscopy** — Annotate the tympanic membrane and perforations.
+3. **Audiometry** — Optionally record examiner-determined hearing findings for the selected examination side.
+4. **Summary** — Review patient information, measurements, and audiometry findings before exporting.
 
 ## Measurement methodology
 
@@ -59,25 +161,68 @@ Measurements are based on projected two-dimensional image areas expressed in squ
 
 Hidden annotations remain included in the calculation.
 
+### Measurement limitations
+
+- Measurements depend on image quality and the accuracy of manual annotations.
+- Projected image areas do not represent calibrated physical surface areas.
+- Image perspective and distortion may affect measurement results.
+- Audiometry findings are manually recorded by the examiner.
+- Each examination records otoscopic measurements and audiometry findings for one ear.
+
+OtoMeasure is intended to assist examination and documentation, not to provide automated medical diagnoses or replace clinical judgment.
+
+Image enhancement controls are intended to assist manual visual inspection.
+Adjustments may alter the appearance of anatomical features and should not
+be interpreted as improving diagnostic or measurement accuracy. Examiners
+should compare enhanced views with the original image when identifying
+annotation boundaries.
+
+Magnification enlarges the existing rendered image and does not recover
+anatomical detail beyond the available source image resolution.
+
+Fullscreen availability and clipboard image support depend on the browser
+and operating system. Clipboard images may be re-encoded before reaching
+the application. Direct file upload is recommended when preserving the
+original image file is important.
+
+The magnifier currently supports mouse and supported pen pointer input.
+Touch-based magnifier interaction is not supported.
+
+Stylus and multi-touch support depend on browser, operating system, and
+device compatibility. Stylus-specific input requires the browser to
+recognize the device as a pen pointer.
+
+Application-level touch filtering helps prevent accidental interactions
+during active pen strokes but does not guarantee hardware-level palm
+rejection.
+
+In standard mode, two-finger navigation can begin from an active annotation
+interaction or from unused space within the image canvas. Unfinished
+annotation interactions are cancelled when transitioning to multi-touch
+navigation, while completed annotations remain unchanged.
+
+Pressure-sensitive drawing and stylus-specific hardware shortcuts are not
+supported.
+
 ## Technology stack
 
-| Technology     | Purpose                               |
-| -------------- | ------------------------------------- |
-| React          | User interface                        |
-| TypeScript     | Type-safe development                 |
-| Vite           | Development server and build tooling  |
-| Tailwind CSS   | Styling and responsive layout         |
-| shadcn/ui      | UI components                         |
-| Base UI        | Accessible UI primitives              |
-| Konva          | Interactive canvas rendering          |
-| React Konva    | React integration for Konva           |
-| Lucide         | Icons                                 |
-| jsPDF          | PDF report generation                 |
-| Vitest         | Automated testing                     |
-| ESLint         | Static code analysis                  |
-| Prettier       | Code formatting                       |
-| GitHub Actions | Continuous integration and deployment |
-| GitHub Pages   | Application hosting                   |
+| Technology     | Purpose                                    |
+| -------------- | ------------------------------------------ |
+| React          | User interface                             |
+| TypeScript     | Type-safe development                      |
+| Vite           | Development server and build tooling       |
+| Tailwind CSS   | Styling and responsive layout              |
+| shadcn/ui      | UI components                              |
+| Base UI        | Accessible UI primitives                   |
+| Konva          | Interactive canvas rendering               |
+| React Konva    | React integration for Konva                |
+| Lucide         | Icons                                      |
+| jsPDF          | PDF report generation                      |
+| Vitest         | Automated testing                          |
+| ESLint         | Static analysis and convention enforcement |
+| Prettier       | Code formatting                            |
+| GitHub Actions | Continuous integration and deployment      |
+| GitHub Pages   | Application hosting                        |
 
 ## Getting started
 
@@ -111,35 +256,48 @@ Open the local URL displayed in the terminal.
 
 ## Development commands
 
-| Command             | Description                      |
-| ------------------- | -------------------------------- |
-| `pnpm dev`          | Start the development server     |
-| `pnpm build`        | Build the production application |
-| `pnpm preview`      | Preview the production build     |
-| `pnpm lint`         | Run ESLint                       |
-| `pnpm format`       | Format source files              |
-| `pnpm format:check` | Check code formatting            |
-| `pnpm test`         | Run automated tests              |
+| Command                         | Description                      |
+| ------------------------------- | -------------------------------- |
+| `pnpm dev`                      | Start the development server     |
+| `pnpm build`                    | Build the production application |
+| `pnpm preview`                  | Preview the production build     |
+| `pnpm lint`                     | Run ESLint                       |
+| `pnpm format`                   | Format project files             |
+| `pnpm format:check`             | Check code formatting            |
+| `pnpm group:declarations`       | Apply hook declaration grouping  |
+| `pnpm group:declarations:check` | Check hook declaration grouping  |
+| `pnpm test`                     | Run automated tests              |
 
 ## Project structure
 
 ```text
-src/
-├── assets/
-├── components/
-│   ├── layout/
-│   └── ui/
-├── features/
-│   ├── examination/
-│   ├── annotation/
-│   └── export/
-├── lib/
-├── App.tsx
-├── index.css
-└── main.tsx
+otomeasure/
+├── .github/
+│   └── workflows/
+├── public/
+├── scripts/
+│   └── group-declarations.mjs
+├── src/
+│   ├── assets/
+│   ├── components/
+│   │   ├── layout/
+│   │   └── ui/
+│   ├── features/
+│   │   ├── annotation/
+│   │   ├── audiometry/
+│   │   ├── examination/
+│   │   └── export/
+│   ├── hooks/
+│   ├── lib/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── README.md
 ```
 
-The application follows a feature-based architecture, separating examination setup, annotation interactions, measurement calculations, and export functionality.
+The application follows a feature-based architecture, separating examination management, annotation interactions, measurement calculations, audiometry findings, and export functionality.
 
 ## Keyboard shortcuts
 
@@ -150,6 +308,7 @@ The application follows a feature-based architecture, separating examination set
 | Freehand                    | F                    |
 | Polygon                     | P                    |
 | Ellipse                     | E                    |
+| Toggle magnifier            | M                    |
 | Finish polygon              | Enter                |
 | Remove polygon point        | Backspace            |
 | Cancel or exit editing      | Esc                  |
@@ -159,7 +318,34 @@ The application follows a feature-based architecture, separating examination set
 | Alternative redo            | Ctrl/Cmd + Y         |
 | Constrain ellipse or resize | Shift + drag         |
 
-Drawing tool shortcuts are available when the image canvas is focused.
+Tool selection, magnifier, and annotation deletion shortcuts require focus
+on the image canvas.
+
+## Input modes and gestures
+
+| Interaction               | Standard mode        | Pen-only mode |
+| ------------------------- | -------------------- | ------------- |
+| Mouse annotation          | Supported            | Disabled      |
+| Stylus annotation         | Supported            | Supported     |
+| Single-finger annotation  | Supported            | Disabled      |
+| Mouse panning             | Pan tool             | Pan tool      |
+| Single-finger panning     | Pan tool             | Any tool      |
+| Two-finger pinch-to-zoom  | Supported transition | Supported     |
+| Two-finger panning        | Supported transition | Supported     |
+| Touch during a pen stroke | Ignored              | Ignored       |
+
+Standard mode is selected by default. Pen-only mode is intended for
+examiners who prefer using a compatible stylus for annotation while
+navigating the image with touch gestures.
+
+The first two registered touch pointers control pinch-to-zoom and panning.
+Additional touch pointers are tracked without directly affecting viewport
+transformations. When a controlling pointer is released, the next available
+pointer takes its place.
+
+When only one tracked touch pointer remains, it continues navigating the
+viewport. Normal annotation input resumes after all tracked touch pointers
+are released.
 
 ## Testing
 
@@ -170,9 +356,32 @@ Automated tests cover:
 - Boundary validation.
 - Annotation containment and overlap detection.
 - Measurement calculations.
-- Viewport transformations.
+- Viewport and pointer coordinate transformations.
 - Keyboard shortcut handling.
-- Export data and formatting.
+- Patient information validation and normalization.
+- Audiometry validation, normalization, and state transitions.
+- Examination-side-specific audiometry validation.
+- Exclusion of unexamined ear findings from export data.
+- Examination export snapshot creation and validation.
+- Export data normalization and snapshot independence.
+- CSV formatting and numerical precision.
+- CSV spreadsheet formula injection mitigation.
+- PDF report generation and pagination.
+- Export filename generation and sanitization.
+- Image enhancement defaults and independent settings initialization.
+- Image enhancement adjustment normalization and range validation.
+- Image enhancement filter generation.
+- Active enhancement detection.
+- Magnifier settings initialization and supported magnification validation.
+- Magnifier coordinate conversion and effective scale calculations.
+- Magnifier viewport placement and image boundary detection.
+- Clipboard image extraction, fallback handling, and non-image filtering.
+- Annotation input settings and independent settings initialization.
+- Pointer type normalization and input mode routing.
+- Pointer routing during active pen interactions.
+- Touch gesture midpoint, distance, and translation calculations.
+- Pinch scale factor calculations and invalid distance handling.
+- Annotation UUID generation and insecure-context fallback compatibility.
 
 Run the test suite:
 
@@ -182,18 +391,47 @@ pnpm test
 
 ## Privacy
 
-OtoMeasure processes examination images locally in the browser.
+OtoMeasure processes examination images and examination information locally in the browser.
 
-- Examination images are not uploaded to a server.
+- Examination images and examination information are not uploaded to a server.
 - No account or authentication is required.
+- Patient information and audiometry findings are retained in memory during the examination session.
 - Examination data is not persistently stored by the application.
 - Exported examination files are downloaded directly to the user's device.
+- PDF and CSV exports include recorded patient information and audiometry findings.
+- Patient initials are automatically included in export filenames when provided.
+- PNG exports do not add patient information to the image itself, but the original image may contain identifying information.
+
+Exported files may contain confidential examination information. Omitting patient initials does not guarantee that an exported file is anonymous.
+
+Users are responsible for the appropriate handling, sharing, and storage of examination data and exported files.
+
+Clipboard image handling is limited to user-initiated paste events during
+examination setup. Pasted images are processed locally using the same
+validation pipeline as uploaded images.
 
 ## Deployment
 
 OtoMeasure is deployed to GitHub Pages through GitHub Actions.
 
-The automated workflow validates formatting, linting, tests, and production builds before deploying changes from the main branch.
+The automated workflow validates:
+
+- Code formatting.
+- Declaration grouping.
+- ESLint rules.
+- Unit tests.
+- Production builds.
+
+Pull requests targeting the main branch or release branches undergo validation. Production deployment is restricted to the main branch outside pull request events.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and notable changes
+across application versions.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines, coding conventions, project organization, validation requirements, and the Git workflow.
 
 ## Author
 

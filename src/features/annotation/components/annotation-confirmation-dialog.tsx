@@ -21,6 +21,7 @@ interface AnnotationConfirmationDialogProps {
   variant?: 'delete' | 'leave'
   onCancel: () => void
   onConfirm: () => void
+  onCloseComplete: () => void
 }
 
 export function AnnotationConfirmationDialog({
@@ -31,6 +32,7 @@ export function AnnotationConfirmationDialog({
   variant = 'delete',
   onCancel,
   onConfirm,
+  onCloseComplete,
 }: AnnotationConfirmationDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -42,6 +44,11 @@ export function AnnotationConfirmationDialog({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onCancel()
+        }
+      }}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) {
+          onCloseComplete()
         }
       }}
     >

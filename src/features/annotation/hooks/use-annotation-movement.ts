@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
-import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
-
 import {
   constrainAnnotationTranslation,
   getPointDistance,
@@ -11,9 +9,10 @@ import {
   resizeAnnotation,
   translateAnnotation,
 } from '../utils/geometry'
-
 import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
-import { screenToImagePoint } from '../utils/viewport'
+import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
+
+import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
 
 const MOVEMENT_THRESHOLD = 4
 
@@ -70,11 +69,8 @@ export function useAnnotationMovement({
   const sessionRef = useRef<MovementSession | null>(null)
 
   const [preview, setPreview] = useState<Annotation | null>(null)
-
   const [isMoving, setIsMoving] = useState(false)
-
   const [isResizing, setIsResizing] = useState(false)
-
   const [isEditingVertex, setIsEditingVertex] = useState(false)
 
   const cancelMovement = useCallback(() => {
@@ -137,13 +133,8 @@ export function useAnnotationMovement({
     }
   }, [enabled, selectedAnnotationId, cancelMovement, onEscape])
 
-  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point {
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    return {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+  function getScreenPoint(event: ReactPointerEvent<HTMLDivElement>): Point | null {
+    return getPointerScreenPoint(event, width, height)
   }
 
   function getUpdatedAnnotation(
@@ -204,6 +195,8 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
+    if (!point) return
+
     const vertexIndex = selectedAnnotationId && isVertexEditMode ? getVertexIndex(point) : null
 
     const resizeHandle = selectedAnnotationId && !isVertexEditMode ? getResizeHandle(point) : null
@@ -253,6 +246,12 @@ export function useAnnotationMovement({
 
     const point = getScreenPoint(event)
 
+    if (!point) {
+      cancelMovement()
+
+      return
+    }
+
     if (getPointDistance(session.start, point) >= MOVEMENT_THRESHOLD) {
       session.moved = true
     }
@@ -279,6 +278,12 @@ export function useAnnotationMovement({
     }
 
     const point = getScreenPoint(event)
+
+    if (!point) {
+      cancelMovement()
+
+      return
+    }
 
     const hasMoved = session.moved || getPointDistance(session.start, point) >= MOVEMENT_THRESHOLD
 

@@ -1,10 +1,9 @@
 import { Group, Rect } from 'react-konva'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+import { getResizeHandlePositions } from '../utils/geometry'
 
 import type { Annotation, ResizeHandle } from '../types/annotation'
-
-import { getResizeHandlePositions } from '../utils/geometry'
 
 interface AnnotationResizeHandlesProps {
   annotation: Annotation
@@ -18,11 +17,8 @@ export function AnnotationResizeHandles({ annotation, scale }: AnnotationResizeH
   if (scale <= 0) return null
 
   const color = ANNOTATION_COLORS[annotation.target]
-
   const positions = getResizeHandlePositions(annotation)
-
   const size = HANDLE_SIZE / scale
-
   const handles = Object.entries(positions) as [ResizeHandle, { x: number; y: number }][]
 
   return (

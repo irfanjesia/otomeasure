@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { ELLIPSE_MIN_AREA, ELLIPSE_MIN_RADIUS } from '../constants/annotation'
+import { createAnnotationId } from '../utils/annotation-id'
+import { getEllipseArea, getEllipseGeometry } from '../utils/geometry'
 
 import type { AnnotationTarget, EllipseAnnotation, Point } from '../types/annotation'
-
-import { getEllipseArea, getEllipseGeometry } from '../utils/geometry'
 
 interface EllipseSession {
   pointerId: number
@@ -22,7 +22,7 @@ export function useEllipseDrawing() {
     if (sessionRef.current) return
 
     const annotation: EllipseAnnotation = {
-      id: crypto.randomUUID(),
+      id: createAnnotationId(),
       type: 'ellipse',
       target,
       center: point,

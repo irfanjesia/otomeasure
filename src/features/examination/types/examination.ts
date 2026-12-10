@@ -1,5 +1,7 @@
 export type EarSide = 'left' | 'right'
 
+export type ExaminationStep = 'setup' | 'otoscopy' | 'audiometry' | 'summary'
+
 export interface ExaminationImage {
   file: File
   width: number
@@ -14,4 +16,21 @@ export interface ExaminationData {
 export interface ReadyExamination {
   earSide: EarSide
   image: ExaminationImage
+}
+
+export type PatientSex = 'male' | 'female' | 'other' | 'unknown'
+
+export type PatientAgeUnit = 'years' | 'months'
+
+export interface PatientInformation {
+  initials: string
+  age: number | null
+  ageUnit: PatientAgeUnit
+  sex: PatientSex | null
+}
+
+export interface ExaminationInformation {
+  patient: PatientInformation
+  examinationDate: string
+  notes: string
 }

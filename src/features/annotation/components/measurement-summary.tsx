@@ -1,28 +1,16 @@
-import type { Ref } from 'react'
-import { Download } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 import { ANNOTATION_COLORS } from '../constants/annotation'
+import { formatPercentage } from '../utils/measurement-format'
 
 import type { MeasurementResult } from '../types/measurement'
-
-import { formatPercentage } from '../utils/measurement-format'
 
 interface MeasurementSummaryProps {
   measurement: MeasurementResult
   isInteractionActive: boolean
-  onExport: () => void
-  exportButtonRef?: Ref<HTMLButtonElement>
 }
 
-export function MeasurementSummary({
-  measurement,
-  isInteractionActive,
-  onExport,
-  exportButtonRef,
-}: MeasurementSummaryProps) {
+export function MeasurementSummary({ measurement, isInteractionActive }: MeasurementSummaryProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
   const statusMessage = isInteractionActive
@@ -52,27 +40,13 @@ export function MeasurementSummary({
 
         <p className="text-xs font-medium text-muted-foreground">Total perforation</p>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p
-            className={`text-3xl font-semibold tracking-tight tabular-nums ${
-              data ? 'text-primary' : 'text-muted-foreground'
-            }`}
-          >
-            {data ? formatPercentage(data.perforationPercentage) : '—'}
-          </p>
-
-          <Button
-            ref={exportButtonRef}
-            size="sm"
-            disabled={!data}
-            onClick={onExport}
-            aria-haspopup="dialog"
-            aria-label="Export examination result"
-          >
-            <Download data-icon="inline-start" aria-hidden="true" />
-            Export
-          </Button>
-        </div>
+        <p
+          className={`text-3xl font-semibold tracking-tight tabular-nums ${
+            data ? 'text-primary' : 'text-muted-foreground'
+          }`}
+        >
+          {data ? formatPercentage(data.perforationPercentage) : '—'}
+        </p>
 
         {data ? (
           <div
