@@ -452,6 +452,17 @@ export function AnnotationCanvas({
                 : 'Click or tap an annotation to select'
     : canvasMessage
 
+  const instructionMessage =
+    canRender && instruction
+      ? touchNavigation.isPinching
+        ? 'Pinch to zoom'
+        : touchNavigation.isNavigating
+          ? 'Panning image'
+          : annotationInput.mode === 'pen-only'
+            ? `Pen only · ${instruction}`
+            : instruction
+      : ''
+
   return (
     <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
@@ -645,18 +656,16 @@ export function AnnotationCanvas({
           />
         )}
 
-        {canRender && instruction && (
+        <div role="status" aria-atomic="true" className="sr-only">
+          {instructionMessage}
+        </div>
+
+        {instructionMessage && (
           <div
-            role="status"
+            aria-hidden="true"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {touchNavigation.isPinching
-              ? 'Pinch to zoom'
-              : touchNavigation.isNavigating
-                ? 'Panning image'
-                : annotationInput.mode === 'pen-only'
-                  ? `Pen only · ${instruction}`
-                  : instruction}
+            {instructionMessage}
           </div>
         )}
       </div>

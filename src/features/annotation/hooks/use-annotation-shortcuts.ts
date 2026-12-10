@@ -26,18 +26,19 @@ export function useAnnotationShortcuts({
         return
       }
 
+      const isCanvasFocused =
+        document.activeElement?.hasAttribute('data-annotation-canvas') === true
+
+      if (!isCanvasFocused) return
+
       const key = event.key.toUpperCase()
 
       const matchingTool = TOOL_SHORTCUTS.find(([, shortcut]) => shortcut === key)
 
       if (matchingTool) {
-        const isCanvasFocused =
-          document.activeElement?.hasAttribute('data-annotation-canvas') === true
-
-        if (!isCanvasFocused) return
-
         event.preventDefault()
         onToolChange(matchingTool[0])
+
         return
       }
 

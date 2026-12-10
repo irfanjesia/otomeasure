@@ -68,8 +68,8 @@ export function KeyboardShortcutsDialog() {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
 
           <DialogDescription>
-            Focus the image canvas to use drawing and viewing shortcuts. Use Ctrl on Windows or
-            Linux and Cmd on macOS.
+            Focus the image canvas to use tool selection, magnifier, and annotation deletion
+            shortcuts. Use Ctrl on Windows or Linux and Cmd on macOS.
           </DialogDescription>
         </DialogHeader>
 

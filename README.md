@@ -317,7 +317,8 @@ The application follows a feature-based architecture, separating examination man
 | Alternative redo            | Ctrl/Cmd + Y         |
 | Constrain ellipse or resize | Shift + drag         |
 
-Drawing and viewing shortcuts are available when the image canvas is focused.
+Tool selection, magnifier, and annotation deletion shortcuts require focus
+on the image canvas.
 
 ## Input modes and gestures
 
