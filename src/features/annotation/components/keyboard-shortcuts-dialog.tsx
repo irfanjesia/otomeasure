@@ -55,6 +55,7 @@ export function KeyboardShortcutsDialog() {
           <Button
             variant="ghost"
             size="icon"
+            className="size-11 lg:size-8"
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts"
           />
@@ -68,8 +69,8 @@ export function KeyboardShortcutsDialog() {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
 
           <DialogDescription>
-            Focus the image canvas to use drawing and viewing shortcuts. Use Ctrl on Windows or
-            Linux and Cmd on macOS.
+            Focus the image canvas to use tool selection, magnifier, and annotation deletion
+            shortcuts. Use Ctrl on Windows or Linux and Cmd on macOS.
           </DialogDescription>
         </DialogHeader>
 

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft, Maximize, Minimize } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useFullscreen } from '@/hooks/use-fullscreen'
 
-import { ExaminationProgress } from '@/features/examination/components/examination-progress'
+import { ExaminationStepLayout } from '@/features/examination/components/examination-step-layout'
+import { ExaminationStepNavigation } from '@/features/examination/components/examination-step-navigation'
 
 import type { ReadyExamination } from '@/features/examination/types/examination'
 
@@ -86,8 +87,14 @@ export function AnnotationWorkspace({
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [isShowingOriginal, setIsShowingOriginal] = useState(false)
   const [isViewportNavigating, setIsViewportNavigating] = useState(false)
+  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
+    isActive: false,
+    canUndo: false,
+    canRedo: false,
+  })
 
   const {
     annotations,
@@ -107,12 +114,7 @@ export function AnnotationWorkspace({
   } = annotationState
 
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
-
-  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
-    isActive: false,
-    canUndo: false,
-    canRedo: false,
-  })
+  const confirmedActionRef = useRef<ConfirmationAction | null>(null)
 
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
@@ -129,6 +131,13 @@ export function AnnotationWorkspace({
   } = useFullscreen<HTMLDivElement>({
     targetDocument: true,
   })
+
+  function openConfirmation(action: ConfirmationAction) {
+    if (confirmationAction !== null) return
+
+    setConfirmationAction(action)
+    setIsConfirmationOpen(true)
+  }
 
   function handleAnnotationSelect(id: string) {
     if (hiddenAnnotationIds.has(id)) return
@@ -239,7 +248,7 @@ export function AnnotationWorkspace({
     if (!annotation) return
 
     if (annotation.target === 'membrane') {
-      setConfirmationAction({
+      openConfirmation({
         type: 'delete-membrane',
         id,
       })
@@ -262,7 +271,7 @@ export function AnnotationWorkspace({
   function handleClearAnnotations() {
     if (annotations.length === 0) return
 
-    setConfirmationAction({
+    openConfirmation({
       type: 'clear-all',
     })
   }
@@ -323,7 +332,12 @@ export function AnnotationWorkspace({
   }
 
   function handleNext() {
-    if (draftHistory.isActive || measurement.status !== 'ready' || confirmationAction !== null) {
+    if (
+      draftHistory.isActive ||
+      isViewportNavigating ||
+      measurement.status !== 'ready' ||
+      confirmationAction !== null
+    ) {
       return
     }
 
@@ -335,7 +349,7 @@ export function AnnotationWorkspace({
       annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
 
     if (hasAnnotationHistory) {
-      setConfirmationAction({
+      openConfirmation({
         type: 'leave-examination',
       })
 
@@ -346,15 +360,25 @@ export function AnnotationWorkspace({
   }
 
   function handleConfirmationCancel() {
-    setConfirmationAction(null)
+    setIsConfirmationOpen(false)
   }
 
   function handleConfirmationConfirm() {
-    if (!confirmationAction) return
+    if (!confirmationAction || !isConfirmationOpen) return
 
-    const action = confirmationAction
+    confirmedActionRef.current = confirmationAction
+
+    setIsConfirmationOpen(false)
+  }
+
+  function handleConfirmationCloseComplete() {
+    const action = confirmedActionRef.current
+
+    confirmedActionRef.current = null
 
     setConfirmationAction(null)
+
+    if (!action) return
 
     switch (action.type) {
       case 'delete-membrane':
@@ -451,59 +475,87 @@ export function AnnotationWorkspace({
     onAnnotationDelete: handleDeleteAnnotation,
   })
 
+  const isNextDisabled =
+    draftHistory.isActive ||
+    isViewportNavigating ||
+    measurement.status !== 'ready' ||
+    confirmationAction !== null
+
   return (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:flex-1 lg:gap-3 lg:py-3 xl:px-8 [html:fullscreen_&]:max-w-none">
-      <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={handleBack}
-          aria-label="Back to examination setup"
-          className="row-span-2"
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="col-start-2 row-start-1 text-lg font-semibold tracking-tight focus:outline-none sm:text-2xl"
-        >
-          Examination workspace
-        </h1>
-
-        <div className="col-start-2 row-start-2 flex min-w-0 items-center gap-2">
-          <p
-            className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-            title={image.file.name}
+    <ExaminationStepLayout
+      currentStep="otoscopy"
+      title="Examination workspace"
+      className="[html:fullscreen_&]:max-w-none"
+      contentClassName="gap-4"
+      showProgress={!isFullscreen}
+      header={
+        <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+          <h1
+            tabIndex={-1}
+            data-page-heading
+            className="col-start-1 row-start-1 text-2xl font-semibold tracking-tight focus:outline-none sm:text-3xl"
           >
-            {image.file.name}
-          </p>
+            Examination workspace
+          </h1>
 
-          <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
-            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+            <p
+              className="min-w-0 flex-1 truncate text-sm text-muted-foreground sm:text-base"
+              title={image.file.name}
+            >
+              {image.file.name}
+            </p>
+
+            <div className="shrink-0 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary sm:hidden">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
           </div>
-        </div>
 
-        <div className="col-start-3 row-span-2 row-start-1 flex items-center gap-2">
-          <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
-            {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+          <div className="col-start-2 row-start-1 flex items-center gap-2 sm:row-span-2">
+            <div className="hidden rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary sm:block">
+              {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+            </div>
+
+            {isFullscreenSupported && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              >
+                {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              </Button>
+            )}
           </div>
-
-          {isFullscreenSupported && (
+        </header>
+      }
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
             <Button
               variant="outline"
-              size="icon"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              disabled={isViewportNavigating || confirmationAction !== null}
+              onClick={handleBack}
+              aria-label="Back to examination setup"
             >
-              {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
             </Button>
-          )}
-        </div>
-      </header>
-
+          }
+          primaryAction={
+            <Button
+              disabled={isNextDisabled}
+              onClick={handleNext}
+              aria-label="Continue to audiometry examination"
+            >
+              Next
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
       {fullscreenError && (
         <div
           role="alert"
@@ -516,10 +568,6 @@ export function AnnotationWorkspace({
           </Button>
         </div>
       )}
-
-      <div className="mx-auto w-full max-w-xl shrink-0">
-        <ExaminationProgress currentStep="otoscopy" />
-      </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
         <AnnotationInputModeSelector
@@ -535,15 +583,17 @@ export function AnnotationWorkspace({
         </p>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:min-h-90 lg:flex-1 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 xl:min-h-100 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
-        <AnnotationToolbar
-          activeTool={activeTool}
-          onToolChange={handleToolChange}
-          canUndo={canPerformUndo}
-          canRedo={canPerformRedo}
-          onUndo={handleUndo}
-          onRedo={handleRedo}
-        />
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)_280px] lg:gap-3 xl:grid-cols-[auto_minmax(0,1fr)_300px] xl:gap-4">
+        <div className="sticky top-18 z-10 self-start [html:fullscreen_&]:top-4">
+          <AnnotationToolbar
+            activeTool={activeTool}
+            onToolChange={handleToolChange}
+            canUndo={canPerformUndo}
+            canRedo={canPerformRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
+        </div>
 
         <div className="rounded-xl border bg-card p-3 lg:hidden">
           <p className="mb-2 text-sm font-medium">Annotation target</p>
@@ -557,7 +607,7 @@ export function AnnotationWorkspace({
           />
         </div>
 
-        <div className="min-h-0 min-w-0 lg:h-full">
+        <div className="min-w-0">
           <AnnotationCanvas
             examinationImage={image}
             imageEnhancement={displayedImageEnhancement}
@@ -577,17 +627,15 @@ export function AnnotationWorkspace({
           />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
-          <div className="shrink-0 lg:pr-1 lg:pl-px">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="shrink-0">
             <MeasurementSummary
               measurement={measurement}
               isInteractionActive={draftHistory.isActive}
-              isNextDisabled={confirmationAction !== null}
-              onNext={handleNext}
             />
           </div>
 
-          <div className="grid min-h-0 min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-1 lg:scrollbar-thin lg:flex-col lg:items-stretch lg:overflow-y-auto lg:p-px lg:pr-1 lg:*:shrink-0">
+          <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-col lg:items-stretch">
             <ImageEnhancementPanel
               settings={imageEnhancement}
               isEnhanced={isImageEnhanced}
@@ -624,14 +672,15 @@ export function AnnotationWorkspace({
       </div>
 
       <AnnotationConfirmationDialog
-        open={confirmationAction !== null}
+        open={isConfirmationOpen}
         title={confirmationContent?.title ?? ''}
         description={confirmationContent?.description ?? ''}
         confirmLabel={confirmationContent?.confirmLabel ?? ''}
         variant={confirmationContent?.variant}
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
+        onCloseComplete={handleConfirmationCloseComplete}
       />
-    </div>
+    </ExaminationStepLayout>
   )
 }

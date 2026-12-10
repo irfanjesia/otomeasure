@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
 
-import { AnnotationWorkspace } from '@/features/annotation/components/annotation-workspace'
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 import { createImageEnhancementSettings } from '@/features/annotation/utils/image-enhancement'
@@ -13,13 +12,31 @@ import { createExaminationInformation } from '../utils/examination-information'
 
 import type { ExaminationStep, ReadyExamination } from '../types/examination'
 
-import { AudiometryStep } from './audiometry-step'
-import { ExaminationSummary } from './examination-summary'
+import { ExaminationStepContent } from './examination-step-content'
+import { ExaminationStepLoading } from './examination-step-loading'
+
+const AnnotationWorkspace = lazy(() =>
+  import('@/features/annotation/components/annotation-workspace').then((module) => ({
+    default: module.AnnotationWorkspace,
+  })),
+)
+
+const AudiometryStep = lazy(() =>
+  import('./audiometry-step').then((module) => ({
+    default: module.AudiometryStep,
+  })),
+)
 
 interface ExaminationSessionProps {
   examination: ReadyExamination
   onBack: () => void
 }
+
+const ExaminationSummary = lazy(() =>
+  import('./examination-summary').then((module) => ({
+    default: module.ExaminationSummary,
+  })),
+)
 
 type SessionStep = Exclude<ExaminationStep, 'setup'>
 
@@ -31,8 +48,6 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const [imageEnhancement, setImageEnhancement] = useState(createImageEnhancementSettings)
   const [annotationInput, setAnnotationInput] = useState(createAnnotationInputSettings)
 
-  const sessionRef = useRef<HTMLDivElement>(null)
-
   const annotationState = useAnnotations()
   const measurement = useMeasurement(
     annotationState.annotations,
@@ -40,52 +55,51 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     examination.image.height,
   )
 
-  useEffect(() => {
-    sessionRef.current?.querySelector<HTMLElement>('[data-page-heading]')?.focus()
-  }, [currentStep])
-
   return (
     <AppLayout workspaceMode={currentStep === 'otoscopy'}>
-      <div ref={sessionRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {currentStep === 'otoscopy' && (
-          <AnnotationWorkspace
-            examination={examination}
-            annotationState={annotationState}
-            measurement={measurement}
-            hiddenAnnotationIds={hiddenAnnotationIds}
-            setHiddenAnnotationIds={setHiddenAnnotationIds}
-            imageEnhancement={imageEnhancement}
-            setImageEnhancement={setImageEnhancement}
-            annotationInput={annotationInput}
-            setAnnotationInput={setAnnotationInput}
-            onBack={onBack}
-            onNext={() => setCurrentStep('audiometry')}
-          />
-        )}
+      <Suspense fallback={<ExaminationStepLoading step={currentStep} />}>
+        <ExaminationStepContent key={currentStep}>
+          {currentStep === 'otoscopy' && (
+            <AnnotationWorkspace
+              examination={examination}
+              annotationState={annotationState}
+              measurement={measurement}
+              hiddenAnnotationIds={hiddenAnnotationIds}
+              setHiddenAnnotationIds={setHiddenAnnotationIds}
+              imageEnhancement={imageEnhancement}
+              setImageEnhancement={setImageEnhancement}
+              annotationInput={annotationInput}
+              setAnnotationInput={setAnnotationInput}
+              onBack={onBack}
+              onNext={() => setCurrentStep('audiometry')}
+            />
+          )}
 
-        {currentStep === 'audiometry' && (
-          <AudiometryStep
-            information={audiometry}
-            onInformationChange={setAudiometry}
-            onBack={() => setCurrentStep('otoscopy')}
-            onNext={() => setCurrentStep('summary')}
-          />
-        )}
+          {currentStep === 'audiometry' && (
+            <AudiometryStep
+              earSide={examination.earSide}
+              information={audiometry}
+              onInformationChange={setAudiometry}
+              onBack={() => setCurrentStep('otoscopy')}
+              onNext={() => setCurrentStep('summary')}
+            />
+          )}
 
-        {currentStep === 'summary' && (
-          <ExaminationSummary
-            examination={examination}
-            information={information}
-            audiometry={audiometry}
-            annotations={annotationState.annotations}
-            measurement={measurement}
-            onInformationChange={setInformation}
-            onBack={() => setCurrentStep('audiometry')}
-            onEditOtoscopy={() => setCurrentStep('otoscopy')}
-            onEditAudiometry={() => setCurrentStep('audiometry')}
-          />
-        )}
-      </div>
+          {currentStep === 'summary' && (
+            <ExaminationSummary
+              examination={examination}
+              information={information}
+              audiometry={audiometry}
+              annotations={annotationState.annotations}
+              measurement={measurement}
+              onInformationChange={setInformation}
+              onBack={() => setCurrentStep('audiometry')}
+              onEditOtoscopy={() => setCurrentStep('otoscopy')}
+              onEditAudiometry={() => setCurrentStep('audiometry')}
+            />
+          )}
+        </ExaminationStepContent>
+      </Suspense>
     </AppLayout>
   )
 }

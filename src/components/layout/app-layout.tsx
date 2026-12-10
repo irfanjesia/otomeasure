@@ -12,26 +12,14 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
   return (
-    <div
-      className={cn(
-        'flex min-h-dvh flex-col bg-background',
-        workspaceMode && 'lg:h-dvh lg:overflow-hidden',
-        workspaceMode && '[html:fullscreen_&]:h-dvh',
-      )}
-    >
-      <div className={cn('shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <div
+        className={cn('sticky top-0 z-30 shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}
+      >
         <AppHeader />
       </div>
 
-      <main
-        className={cn(
-          'flex min-w-0 flex-1 flex-col',
-          workspaceMode && 'lg:min-h-0 lg:overflow-y-auto',
-          workspaceMode && '[html:fullscreen_&]:min-h-0 [html:fullscreen_&]:overflow-y-auto',
-        )}
-      >
-        {children}
-      </main>
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
 
       <div className={cn('shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
         <AppFooter />

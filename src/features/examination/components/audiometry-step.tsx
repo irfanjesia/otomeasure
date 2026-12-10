@@ -10,9 +10,13 @@ import {
 
 import type { AudiometryInformation } from '@/features/audiometry/types/audiometry'
 
-import { ExaminationProgress } from './examination-progress'
+import type { EarSide } from '../types/examination'
+
+import { ExaminationStepLayout } from './examination-step-layout'
+import { ExaminationStepNavigation } from './examination-step-navigation'
 
 interface AudiometryStepProps {
+  earSide: EarSide
   information: AudiometryInformation
   onInformationChange: (information: AudiometryInformation) => void
   onBack: () => void
@@ -20,12 +24,13 @@ interface AudiometryStepProps {
 }
 
 export function AudiometryStep({
+  earSide,
   information,
   onInformationChange,
   onBack,
   onNext,
 }: AudiometryStepProps) {
-  const errors = validateAudiometryInformation(information)
+  const errors = validateAudiometryInformation(information, earSide)
   const isValid = Object.keys(errors).length === 0
 
   const isNotRecorded = information.status === 'not-recorded' && information.notes.trim() === ''
@@ -33,44 +38,34 @@ export function AudiometryStep({
   function handleNext() {
     if (!isValid) return
 
-    onInformationChange(normalizeAudiometryInformation(information))
+    onInformationChange(normalizeAudiometryInformation(information, earSide))
 
     onNext()
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <header className="space-y-1">
-        <h1
-          tabIndex={-1}
-          data-page-heading
-          className="text-2xl font-semibold tracking-tight focus:outline-none"
-        >
-          Audiometry examination
-        </h1>
-
-        <p className="text-sm text-muted-foreground">
-          Record the audiometry findings determined by the examiner.
-        </p>
-      </header>
-
-      <div className="mx-auto w-full max-w-xl">
-        <ExaminationProgress currentStep="audiometry" />
-      </div>
-
-      <AudiometryForm information={information} onChange={onInformationChange} />
-
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="outline" onClick={onBack}>
-          <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-          Back
-        </Button>
-
-        <Button disabled={!isValid} onClick={handleNext}>
-          {isNotRecorded ? 'Skip audiometry' : 'Next'}
-          <ArrowRight data-icon="inline-end" aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
+    <ExaminationStepLayout
+      currentStep="audiometry"
+      title="Audiometry examination"
+      description={`Record audiometry findings for the ${earSide} ear as determined by the examiner.`}
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
+            <Button variant="outline" onClick={onBack}>
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Button>
+          }
+          primaryAction={
+            <Button disabled={!isValid} onClick={handleNext}>
+              {isNotRecorded ? 'Skip audiometry' : 'Next'}
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
+      <AudiometryForm earSide={earSide} information={information} onChange={onInformationChange} />
+    </ExaminationStepLayout>
   )
 }

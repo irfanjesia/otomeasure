@@ -7,6 +7,7 @@ import {
   getTouchDistance,
   getTouchMidpoint,
 } from '../utils/touch-navigation'
+import { getPointerScreenPoint } from '../utils/viewport'
 
 import type { Point } from '../types/annotation'
 
@@ -23,7 +24,7 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
   const [pointerCount, setPointerCount] = useState(0)
 
   const isNavigating = pointerCount > 0
-  const isPinching = pointerCount === 2
+  const isPinching = pointerCount >= 2
 
   function hasActiveNavigation(): boolean {
     return pointersRef.current.size > 0
@@ -34,16 +35,7 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
   }
 
   function getPointerPosition(event: ReactPointerEvent<HTMLDivElement>): Point | null {
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    if (bounds.width <= 0 || bounds.height <= 0 || width <= 0 || height <= 0) {
-      return null
-    }
-
-    return {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+    return getPointerScreenPoint(event, width, height)
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -61,7 +53,7 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
   function registerPointer(pointerId: number, position: Point, element: HTMLDivElement): boolean {
     const pointers = pointersRef.current
 
-    if (pointers.has(pointerId) || pointers.size >= 2) {
+    if (pointers.has(pointerId)) {
       return false
     }
 
@@ -85,7 +77,7 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
 
     event.preventDefault()
 
-    const previousPoints = [...pointers.values()]
+    const previousEntries = [...pointers.entries()].slice(0, 2)
 
     pointers.set(event.pointerId, position)
 
@@ -99,19 +91,26 @@ export function useTouchNavigation({ width, height, onPan, onZoom }: UseTouchNav
       return
     }
 
-    const currentPoints = [...pointers.values()]
+    const [previousFirst, previousSecond] = previousEntries
 
-    const [previousFirst, previousSecond] = previousPoints
-    const [currentFirst, currentSecond] = currentPoints
+    if (!previousFirst || !previousSecond) return
 
-    if (!previousFirst || !previousSecond || !currentFirst || !currentSecond) {
+    const [firstId, firstPosition] = previousFirst
+    const [secondId, secondPosition] = previousSecond
+
+    if (event.pointerId !== firstId && event.pointerId !== secondId) {
       return
     }
 
-    const previousMidpoint = getTouchMidpoint(previousFirst, previousSecond)
+    const currentFirst = pointers.get(firstId)
+    const currentSecond = pointers.get(secondId)
+
+    if (!currentFirst || !currentSecond) return
+
+    const previousMidpoint = getTouchMidpoint(firstPosition, secondPosition)
     const currentMidpoint = getTouchMidpoint(currentFirst, currentSecond)
 
-    const previousDistance = getTouchDistance(previousFirst, previousSecond)
+    const previousDistance = getTouchDistance(firstPosition, secondPosition)
     const currentDistance = getTouchDistance(currentFirst, currentSecond)
 
     const factor = getPinchScaleFactor(previousDistance, currentDistance)

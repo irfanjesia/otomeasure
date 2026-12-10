@@ -1,3 +1,5 @@
+import type { EarSide } from '@/features/examination/types/examination'
+
 import { MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
 
 import type {
@@ -68,17 +70,20 @@ export function normalizeEarAudiometryResult(result: EarAudiometryResult): EarAu
 
 export function normalizeAudiometryInformation(
   information: AudiometryInformation,
+  earSide: EarSide,
 ): AudiometryInformation {
   const isPerformed = information.status === 'performed'
 
   return {
     ...information,
-    left: isPerformed
-      ? normalizeEarAudiometryResult(information.left)
-      : createEarAudiometryResult(),
-    right: isPerformed
-      ? normalizeEarAudiometryResult(information.right)
-      : createEarAudiometryResult(),
+    left:
+      isPerformed && earSide === 'left'
+        ? normalizeEarAudiometryResult(information.left)
+        : createEarAudiometryResult(),
+    right:
+      isPerformed && earSide === 'right'
+        ? normalizeEarAudiometryResult(information.right)
+        : createEarAudiometryResult(),
     notes: information.notes.trim(),
   }
 }
@@ -89,22 +94,21 @@ export type AudiometryInformationErrors = Partial<
 
 export function validateAudiometryInformation(
   information: AudiometryInformation,
+  earSide: EarSide,
 ): AudiometryInformationErrors {
   const errors: AudiometryInformationErrors = {}
 
   if (information.status === 'performed') {
-    const { left, right } = information
+    const result = information[earSide]
 
-    if (left.classification === null && right.classification === null) {
-      errors.findings = 'Select a hearing classification for at least one ear.'
+    if (result.classification === null) {
+      errors.findings = 'Select a hearing classification for the examined ear.'
     }
 
-    if (left.degree !== null && !hasHearingLoss(left.classification)) {
-      errors.leftDegree = 'Degree requires a hearing loss classification.'
-    }
+    if (result.degree !== null && !hasHearingLoss(result.classification)) {
+      const degreeKey = earSide === 'left' ? 'leftDegree' : 'rightDegree'
 
-    if (right.degree !== null && !hasHearingLoss(right.classification)) {
-      errors.rightDegree = 'Degree requires a hearing loss classification.'
+      errors[degreeKey] = 'Degree requires a hearing loss classification.'
     }
   }
 

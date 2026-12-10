@@ -15,17 +15,13 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
+import { useCanvasMagnifier } from '../hooks/use-canvas-magnifier'
+import { useCanvasPointerRouting } from '../hooks/use-canvas-pointer-routing'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
-import { getPointerInteraction, normalizePointerType } from '../utils/input'
-import {
-  createMagnifierSettings,
-  getMagnifierImagePosition,
-  getMagnifierPosition,
-  isMagnifierPointInsideImage,
-} from '../utils/magnifier'
+import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
   Annotation,
@@ -37,8 +33,7 @@ import type {
   ResizeHandle,
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
-import type { ActiveToolPointer, AnnotationInputSettings } from '../types/input'
-import type { MagnifierPosition, MagnifierZoom } from '../types/magnifier'
+import type { AnnotationInputSettings } from '../types/input'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
@@ -96,7 +91,6 @@ export function AnnotationCanvas({
   onViewportNavigationChange,
 }: AnnotationCanvasProps) {
   const stageRef = useRef<KonvaStage>(null)
-  const activeToolPointerRef = useRef<ActiveToolPointer | null>(null)
 
   const canvasLabelId = useId()
   const canvasDescriptionId = useId()
@@ -124,27 +118,26 @@ export function AnnotationCanvas({
     cursor: 'default',
     context: '',
   })
-  const [magnifierSettings, setMagnifierSettings] = useState(createMagnifierSettings)
-  const [magnifierPointer, setMagnifierPointer] = useState<MagnifierPosition | null>(null)
 
   const canRender = width > 0 && height > 0 && image !== null
 
-  const magnifierImagePosition =
-    canRender && magnifierPointer && Number.isFinite(transform.scale) && transform.scale > 0
-      ? getMagnifierImagePosition(magnifierPointer, transform.position, transform.scale)
-      : null
+  const {
+    magnifierSettings,
+    magnifierPointer,
+    magnifierPosition,
 
-  const isMagnifierInsideImage =
-    magnifierImagePosition !== null &&
-    isMagnifierPointInsideImage(magnifierImagePosition, {
-      width: examinationImage.width,
-      height: examinationImage.height,
-    })
-
-  const magnifierPosition =
-    magnifierSettings.enabled && canRender && magnifierPointer && isMagnifierInsideImage
-      ? getMagnifierPosition(magnifierPointer, { width, height })
-      : null
+    clearMagnifierPointer,
+    handleMagnifierToggle,
+    handleMagnifierZoomChange,
+    handleMagnifierPointerMove,
+  } = useCanvasMagnifier({
+    canRender,
+    width,
+    height,
+    imageWidth: examinationImage.width,
+    imageHeight: examinationImage.height,
+    transform,
+  })
 
   const isSelectMode = activeTool === 'select'
 
@@ -294,16 +287,9 @@ export function AnnotationCanvas({
       return 'default'
     }
 
-    const bounds = event.currentTarget.getBoundingClientRect()
+    const point = getPointerScreenPoint(event, width, height)
 
-    if (bounds.width === 0 || bounds.height === 0) {
-      return 'default'
-    }
-
-    const point: Point = {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
+    if (!point) return 'default'
 
     if (isVertexEditMode && getVertexIndex(point) !== null) {
       return 'grab'
@@ -352,275 +338,38 @@ export function AnnotationCanvas({
     setHoverCursor('default')
   }
 
-  function getCanvasPointerInteraction(event: ReactPointerEvent<HTMLDivElement>) {
-    return getPointerInteraction({
-      inputMode: annotationInput.mode,
-      pointerType: normalizePointerType(event.pointerType),
-      isPenActive: activeToolPointerRef.current?.pointerType === 'pen',
-      isPanMode,
-    })
-  }
-
-  function handleTouchNavigationTransition(event: ReactPointerEvent<HTMLDivElement>): boolean {
-    const activePointer = activeToolPointerRef.current
-
-    if (
-      annotationInput.mode !== 'standard' ||
-      event.pointerType !== 'touch' ||
-      !activePointer ||
-      activePointer.pointerType !== 'touch' ||
-      activePointer.pointerId === event.pointerId
-    ) {
-      return false
-    }
-
-    const position = touchNavigation.getPointerPosition(event)
-
-    if (!position) return false
-
-    const element = event.currentTarget
-
-    if (!element.hasPointerCapture(activePointer.pointerId)) {
-      return false
-    }
-
-    activeToolPointerRef.current = null
-
-    if (activePointer.tool === 'select') {
-      movement.cancelMovement()
-      setHoverCursor('default')
-    } else {
-      cancelToolInteraction()
-    }
-
-    clearPolygonPreview()
-    setMagnifierPointer(null)
-
-    touchNavigation.registerPointer(activePointer.pointerId, activePointer.position, element)
-
-    touchNavigation.registerPointer(event.pointerId, position, element)
-
-    event.preventDefault()
-
-    return true
-  }
-
-  function handleCanvasPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!canRender || event.button !== 0) return
-
-    if (touchNavigation.hasActiveNavigation()) {
-      if (event.pointerType === 'touch') {
-        touchNavigation.handlePointerDown(event)
-      }
-
-      return
-    }
-
-    if (activeToolPointerRef.current !== null) {
-      handleTouchNavigationTransition(event)
-
-      return
-    }
-
-    const interaction = getCanvasPointerInteraction(event)
-
-    if (interaction === 'navigation') {
-      clearPolygonPreview()
-      setMagnifierPointer(null)
-
-      touchNavigation.handlePointerDown(event)
-
-      return
-    }
-
-    if (interaction !== 'tool' || !event.isPrimary) return
-
-    const position = touchNavigation.getPointerPosition(event)
-
-    if (!position) return
-
-    event.currentTarget.focus({ preventScroll: true })
-
-    activeToolPointerRef.current = {
-      pointerId: event.pointerId,
-      pointerType: normalizePointerType(event.pointerType),
-      tool: activeTool,
-      position,
-    }
-
-    if (isSelectMode) {
-      handleSelectPointerDown(event)
-    } else {
-      handlePointerDown(event)
-    }
-
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
-      activeToolPointerRef.current = null
-    }
-  }
-
-  function handleCanvasPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (touchNavigation.hasActiveNavigation()) {
-      if (touchNavigation.ownsPointer(event.pointerId)) {
-        touchNavigation.handlePointerMove(event)
-      }
-
-      return
-    }
-
-    const activePointer = activeToolPointerRef.current
-
-    if (activePointer && activePointer.pointerId !== event.pointerId) {
-      return
-    }
-
-    const interaction = getCanvasPointerInteraction(event)
-
-    if (interaction !== 'tool') return
-
-    if (activePointer) {
-      const position = touchNavigation.getPointerPosition(event)
-
-      if (position) {
-        activePointer.position = position
-      }
-    }
-
-    if (isSelectMode) {
-      handleSelectPointerMove(event)
-    } else {
-      handlePointerMove(event)
-    }
-
-    handleMagnifierPointerMove(event)
-  }
-
-  function handleCanvasPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    if (touchNavigation.ownsPointer(event.pointerId)) {
-      touchNavigation.handlePointerUp(event)
-
-      return
-    }
-
-    const activePointer = activeToolPointerRef.current
-
-    if (!activePointer || activePointer.pointerId !== event.pointerId) {
-      return
-    }
-
-    try {
-      if (activePointer.tool === 'select') {
-        handleSelectPointerUp(event)
-      } else {
-        handlePointerUp(event)
-      }
-    } finally {
-      activeToolPointerRef.current = null
-    }
-  }
-
-  function handleCanvasPointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
-    if (touchNavigation.ownsPointer(event.pointerId)) {
-      touchNavigation.handlePointerCancel(event)
-      setMagnifierPointer(null)
-
-      return
-    }
-
-    const activePointer = activeToolPointerRef.current
-
-    if (!activePointer || activePointer.pointerId !== event.pointerId) {
-      return
-    }
-
-    activeToolPointerRef.current = null
-
-    setMagnifierPointer(null)
-
-    if (activePointer.tool === 'select') {
-      movement.handlePointerCancel(event)
-      setHoverCursor('default')
-    } else {
-      handlePointerCancel(event)
-    }
-  }
-
-  function handleCanvasLostPointerCapture(event: ReactPointerEvent<HTMLDivElement>) {
-    if (
-      event.target !== event.currentTarget ||
-      event.currentTarget.hasPointerCapture(event.pointerId)
-    ) {
-      return
-    }
-
-    handleCanvasPointerCancel(event)
-  }
-
-  function handleCanvasPointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
-    if (touchNavigation.hasActiveNavigation()) return
-
-    const activePointer = activeToolPointerRef.current
-
-    if (activePointer && activePointer.pointerId !== event.pointerId) {
-      return
-    }
-
-    if (getCanvasPointerInteraction(event) !== 'tool') return
-
-    if (!movement.isMoving) {
-      setHoverCursor('default')
-    }
-
-    clearPolygonPreview()
-    setMagnifierPointer(null)
-  }
-
-  function handleMagnifierToggle() {
-    setMagnifierSettings((previous) => ({
-      ...previous,
-      enabled: !previous.enabled,
-    }))
-
-    setMagnifierPointer(null)
-  }
-
-  function handleMagnifierZoomChange(zoom: MagnifierZoom) {
-    setMagnifierSettings((previous) => ({
-      ...previous,
-      zoom,
-    }))
-  }
-
-  function handleMagnifierPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!magnifierSettings.enabled) return
-
-    if (!canRender || event.pointerType === 'touch' || !event.isPrimary) {
-      setMagnifierPointer(null)
-
-      return
-    }
-
-    const bounds = event.currentTarget.getBoundingClientRect()
-
-    if (bounds.width === 0 || bounds.height === 0) {
-      setMagnifierPointer(null)
-
-      return
-    }
-
-    const nextPosition = {
-      x: (event.clientX - bounds.left) * (width / bounds.width),
-      y: (event.clientY - bounds.top) * (height / bounds.height),
-    }
-
-    setMagnifierPointer((previous) => {
-      if (previous?.x === nextPosition.x && previous.y === nextPosition.y) {
-        return previous
-      }
-
-      return nextPosition
-    })
-  }
+  const {
+    handleCanvasPointerDown,
+    handleCanvasPointerMove,
+    handleCanvasPointerUp,
+    handleCanvasPointerCancel,
+    handleCanvasLostPointerCapture,
+    handleCanvasPointerLeave,
+  } = useCanvasPointerRouting({
+    canRender,
+    activeTool,
+    annotationInput,
+    isSelectMode,
+    isPanMode,
+
+    touchNavigation,
+    movement,
+
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
+
+    handleSelectPointerDown,
+    handleSelectPointerMove,
+    handleSelectPointerUp,
+
+    handleMagnifierPointerMove,
+    clearMagnifierPointer,
+    clearPolygonPreview,
+    cancelToolInteraction,
+    setHoverCursor,
+  })
 
   function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (
@@ -703,8 +452,19 @@ export function AnnotationCanvas({
                 : 'Click or tap an annotation to select'
     : canvasMessage
 
+  const instructionMessage =
+    canRender && instruction
+      ? touchNavigation.isPinching
+        ? 'Pinch to zoom'
+        : touchNavigation.isNavigating
+          ? 'Panning image'
+          : annotationInput.mode === 'pen-only'
+            ? `Pen only · ${instruction}`
+            : instruction
+      : ''
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-full">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           <p id={canvasLabelId} className="text-sm font-medium">
@@ -764,7 +524,7 @@ export function AnnotationCanvas({
         tabIndex={0}
         data-annotation-canvas
         className={cn(
-          'relative h-[clamp(240px,45dvh,420px)] min-h-0 w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-auto lg:flex-1',
+          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-[clamp(360px,55dvh,720px)] [html:fullscreen_&]:h-[clamp(240px,65dvh,1000px)]',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
@@ -896,18 +656,16 @@ export function AnnotationCanvas({
           />
         )}
 
-        {canRender && instruction && (
+        <div role="status" aria-atomic="true" className="sr-only">
+          {instructionMessage}
+        </div>
+
+        {instructionMessage && (
           <div
-            role="status"
+            aria-hidden="true"
             className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] rounded-md bg-black/60 px-2.5 py-1.5 text-xs text-white"
           >
-            {touchNavigation.isPinching
-              ? 'Pinch to zoom'
-              : touchNavigation.isNavigating
-                ? 'Panning image'
-                : annotationInput.mode === 'pen-only'
-                  ? `Pen only · ${instruction}`
-                  : instruction}
+            {instructionMessage}
           </div>
         )}
       </div>

@@ -163,20 +163,23 @@ describe('generateMeasurementPdf', () => {
     expect(pdf.size).toBeGreaterThan(0)
   })
 
-  it('generates a report with bilateral audiometry findings', async () => {
-    const { data, image } = createPdfFixture()
+  it.each(['left', 'right'] as const)(
+    'generates a report with audiometry findings for the %s ear',
+    async (earSide) => {
+      const { data, image } = createPdfFixture()
 
-    data.audiometry.status = 'performed'
-    data.audiometry.right.classification = 'normal'
-    data.audiometry.left.classification = 'conductive'
-    data.audiometry.left.degree = 'moderate'
-    data.audiometry.notes = 'Audiometry observations'
+      data.earSide = earSide
+      data.audiometry.status = 'performed'
+      data.audiometry[earSide].classification = 'conductive'
+      data.audiometry[earSide].degree = 'moderate'
+      data.audiometry.notes = 'Audiometry observations'
 
-    const pdf = await generateMeasurementPdf(data, image)
+      const pdf = await generateMeasurementPdf(data, image)
 
-    expect(pdf.type).toBe('application/pdf')
-    expect(pdf.size).toBeGreaterThan(0)
-  })
+      expect(pdf.type).toBe('application/pdf')
+      expect(pdf.size).toBeGreaterThan(0)
+    },
+  )
 
   it('supports all audiometry statuses', async () => {
     const { data, image } = createPdfFixture()

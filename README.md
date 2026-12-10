@@ -8,7 +8,7 @@ A browser-based tool for measuring tympanic membrane perforation percentages thr
 
 OtoMeasure provides an interactive workspace for annotating otoscopic images, outlining tympanic membrane boundaries, and calculating perforation percentages based on annotated image areas.
 
-The application supports a structured examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
+The application supports a structured single-ear examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
 
 All examination image processing and measurements are performed locally in the browser without requiring a backend server.
 
@@ -19,8 +19,9 @@ All examination image processing and measurements are performed locally in the b
 - Left and right ear selection (AS and AD).
 - JPG, JPEG, and PNG image support.
 - Drag-and-drop image upload.
-- Image preview and validation.
-- Multi-step examination workflow.
+- Responsive image preview and validation.
+- Structured multi-step examination workflow.
+- Consistent responsive layouts and persistent examination navigation.
 - Direct image pasting from the clipboard using Ctrl/Cmd + V.
 - Clipboard-based image replacement with the same validation as file uploads.
 
@@ -89,6 +90,8 @@ calculations, or exported results.
 - Accidental touch filtering during active pen interactions.
 - Input mode settings preserved throughout the examination session.
 - Input mode switching restricted during active annotation and viewport interactions.
+- Multi-touch gesture initiation from empty canvas space in standard mode.
+- Additional touch pointer tracking to prevent premature navigation termination.
 
 Viewport navigation does not modify annotation coordinates, completed
 annotation history, measurement calculations, or exported results.
@@ -104,10 +107,11 @@ annotation history, measurement calculations, or exported results.
 
 ### Audiometry
 
-- Optional audiometry examination.
-- Independent hearing classification for both ears.
-- Hearing loss degree selection.
+- Optional audiometry examination for the selected ear.
+- Hearing classification for the selected examination side.
+- Optional degree of hearing loss.
 - Audiometry status and additional notes.
+- Validation of findings for the examined ear.
 - Confirmation before clearing recorded findings.
 - Examiner-controlled findings without automatic audiogram interpretation.
 
@@ -117,20 +121,22 @@ annotation history, measurement calculations, or exported results.
 - Annotated otoscopic image preview.
 - Perforation percentage visualization.
 - Individual perforation measurement breakdown.
-- Audiometry findings review.
+- Audiometry findings review for the examined ear.
 - Navigation to previous examination steps.
 - Validation feedback before exporting.
 - Responsive examination summary layout.
 
 ### Export
 
-- Comprehensive PDF examination reports containing patient information, annotated images, measurements, and audiometry findings.
-- Structured CSV examination data with individual perforation measurements and bilateral audiometry findings.
+- Comprehensive PDF examination reports containing patient information, annotated images, measurements, and audiometry findings for the examined ear.
+- Structured CSV examination data with individual perforation measurements and audiometry findings for the examined ear.
 - Original-resolution annotated PNG images.
 - Standardized filenames containing the examination side and local export timestamp.
 - Automatic inclusion of patient initials in filenames when provided.
 - Dynamic filename preview before exporting.
 - Local file generation without server-side processing.
+
+CSV exports retain fields for both ears, with fields for the unexamined ear left empty.
 
 All completed annotations are included in exported measurements and annotated images, regardless of their visibility in the workspace.
 
@@ -138,7 +144,7 @@ All completed annotations are included in exported measurements and annotated im
 
 1. **Setup** — Select the examination side and upload an otoscopic image.
 2. **Otoscopy** — Annotate the tympanic membrane and perforations.
-3. **Audiometry** — Optionally record examiner-determined hearing findings.
+3. **Audiometry** — Optionally record examiner-determined hearing findings for the selected examination side.
 4. **Summary** — Review patient information, measurements, and audiometry findings before exporting.
 
 ## Measurement methodology
@@ -161,6 +167,7 @@ Hidden annotations remain included in the calculation.
 - Projected image areas do not represent calibrated physical surface areas.
 - Image perspective and distortion may affect measurement results.
 - Audiometry findings are manually recorded by the examiner.
+- Each examination records otoscopic measurements and audiometry findings for one ear.
 
 OtoMeasure is intended to assist examination and documentation, not to provide automated medical diagnoses or replace clinical judgment.
 
@@ -189,10 +196,10 @@ Application-level touch filtering helps prevent accidental interactions
 during active pen strokes but does not guarantee hardware-level palm
 rejection.
 
-In standard mode, transitioning from annotation to multi-touch navigation
-requires an active tool pointer interaction. Some gestures initiated
-outside the image or without an active tool interaction may not initiate
-pinch-to-zoom.
+In standard mode, two-finger navigation can begin from an active annotation
+interaction or from unused space within the image canvas. Unfinished
+annotation interactions are cancelled when transitioning to multi-touch
+navigation, while completed annotations remain unchanged.
 
 Pressure-sensitive drawing and stylus-specific hardware shortcuts are not
 supported.
@@ -285,6 +292,7 @@ otomeasure/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
+├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -310,7 +318,8 @@ The application follows a feature-based architecture, separating examination man
 | Alternative redo            | Ctrl/Cmd + Y         |
 | Constrain ellipse or resize | Shift + drag         |
 
-Drawing and viewing shortcuts are available when the image canvas is focused.
+Tool selection, magnifier, and annotation deletion shortcuts require focus
+on the image canvas.
 
 ## Input modes and gestures
 
@@ -329,8 +338,14 @@ Standard mode is selected by default. Pen-only mode is intended for
 examiners who prefer using a compatible stylus for annotation while
 navigating the image with touch gestures.
 
-After a multi-touch gesture, the remaining finger continues navigating
-the viewport until all tracked touch pointers are released.
+The first two registered touch pointers control pinch-to-zoom and panning.
+Additional touch pointers are tracked without directly affecting viewport
+transformations. When a controlling pointer is released, the next available
+pointer takes its place.
+
+When only one tracked touch pointer remains, it continues navigating the
+viewport. Normal annotation input resumes after all tracked touch pointers
+are released.
 
 ## Testing
 
@@ -341,10 +356,12 @@ Automated tests cover:
 - Boundary validation.
 - Annotation containment and overlap detection.
 - Measurement calculations.
-- Viewport transformations.
+- Viewport and pointer coordinate transformations.
 - Keyboard shortcut handling.
 - Patient information validation and normalization.
-- Audiometry validation and state transitions.
+- Audiometry validation, normalization, and state transitions.
+- Examination-side-specific audiometry validation.
+- Exclusion of unexamined ear findings from export data.
 - Examination export snapshot creation and validation.
 - Export data normalization and snapshot independence.
 - CSV formatting and numerical precision.
@@ -406,6 +423,11 @@ The automated workflow validates:
 - Production builds.
 
 Pull requests targeting the main branch or release branches undergo validation. Production deployment is restricted to the main branch outside pull request events.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and notable changes
+across application versions.
 
 ## Contributing
 

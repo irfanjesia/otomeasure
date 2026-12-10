@@ -401,8 +401,7 @@ export async function generateMeasurementPdf(
   y += 3
 
   if (audiometry.status === 'performed') {
-    drawEarAudiometry('Right ear (AD)', audiometry.right)
-    drawEarAudiometry('Left ear (AS)', audiometry.left)
+    drawEarAudiometry(earLabel, audiometry[data.earSide])
   }
 
   // Examiner-recorded notes.

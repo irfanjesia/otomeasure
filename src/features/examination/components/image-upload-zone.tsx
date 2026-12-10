@@ -59,11 +59,11 @@ function ImagePreview({ image }: { image: ExaminationImage }) {
   }, [image.file])
 
   return (
-    <div className="flex h-48 items-center justify-center overflow-hidden rounded-lg bg-canvas p-3 md:h-40">
+    <div className="flex h-[clamp(220px,35dvh,320px)] items-center justify-center overflow-hidden rounded-lg bg-canvas p-3 md:h-[clamp(280px,40dvh,480px)]">
       <img
         ref={imageRef}
         alt="Uploaded otoscopic image"
-        className="max-h-full max-w-full rounded-md object-contain"
+        className="h-full w-full rounded-md object-contain"
       />
     </div>
   )

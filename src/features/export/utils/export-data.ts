@@ -45,7 +45,7 @@ export function createCombinedExaminationExportData(
   audiometry: AudiometryInformation,
 ): CombinedExaminationExportData | null {
   const informationErrors = validateExaminationInformation(information)
-  const audiometryErrors = validateAudiometryInformation(audiometry)
+  const audiometryErrors = validateAudiometryInformation(audiometry, examination.earSide)
 
   if (Object.keys(informationErrors).length > 0 || Object.keys(audiometryErrors).length > 0) {
     return null
@@ -58,6 +58,6 @@ export function createCombinedExaminationExportData(
   return {
     ...data,
     information: normalizeExaminationInformation(information),
-    audiometry: normalizeAudiometryInformation(audiometry),
+    audiometry: normalizeAudiometryInformation(audiometry, examination.earSide),
   }
 }

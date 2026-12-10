@@ -43,6 +43,7 @@ export function AnnotationInputModeSelector({
             type="button"
             variant={mode === option ? 'secondary' : 'ghost'}
             size="sm"
+            className="h-11 lg:h-7"
             disabled={disabled}
             aria-pressed={mode === option}
             onClick={() => onModeChange(option)}
