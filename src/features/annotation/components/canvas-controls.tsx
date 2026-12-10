@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Maximize, Search, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,8 @@ export function CanvasControls({
   onMagnifierToggle,
   onMagnifierZoomChange,
 }: CanvasControlsProps) {
+  const magnifierDescriptionId = useId()
+
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
       <div className="flex w-full items-center justify-center gap-1 sm:w-auto">
@@ -84,7 +87,7 @@ export function CanvasControls({
           size="sm"
           disabled={magnifierDisabled}
           aria-label="Toggle magnifier"
-          aria-description="Available with mouse or stylus input only"
+          aria-describedby={magnifierSettings.enabled ? magnifierDescriptionId : undefined}
           aria-pressed={magnifierSettings.enabled}
           aria-keyshortcuts="M"
           title="Magnifier (M) — available with mouse or stylus input"
@@ -118,6 +121,16 @@ export function CanvasControls({
 
         <KeyboardShortcutsDialog />
       </div>
+
+      {magnifierSettings.enabled && (
+        <p
+          id={magnifierDescriptionId}
+          className="w-full text-center text-xs text-muted-foreground"
+          role="status"
+        >
+          Magnifier requires mouse or stylus input.
+        </p>
+      )}
     </div>
   )
 }
