@@ -58,7 +58,7 @@ export function ExaminationSummary({
   const audiometryErrors = validateAudiometryInformation(audiometry, examination.earSide)
   const isAudiometryValid = Object.keys(audiometryErrors).length === 0
 
-  const isExportDisabled = !data || !isInformationValid || !isAudiometryValid || exportData !== null
+  const isExportDisabled = !data || !isInformationValid || !isAudiometryValid
 
   function handleReviewPatientInformation() {
     const container = patientInformationRef.current
@@ -77,7 +77,7 @@ export function ExaminationSummary({
   }
 
   function handleExport() {
-    if (isExportDisabled) return
+    if (isExportDisabled || exportData !== null) return
 
     const nextExportData = createCombinedExaminationExportData(
       examination,

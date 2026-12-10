@@ -63,6 +63,7 @@ interface ExportDialogProps {
 
 export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>('pdf')
+  const [isOpen, setIsOpen] = useState(true)
 
   const { isExporting, error, clearError, exportExamination } = useExaminationExport()
 
@@ -79,23 +80,34 @@ export function ExportDialog({ file, data, onClose, returnFocusRef }: ExportDial
   function handleClose() {
     if (isExporting) return
 
-    onClose()
+    setIsOpen(false)
   }
 
   async function handleExport() {
     const success = await exportExamination(file, data, format)
 
     if (success) {
-      onClose()
+      setIsOpen(false)
     }
   }
 
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
+      open={isOpen}
+      onOpenChange={(open, eventDetails) => {
         if (!open) {
+          if (isExporting) {
+            eventDetails.cancel()
+
+            return
+          }
+
           handleClose()
+        }
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) {
+          onClose()
         }
       }}
     >

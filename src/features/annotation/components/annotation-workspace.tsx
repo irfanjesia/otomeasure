@@ -87,8 +87,14 @@ export function AnnotationWorkspace({
   const [activeTool, setActiveTool] = useState<DrawingTool>(DEFAULT_DRAWING_TOOL)
   const [activeTarget, setActiveTarget] = useState<AnnotationTarget>(DEFAULT_ANNOTATION_TARGET)
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction | null>(null)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [isShowingOriginal, setIsShowingOriginal] = useState(false)
   const [isViewportNavigating, setIsViewportNavigating] = useState(false)
+  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
+    isActive: false,
+    canUndo: false,
+    canRedo: false,
+  })
 
   const {
     annotations,
@@ -108,12 +114,7 @@ export function AnnotationWorkspace({
   } = annotationState
 
   const draftHistoryRef = useRef<DraftHistoryActions>(null)
-
-  const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
-    isActive: false,
-    canUndo: false,
-    canRedo: false,
-  })
+  const confirmedActionRef = useRef<ConfirmationAction | null>(null)
 
   const canPerformUndo = draftHistory.isActive ? draftHistory.canUndo : canUndo
   const canPerformRedo = draftHistory.isActive ? draftHistory.canRedo : canRedo
@@ -130,6 +131,13 @@ export function AnnotationWorkspace({
   } = useFullscreen<HTMLDivElement>({
     targetDocument: true,
   })
+
+  function openConfirmation(action: ConfirmationAction) {
+    if (confirmationAction !== null) return
+
+    setConfirmationAction(action)
+    setIsConfirmationOpen(true)
+  }
 
   function handleAnnotationSelect(id: string) {
     if (hiddenAnnotationIds.has(id)) return
@@ -240,7 +248,7 @@ export function AnnotationWorkspace({
     if (!annotation) return
 
     if (annotation.target === 'membrane') {
-      setConfirmationAction({
+      openConfirmation({
         type: 'delete-membrane',
         id,
       })
@@ -263,7 +271,7 @@ export function AnnotationWorkspace({
   function handleClearAnnotations() {
     if (annotations.length === 0) return
 
-    setConfirmationAction({
+    openConfirmation({
       type: 'clear-all',
     })
   }
@@ -341,7 +349,7 @@ export function AnnotationWorkspace({
       annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
 
     if (hasAnnotationHistory) {
-      setConfirmationAction({
+      openConfirmation({
         type: 'leave-examination',
       })
 
@@ -352,15 +360,25 @@ export function AnnotationWorkspace({
   }
 
   function handleConfirmationCancel() {
-    setConfirmationAction(null)
+    setIsConfirmationOpen(false)
   }
 
   function handleConfirmationConfirm() {
-    if (!confirmationAction) return
+    if (!confirmationAction || !isConfirmationOpen) return
 
-    const action = confirmationAction
+    confirmedActionRef.current = confirmationAction
+
+    setIsConfirmationOpen(false)
+  }
+
+  function handleConfirmationCloseComplete() {
+    const action = confirmedActionRef.current
+
+    confirmedActionRef.current = null
 
     setConfirmationAction(null)
+
+    if (!action) return
 
     switch (action.type) {
       case 'delete-membrane':
@@ -654,13 +672,14 @@ export function AnnotationWorkspace({
       </div>
 
       <AnnotationConfirmationDialog
-        open={confirmationAction !== null}
+        open={isConfirmationOpen}
         title={confirmationContent?.title ?? ''}
         description={confirmationContent?.description ?? ''}
         confirmLabel={confirmationContent?.confirmLabel ?? ''}
         variant={confirmationContent?.variant}
         onCancel={handleConfirmationCancel}
         onConfirm={handleConfirmationConfirm}
+        onCloseComplete={handleConfirmationCloseComplete}
       />
     </ExaminationStepLayout>
   )

@@ -38,9 +38,11 @@ interface AudiometryFormProps {
 
 export function AudiometryForm({ earSide, information, onChange }: AudiometryFormProps) {
   const [pendingStatus, setPendingStatus] = useState<AudiometryStatus | null>(null)
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
 
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const statusTriggerRef = useRef<HTMLButtonElement>(null)
+  const confirmedStatusRef = useRef<AudiometryStatus | null>(null)
 
   const id = useId()
 
@@ -62,10 +64,12 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
   )?.label
 
   function handleStatusChange(nextStatus: AudiometryStatus) {
-    if (nextStatus === status) return
+    if (nextStatus === status || pendingStatus !== null) return
 
     if (status === 'performed' && nextStatus !== 'performed' && hasRecordedFindings) {
       setPendingStatus(nextStatus)
+      setIsConfirmationOpen(true)
+
       return
     }
 
@@ -73,14 +77,27 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
   }
 
   function handleConfirmStatusChange() {
-    if (pendingStatus === null) return
+    if (pendingStatus === null || !isConfirmationOpen) return
 
-    onChange(updateAudiometryStatus(information, pendingStatus))
-    setPendingStatus(null)
+    confirmedStatusRef.current = pendingStatus
+
+    setIsConfirmationOpen(false)
   }
 
   function handleCancelStatusChange() {
+    setIsConfirmationOpen(false)
+  }
+
+  function handleStatusChangeCloseComplete() {
+    const confirmedStatus = confirmedStatusRef.current
+
+    confirmedStatusRef.current = null
+
     setPendingStatus(null)
+
+    if (confirmedStatus !== null) {
+      onChange(updateAudiometryStatus(information, confirmedStatus))
+    }
   }
 
   return (
@@ -197,10 +214,15 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
       </CardContent>
 
       <AlertDialog
-        open={pendingStatus !== null}
+        open={isConfirmationOpen}
         onOpenChange={(open) => {
           if (!open) {
             handleCancelStatusChange()
+          }
+        }}
+        onOpenChangeComplete={(open) => {
+          if (!open) {
+            handleStatusChangeCloseComplete()
           }
         }}
       >
