@@ -33,6 +33,52 @@ describe('examination store', () => {
     expect(store.getState().examination.ears.left.image).toBeNull()
   })
 
+  it('initializes both ears with independent images and starts on the left', () => {
+    const store = createExaminationStore()
+    const left = createImage('left.png')
+    const right = createImage('right.png')
+
+    store.getState().startExamination({ earSide: 'bilateral', images: { left, right } })
+
+    const state = store.getState()
+
+    expect(state.activeEar).toBe('left')
+    expect(state.examination.ears.left.image).toBe(left)
+    expect(state.examination.ears.right.image).toBe(right)
+    expect(state.annotationHistories.left).not.toBe(state.annotationHistories.right)
+    expect(state.examination.ears.left.annotations).not.toBe(
+      state.examination.ears.right.annotations,
+    )
+  })
+
+  it('replaces both ear records and clears previous findings when starting a bilateral examination', () => {
+    const store = createExaminationStore()
+
+    store.getState().startExamination({ earSide: 'right', image: createImage('old.png') })
+    store.getState().dispatchAnnotation('right', {
+      type: 'add',
+      annotation: createMembrane('old'),
+    })
+
+    const { information } = store.getState().examination
+    store.getState().setInformation({
+      ...information,
+      patient: { ...information.patient, initials: 'AB' },
+    })
+
+    const left = createImage('new-left.png')
+    const right = createImage('new-right.png')
+
+    store.getState().startExamination({ earSide: 'bilateral', images: { left, right } })
+
+    const state = store.getState()
+
+    expect(state.examination.information.patient.initials).toBe('')
+    expect(state.examination.ears.left).toEqual({ image: left, annotations: [] })
+    expect(state.examination.ears.right).toEqual({ image: right, annotations: [] })
+    expect(state.annotationHistories.right).toEqual({ past: [], present: [], future: [] })
+  })
+
   it('maintains independent annotation histories when switching ears', () => {
     const store = createExaminationStore()
     const left = createMembrane('left')

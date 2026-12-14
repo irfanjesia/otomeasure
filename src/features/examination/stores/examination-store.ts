@@ -15,14 +15,14 @@ import type {
   EarSide,
   ExaminationImage,
   ExaminationInformation,
-  ReadyExamination,
+  ReadyExaminationSetup,
 } from '../types/examination'
 
 interface ExaminationStore {
   examination: BilateralExaminationData
   activeEar: EarSide
   annotationHistories: Record<EarSide, AnnotationHistory>
-  startExamination: (examination: ReadyExamination) => void
+  startExamination: (examination: ReadyExaminationSetup) => void
   resetExamination: () => void
   setActiveEar: (earSide: EarSide) => void
   setInformation: (information: ExaminationInformation) => void
@@ -51,8 +51,24 @@ function createSessionState() {
 export function createExaminationStore() {
   return createStore<ExaminationStore>()((set) => ({
     ...createSessionState(),
-    startExamination: ({ earSide, image }) => {
+    startExamination: (setup) => {
       const state = createSessionState()
+
+      if (setup.earSide === 'bilateral') {
+        set({
+          ...state,
+          examination: {
+            ...state.examination,
+            ears: {
+              left: { ...state.examination.ears.left, image: setup.images.left },
+              right: { ...state.examination.ears.right, image: setup.images.right },
+            },
+          },
+        })
+        return
+      }
+
+      const { earSide, image } = setup
 
       set({
         ...state,
