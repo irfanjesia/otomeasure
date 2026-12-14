@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { useStore } from 'zustand'
 
 import { AppLayout } from '@/components/layout/app-layout'
 
@@ -6,9 +7,8 @@ import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 import { createImageEnhancementSettings } from '@/features/annotation/utils/image-enhancement'
 import { createAnnotationInputSettings } from '@/features/annotation/utils/input'
-import { createAudiometryInformation } from '@/features/audiometry/utils/audiometry'
 
-import { createExaminationInformation } from '../utils/examination-information'
+import { createExaminationStore } from '../stores/examination-store'
 
 import type { ExaminationStep, ReadyExamination } from '../types/examination'
 
@@ -42,13 +42,23 @@ type SessionStep = Exclude<ExaminationStep, 'setup'>
 
 export function ExaminationSession({ examination, onBack }: ExaminationSessionProps) {
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
-  const [information, setInformation] = useState(createExaminationInformation)
-  const [audiometry, setAudiometry] = useState(createAudiometryInformation)
+  const [store] = useState(() => {
+    const sessionStore = createExaminationStore()
+    sessionStore.getState().startExamination(examination)
+    return sessionStore
+  })
   const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
   const [imageEnhancement, setImageEnhancement] = useState(createImageEnhancementSettings)
   const [annotationInput, setAnnotationInput] = useState(createAnnotationInputSettings)
 
-  const annotationState = useAnnotations()
+  const information = useStore(store, (state) => state.examination.information)
+  const audiometry = useStore(store, (state) => state.examination.audiometry)
+  const setInformation = useStore(store, (state) => state.setInformation)
+  const setAudiometry = useStore(store, (state) => state.setAudiometry)
+  const activeEar = useStore(store, (state) => state.activeEar)
+  const history = useStore(store, (state) => state.annotationHistories[activeEar])
+  const dispatchAnnotation = useStore(store, (state) => state.dispatchAnnotation)
+  const annotationState = useAnnotations(history, (action) => dispatchAnnotation(activeEar, action))
   const measurement = useMeasurement(
     annotationState.annotations,
     examination.image.width,
