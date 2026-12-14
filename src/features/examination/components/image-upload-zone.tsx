@@ -5,13 +5,9 @@ import { ClipboardPaste, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import {
-  ACCEPTED_IMAGE_EXTENSIONS,
-  ACCEPTED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE_BYTES,
-  MAX_IMAGE_SIZE_MB,
-} from '../constants/examination'
+import { ACCEPTED_IMAGE_EXTENSIONS, MAX_IMAGE_SIZE_MB } from '../constants/examination'
 import { getClipboardImage, isEditablePasteTarget } from '../utils/clipboard-image'
+import { getImageDimensions, validateExaminationImageFile } from '../utils/examination-image'
 
 import type { ExaminationImage } from '../types/examination'
 
@@ -20,24 +16,6 @@ interface ImageUploadZoneProps {
   isLoading: boolean
   onLoadingChange: (isLoading: boolean) => void
   onChange: (image: ExaminationImage | null) => void
-}
-
-async function getImageDimensions(file: File) {
-  const url = URL.createObjectURL(file)
-
-  try {
-    const image = new Image()
-
-    image.src = url
-    await image.decode()
-
-    return {
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-    }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
 }
 
 function ImagePreview({ image }: { image: ExaminationImage }) {
@@ -92,21 +70,11 @@ export function ImageUploadZone({
 
     setError(null)
 
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      onLoadingChange(false)
-      setError('Please select a JPG, JPEG, or PNG image.')
-      return
-    }
+    const validationError = validateExaminationImageFile(file)
 
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    if (validationError) {
       onLoadingChange(false)
-      setError(`Image size must not exceed ${MAX_IMAGE_SIZE_MB} MB.`)
-      return
-    }
-
-    if (file.size === 0) {
-      onLoadingChange(false)
-      setError('The selected image is empty.')
+      setError(validationError)
       return
     }
 
