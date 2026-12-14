@@ -14,6 +14,7 @@ import type { ExaminationImage } from '../types/examination'
 interface ImageUploadZoneProps {
   label: string
   pasteEnabled: boolean
+  showPasteInstructions?: boolean
   image: ExaminationImage | null
   isLoading: boolean
   onLoadingChange: (isLoading: boolean) => void
@@ -52,6 +53,7 @@ function ImagePreview({ image }: { image: ExaminationImage }) {
 export function ImageUploadZone({
   label,
   pasteEnabled,
+  showPasteInstructions = true,
   image,
   isLoading,
   onLoadingChange,
@@ -245,12 +247,12 @@ export function ImageUploadZone({
             </div>
           </div>
 
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-            {pasteEnabled
-              ? 'Paste another image to replace the current image.'
-              : 'Select this ear as the clipboard destination to paste an image.'}
-          </p>
+          {showPasteInstructions && pasteEnabled && (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
+              Paste another image to replace the current image.
+            </p>
+          )}
         </div>
       ) : (
         <div
@@ -270,7 +272,7 @@ export function ImageUploadZone({
             <h3 className="text-base font-semibold">Upload otoscopic image</h3>
 
             <p className="text-sm text-muted-foreground">
-              {pasteEnabled
+              {showPasteInstructions && pasteEnabled
                 ? 'Drag and drop, paste from clipboard, or browse files.'
                 : 'Drag and drop or browse files.'}
             </p>
@@ -285,7 +287,7 @@ export function ImageUploadZone({
             JPG, JPEG, PNG · Up to {MAX_IMAGE_SIZE_MB} MB
           </p>
 
-          {pasteEnabled && (
+          {showPasteInstructions && pasteEnabled && (
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <ClipboardPaste className="size-3.5" aria-hidden="true" />
 

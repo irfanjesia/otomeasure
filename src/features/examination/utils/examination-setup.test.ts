@@ -88,7 +88,7 @@ describe('examination setup', () => {
     expect(getReadyExaminationSetup({ ...loading, earSide: 'right' })).toBeNull()
   })
 
-  it('starts only a ready unilateral examination until bilateral navigation is available', () => {
+  it('starts ready unilateral and bilateral examinations', () => {
     const left = createImage('left.png')
     const right = createImage('right.png')
     const setup = updateSetupImage(
@@ -103,7 +103,10 @@ describe('examination setup', () => {
       earSide: 'right',
       image: right,
     })
-    expect(getStartableExaminationSetup({ ...setup, earSide: 'bilateral' })).toBeNull()
+    expect(getStartableExaminationSetup({ ...setup, earSide: 'bilateral' })).toEqual({
+      earSide: 'bilateral',
+      images: { left, right },
+    })
     expect(getStartableExaminationSetup(updateSetupLoading(setup, 'right', true))).toBeNull()
   })
 })

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ClipboardPaste, ShieldCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
 
 import {
   getReadyExaminationSetup,
@@ -13,7 +14,7 @@ import {
   updateSetupLoading,
 } from '../utils/examination-setup'
 
-import type { EarSide, ReadyExamination } from '../types/examination'
+import type { EarSide, ReadyExaminationSetup } from '../types/examination'
 import type { ExaminationSetupData } from '../utils/examination-setup'
 
 import { EarSideSelector } from './ear-side-selector'
@@ -25,7 +26,7 @@ import { ImageUploadZone } from './image-upload-zone'
 interface ExaminationSetupProps {
   examination: ExaminationSetupData
   onChange: Dispatch<SetStateAction<ExaminationSetupData>>
-  onStart: (examination: ReadyExamination) => void
+  onStart: (examination: ReadyExaminationSetup) => void
 }
 
 export function ExaminationSetup({ examination, onChange, onStart }: ExaminationSetupProps) {
@@ -90,16 +91,26 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
               {isBilateral && (
                 <fieldset className="mb-3 space-y-2">
                   <legend className="text-sm font-medium">Clipboard destination</legend>
-                  <div className="flex flex-wrap gap-3">
+                  <div className="grid grid-cols-2 gap-1 rounded-lg border bg-muted p-1 sm:max-w-sm">
                     {(['left', 'right'] as const).map((side) => (
-                      <label key={side} className="flex items-center gap-2 text-sm">
+                      <label
+                        key={side}
+                        className={cn(
+                          'flex cursor-pointer items-center justify-center rounded-md border border-transparent px-2 py-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring',
+                          pasteEar === side
+                            ? 'border-primary bg-accent text-primary'
+                            : 'text-muted-foreground hover:bg-background',
+                        )}
+                      >
                         <input
                           type="radio"
                           name="clipboard-ear"
+                          value={side}
                           checked={pasteEar === side}
                           onChange={() => setPasteEar(side)}
+                          className="sr-only"
                         />
-                        {side === 'left' ? 'Left ear' : 'Right ear'}
+                        {side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
                       </label>
                     ))}
                   </div>
@@ -116,6 +127,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
                     <ImageUploadZone
                       label={side === 'left' ? 'Left ear image (AS)' : 'Right ear image (AD)'}
                       pasteEnabled={isBilateral ? pasteEar === side : earSide === side}
+                      showPasteInstructions={!isBilateral}
                       image={images[side]}
                       isLoading={loading[side]}
                       onLoadingChange={(value) =>
@@ -130,10 +142,15 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
               </div>
 
               {isBilateral && (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Both images are required. Starting a bilateral examination will be enabled when
-                  bilateral session navigation is available.
-                </p>
+                <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+                  <p className="flex flex-wrap items-center gap-1.5">
+                    <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
+                    Paste using Ctrl / Cmd + V to{' '}
+                    {pasteEar === 'left' ? 'the left ear' : 'the right ear'}. Pasting replaces the
+                    image if one is already loaded.
+                  </p>
+                  <p>Both images are required. You can switch between ears during otoscopy.</p>
+                </div>
               )}
             </div>
 

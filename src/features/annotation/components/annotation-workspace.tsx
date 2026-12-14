@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight, Maximize, Minimize } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useFullscreen } from '@/hooks/use-fullscreen'
@@ -8,7 +8,7 @@ import { useFullscreen } from '@/hooks/use-fullscreen'
 import { ExaminationStepLayout } from '@/features/examination/components/examination-step-layout'
 import { ExaminationStepNavigation } from '@/features/examination/components/examination-step-navigation'
 
-import type { ReadyExamination } from '@/features/examination/types/examination'
+import type { EarSide, ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
@@ -20,6 +20,7 @@ import {
   hasImageEnhancement,
   updateImageEnhancementAdjustment,
 } from '../utils/image-enhancement'
+import { formatPercentage } from '../utils/measurement-format'
 
 import type { useAnnotations } from '../hooks/use-annotations'
 import type {
@@ -57,6 +58,8 @@ interface ConfirmationContent {
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
+  onEarChange?: (earSide: EarSide) => void
+  earMeasurements?: Record<EarSide, MeasurementResult>
   annotationState: ReturnType<typeof useAnnotations>
   measurement: MeasurementResult
   hiddenAnnotationIds: Set<string>
@@ -71,6 +74,8 @@ interface AnnotationWorkspaceProps {
 
 export function AnnotationWorkspace({
   examination,
+  onEarChange,
+  earMeasurements,
   annotationState,
   measurement,
   hiddenAnnotationIds,
@@ -336,6 +341,7 @@ export function AnnotationWorkspace({
       draftHistory.isActive ||
       isViewportNavigating ||
       measurement.status !== 'ready' ||
+      earMeasurements !== undefined ||
       confirmationAction !== null
     ) {
       return
@@ -346,7 +352,11 @@ export function AnnotationWorkspace({
 
   function handleBack() {
     const hasAnnotationHistory =
-      annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
+      earMeasurements !== undefined ||
+      annotations.length > 0 ||
+      canUndo ||
+      canRedo ||
+      draftHistory.isActive
 
     if (hasAnnotationHistory) {
       openConfirmation({
@@ -475,10 +485,14 @@ export function AnnotationWorkspace({
     onAnnotationDelete: handleDeleteAnnotation,
   })
 
+  const isEarChangeDisabled =
+    draftHistory.isActive || isViewportNavigating || confirmationAction !== null
+
   const isNextDisabled =
     draftHistory.isActive ||
     isViewportNavigating ||
     measurement.status !== 'ready' ||
+    earMeasurements !== undefined ||
     confirmationAction !== null
 
   return (
@@ -566,6 +580,63 @@ export function AnnotationWorkspace({
           <Button variant="ghost" size="sm" onClick={clearFullscreenError}>
             Dismiss
           </Button>
+        </div>
+      )}
+
+      {onEarChange && (
+        <div className="space-y-2 rounded-lg border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">Examined ear</p>
+            <span className="text-xs text-muted-foreground">
+              {earMeasurements
+                ? `${Object.values(earMeasurements).filter((result) => result.status === 'ready').length}/2 measurements ready`
+                : 'Bilateral (AU)'}
+            </span>
+          </div>
+
+          <div role="group" aria-label="Select examined ear" className="grid grid-cols-2 gap-2">
+            {(['left', 'right'] as const).map((side) => (
+              <Button
+                key={side}
+                variant="outline"
+                aria-pressed={earSide === side}
+                disabled={isEarChangeDisabled}
+                onClick={() => {
+                  if (!isEarChangeDisabled && side !== earSide) {
+                    onEarChange(side)
+                  }
+                }}
+                className="h-auto min-w-0 justify-start py-2 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-foreground"
+              >
+                {earSide === side ? (
+                  <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                ) : (
+                  <Circle className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span>{side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}</span>
+                  {earMeasurements && (
+                    <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                      {getEarMeasurementLabel(earMeasurements[side])}
+                    </span>
+                  )}
+                </span>
+              </Button>
+            ))}
+          </div>
+
+          {earMeasurements && (
+            <p className="text-xs text-muted-foreground">
+              Bilateral audiometry and reporting are not available yet. Both ears can be annotated
+              independently.
+            </p>
+          )}
+
+          {isEarChangeDisabled && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Finish or cancel the current interaction before switching ears.
+            </p>
+          )}
         </div>
       )}
 
@@ -685,4 +756,17 @@ export function AnnotationWorkspace({
       />
     </ExaminationStepLayout>
   )
+}
+
+function getEarMeasurementLabel(measurement: MeasurementResult): string {
+  switch (measurement.status) {
+    case 'ready':
+      return formatPercentage(measurement.data.perforationPercentage)
+    case 'invalid':
+      return 'Correction required'
+    case 'awaiting-membrane':
+      return 'Awaiting membrane annotation'
+    case 'awaiting-perforation':
+      return 'Awaiting perforation annotation'
+  }
 }
