@@ -607,7 +607,7 @@ export function AnnotationWorkspace({
           />
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 lg:sticky lg:top-18 lg:self-start [html:fullscreen_&]:lg:top-4">
           <AnnotationCanvas
             examinationImage={image}
             imageEnhancement={displayedImageEnhancement}
@@ -636,15 +636,17 @@ export function AnnotationWorkspace({
           </div>
 
           <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:flex lg:flex-col lg:items-stretch">
-            <ImageEnhancementPanel
-              settings={imageEnhancement}
-              isEnhanced={isImageEnhanced}
-              isShowingOriginal={isShowingOriginal}
-              onAdjustmentChange={handleImageEnhancementChange}
-              onGrayscaleChange={handleGrayscaleChange}
-              onToggleOriginal={handleToggleOriginalImage}
-              onReset={handleResetImageEnhancement}
-            />
+            <div className="min-w-0 md:col-span-2">
+              <ImageEnhancementPanel
+                settings={imageEnhancement}
+                isEnhanced={isImageEnhanced}
+                isShowingOriginal={isShowingOriginal}
+                onAdjustmentChange={handleImageEnhancementChange}
+                onGrayscaleChange={handleGrayscaleChange}
+                onToggleOriginal={handleToggleOriginalImage}
+                onReset={handleResetImageEnhancement}
+              />
+            </div>
 
             <AnnotationPanel
               activeTarget={activeTarget}
