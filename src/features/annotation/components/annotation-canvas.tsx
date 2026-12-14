@@ -16,6 +16,7 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useCanvasMagnifier } from '../hooks/use-canvas-magnifier'
+import { useCanvasPixelRatio } from '../hooks/use-canvas-pixel-ratio'
 import { useCanvasPointerRouting } from '../hooks/use-canvas-pointer-routing'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
@@ -120,6 +121,8 @@ export function AnnotationCanvas({
   })
 
   const canRender = width > 0 && height > 0 && image !== null
+
+  useCanvasPixelRatio(stageRef, canRender)
 
   const {
     magnifierSettings,
