@@ -3,7 +3,7 @@ import otomeasureLogo from '@/assets/otomeasure-logo.svg'
 export function AppHeader() {
   return (
     <header className="border-b bg-card">
-      <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-[1920px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <img src={otomeasureLogo} alt="" className="size-9 shrink-0" />
 

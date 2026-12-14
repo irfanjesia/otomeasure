@@ -3,7 +3,7 @@ import { ShieldCheck } from 'lucide-react'
 export function AppFooter() {
   return (
     <footer className="border-t bg-card">
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-col items-center justify-between gap-2 px-4 py-3 sm:flex-row sm:px-6 sm:py-2 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1920px] flex-col items-center justify-between gap-2 px-4 py-3 sm:flex-row sm:px-6 sm:py-2 lg:px-8">
         <p className="text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} Irfan Jesia Abyakta
         </p>

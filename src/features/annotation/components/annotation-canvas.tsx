@@ -524,7 +524,7 @@ export function AnnotationCanvas({
         tabIndex={0}
         data-annotation-canvas
         className={cn(
-          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-[clamp(360px,55dvh,720px)] [html:fullscreen_&]:h-[clamp(240px,65dvh,1000px)]',
+          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,640px)] lg:h-[clamp(360px,calc(100dvh-320px),900px)] [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)]',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',

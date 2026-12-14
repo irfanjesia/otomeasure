@@ -38,13 +38,11 @@ export interface ExaminationInformation {
   notes: string
 }
 
-/** An ear can be examined independently without requiring the opposite ear. */
 export interface EarExaminationData {
   image: ExaminationImage | null
   annotations: Annotation[]
 }
 
-/** One patient encounter with independent otoscopic findings for each ear. */
 export interface BilateralExaminationData {
   information: ExaminationInformation
   ears: Record<EarSide, EarExaminationData>
