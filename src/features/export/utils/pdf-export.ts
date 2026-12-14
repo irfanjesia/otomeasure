@@ -15,8 +15,13 @@ import { hasHearingLoss } from '@/features/audiometry/utils/audiometry'
 import { PATIENT_SEX_OPTIONS } from '@/features/examination/constants/examination'
 
 import type { EarAudiometryResult } from '@/features/audiometry/types/audiometry'
+import type { EarSide } from '@/features/examination/types/examination'
 
-import type { CombinedExaminationExportData } from '../types/export'
+import type {
+  BilateralExaminationExportData,
+  CombinedExaminationExportData,
+  ExaminationExportData,
+} from '../types/export'
 
 const PAGE_MARGIN = 16
 const FOOTER_HEIGHT = 25
@@ -37,6 +42,25 @@ export async function generateMeasurementPdf(
   data: CombinedExaminationExportData,
   annotatedImage: Blob,
 ): Promise<Blob> {
+  return generateExaminationPdf(data, [{ earSide: data.earSide, blob: annotatedImage }])
+}
+
+export async function generateExaminationPdf(
+  data: CombinedExaminationExportData | BilateralExaminationExportData,
+  images: { earSide: EarSide; blob: Blob }[],
+): Promise<Blob> {
+  const ears = data.earSide === 'bilateral' ? data.ears : [data]
+  const expectedSides: EarSide[] = data.earSide === 'bilateral' ? ['left', 'right'] : [data.earSide]
+
+  if (
+    ears.length !== expectedSides.length ||
+    expectedSides.some((side) => ears.filter((ear) => ear.earSide === side).length !== 1) ||
+    images.length !== ears.length ||
+    ears.some((ear) => images.filter((image) => image.earSide === ear.earSide).length !== 1)
+  ) {
+    throw new Error('Missing or duplicate examination ears or annotated images.')
+  }
+
   const { jsPDF } = await import('jspdf')
 
   const pdf = new jsPDF({
@@ -52,7 +76,7 @@ export async function generateMeasurementPdf(
   const contentWidth = pageWidth - PAGE_MARGIN * 2
   const contentBottom = pageHeight - FOOTER_HEIGHT
 
-  const { measurement, information, audiometry } = data
+  const { information, audiometry } = data
   const { patient } = information
 
   const patientSex =
@@ -63,7 +87,8 @@ export async function generateMeasurementPdf(
       ? 'Not recorded'
       : `${patient.age} ${patient.age === 1 ? patient.ageUnit.slice(0, -1) : patient.ageUnit}`
 
-  const earLabel = data.earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
+  const earLabel = (side: EarSide) => (side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)')
+  const examinationLabel = data.earSide === 'bilateral' ? 'Bilateral (AU)' : earLabel(data.earSide)
 
   const generatedAt =
     new Date(data.exportedAt).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
@@ -251,8 +276,7 @@ export async function generateMeasurementPdf(
   drawHeader()
 
   drawDetailRow('Examination date', information.examinationDate || 'Not recorded')
-  drawDetailRow('Ear examined', earLabel)
-  drawDetailRow('Image dimensions', `${data.imageWidth} x ${data.imageHeight} px`)
+  drawDetailRow('Ear examined', examinationLabel)
   drawDetailRow('Generated at', generatedAt)
 
   y += 3
@@ -271,135 +295,156 @@ export async function generateMeasurementPdf(
 
   drawSeparator()
 
-  // Annotated image.
-  ensureSpace(MAX_IMAGE_HEIGHT + 24)
-  drawSectionTitle('Annotated image')
+  async function drawEar(ear: ExaminationExportData, annotatedImage: Blob) {
+    const { measurement } = ear
+    const label = earLabel(ear.earSide)
 
-  const imageBytes = new Uint8Array(await annotatedImage.arrayBuffer())
+    // Annotated image.
+    ensureSpace(MAX_IMAGE_HEIGHT + 36)
+    drawSectionTitle(`Otoscopic findings - ${label}`)
+    drawDetailRow('Image dimensions', `${ear.imageWidth} x ${ear.imageHeight} px`)
+    drawSectionTitle('Annotated image')
 
-  const imageProperties = pdf.getImageProperties(imageBytes)
+    const imageBytes = new Uint8Array(await annotatedImage.arrayBuffer())
 
-  if (imageProperties.width !== data.imageWidth || imageProperties.height !== data.imageHeight) {
-    throw new Error('The annotated image does not match the examination dimensions.')
-  }
+    const imageProperties = pdf.getImageProperties(imageBytes)
 
-  const imageScale = Math.min(contentWidth / data.imageWidth, MAX_IMAGE_HEIGHT / data.imageHeight)
+    if (imageProperties.width !== ear.imageWidth || imageProperties.height !== ear.imageHeight) {
+      throw new Error('The annotated image does not match the examination dimensions.')
+    }
 
-  const imageWidth = data.imageWidth * imageScale
-  const imageHeight = data.imageHeight * imageScale
+    const imageScale = Math.min(contentWidth / ear.imageWidth, MAX_IMAGE_HEIGHT / ear.imageHeight)
 
-  const imageX = (pageWidth - imageWidth) / 2
+    const imageWidth = ear.imageWidth * imageScale
+    const imageHeight = ear.imageHeight * imageScale
 
-  pdf.addImage(imageBytes, 'PNG', imageX, y, imageWidth, imageHeight)
+    const imageX = (pageWidth - imageWidth) / 2
 
-  y += imageHeight + 6
+    pdf.addImage(imageBytes, 'PNG', imageX, y, imageWidth, imageHeight, `ear-${ear.earSide}`)
 
-  // Annotation legend.
-  pdf.setFont('helvetica', 'normal')
-  pdf.setFontSize(9)
-  pdf.setTextColor(COLORS.muted)
+    y += imageHeight + 6
 
-  const legendX = pageWidth / 2 - 38
+    // Annotation legend.
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(9)
+    pdf.setTextColor(COLORS.muted)
 
-  pdf.setFillColor(ANNOTATION_COLORS.membrane)
-  pdf.circle(legendX, y - 1, 1.4, 'F')
+    const legendX = pageWidth / 2 - 38
 
-  pdf.text('Membrane', legendX + 4, y)
+    pdf.setFillColor(ANNOTATION_COLORS.membrane)
+    pdf.circle(legendX, y - 1, 1.4, 'F')
 
-  pdf.setFillColor(ANNOTATION_COLORS.perforation)
-  pdf.circle(legendX + 43, y - 1, 1.4, 'F')
+    pdf.text('Membrane', legendX + 4, y)
 
-  pdf.text('Perforation', legendX + 47, y)
-
-  y += 6
-
-  drawSeparator()
-
-  // Measurement summary.
-  ensureSpace(66)
-
-  pdf.setFont('helvetica', 'normal')
-  pdf.setFontSize(10)
-  pdf.setTextColor(COLORS.muted)
-
-  pdf.text('Total perforation', PAGE_MARGIN, y)
-
-  y += 10
-
-  pdf.setFont('helvetica', 'bold')
-  pdf.setFontSize(30)
-  pdf.setTextColor(COLORS.primary)
-
-  pdf.text(formatPercentage(measurement.perforationPercentage), PAGE_MARGIN, y)
-
-  y += 6
-
-  // Perforation proportion bar.
-  pdf.setFillColor(ANNOTATION_COLORS.membrane)
-
-  pdf.rect(PAGE_MARGIN, y, contentWidth, 3, 'F')
-
-  const perforationWidth = contentWidth * (measurement.perforationPercentage / 100)
-
-  if (perforationWidth > 0) {
     pdf.setFillColor(ANNOTATION_COLORS.perforation)
+    pdf.circle(legendX + 43, y - 1, 1.4, 'F')
 
-    pdf.rect(PAGE_MARGIN, y, perforationWidth, 3, 'F')
-  }
+    pdf.text('Perforation', legendX + 47, y)
 
-  y += 9
+    y += 6
 
-  drawDetailRow('Membrane area', formatArea(measurement.membraneArea))
+    drawSeparator()
 
-  drawDetailRow('Perforated area', formatArea(measurement.perforatedArea))
-
-  drawDetailRow('Remaining area', formatArea(measurement.remainingArea))
-
-  drawDetailRow('Remaining percentage', formatPercentage(measurement.remainingPercentage))
-
-  drawDetailRow('Perforation count', String(measurement.perforationCount))
-
-  drawSeparator()
-
-  // Individual perforation breakdown.
-  ensureSpace(25)
-
-  drawSectionTitle('Perforation breakdown')
-  drawTableHeader()
-
-  for (const perforation of measurement.perforations) {
-    if (ensureSpace(8)) {
-      drawSectionTitle('Perforation breakdown (continued)')
-      drawTableHeader()
+    // Measurement summary.
+    if (ensureSpace(66)) {
+      drawSectionTitle(`Otoscopic findings - ${label} (continued)`)
     }
 
     pdf.setFont('helvetica', 'normal')
-    pdf.setFontSize(9)
-    pdf.setTextColor(COLORS.foreground)
+    pdf.setFontSize(10)
+    pdf.setTextColor(COLORS.muted)
 
-    const label = getAnnotationLabel(perforation.annotationId, data.annotations)
+    pdf.text('Total perforation', PAGE_MARGIN, y)
 
-    pdf.text(label, PAGE_MARGIN + 3, y)
+    y += 10
 
-    pdf.text(
-      formatArea(perforation.area).replace(' px²', ''),
-      PAGE_MARGIN + contentWidth * 0.72,
-      y,
-      { align: 'right' },
-    )
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(30)
+    pdf.setTextColor(COLORS.primary)
 
-    pdf.text(formatPercentage(perforation.percentage), pageWidth - PAGE_MARGIN - 3, y, {
-      align: 'right',
-    })
+    pdf.text(formatPercentage(measurement.perforationPercentage), PAGE_MARGIN, y)
 
-    y += 3
+    y += 6
 
-    pdf.setDrawColor(COLORS.border)
-    pdf.setLineWidth(0.15)
+    // Perforation proportion bar.
+    pdf.setFillColor(ANNOTATION_COLORS.membrane)
 
-    pdf.line(PAGE_MARGIN, y, pageWidth - PAGE_MARGIN, y)
+    pdf.rect(PAGE_MARGIN, y, contentWidth, 3, 'F')
 
-    y += 5
+    const perforationWidth = contentWidth * (measurement.perforationPercentage / 100)
+
+    if (perforationWidth > 0) {
+      pdf.setFillColor(ANNOTATION_COLORS.perforation)
+
+      pdf.rect(PAGE_MARGIN, y, perforationWidth, 3, 'F')
+    }
+
+    y += 9
+
+    drawDetailRow('Membrane area', formatArea(measurement.membraneArea))
+
+    drawDetailRow('Perforated area', formatArea(measurement.perforatedArea))
+
+    drawDetailRow('Remaining area', formatArea(measurement.remainingArea))
+
+    drawDetailRow('Remaining percentage', formatPercentage(measurement.remainingPercentage))
+
+    drawDetailRow('Perforation count', String(measurement.perforationCount))
+
+    drawSeparator()
+
+    // Individual perforation breakdown.
+    if (ensureSpace(32)) {
+      drawSectionTitle(`Otoscopic findings - ${label} (continued)`)
+    }
+
+    drawSectionTitle('Perforation breakdown')
+    drawTableHeader()
+
+    for (const perforation of measurement.perforations) {
+      if (ensureSpace(8)) {
+        drawSectionTitle(`Otoscopic findings - ${label} (continued)`)
+        drawSectionTitle('Perforation breakdown (continued)')
+        drawTableHeader()
+      }
+
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(9)
+      pdf.setTextColor(COLORS.foreground)
+
+      const annotationLabel = getAnnotationLabel(perforation.annotationId, ear.annotations)
+
+      pdf.text(annotationLabel, PAGE_MARGIN + 3, y)
+
+      pdf.text(
+        formatArea(perforation.area).replace(' px²', ''),
+        PAGE_MARGIN + contentWidth * 0.72,
+        y,
+        { align: 'right' },
+      )
+
+      pdf.text(formatPercentage(perforation.percentage), pageWidth - PAGE_MARGIN - 3, y, {
+        align: 'right',
+      })
+
+      y += 3
+
+      pdf.setDrawColor(COLORS.border)
+      pdf.setLineWidth(0.15)
+
+      pdf.line(PAGE_MARGIN, y, pageWidth - PAGE_MARGIN, y)
+
+      y += 5
+    }
+  }
+
+  for (const side of expectedSides) {
+    const ear = ears.find((record) => record.earSide === side)
+    const image = images.find((record) => record.earSide === side)
+
+    if (!ear || !image) throw new Error('Missing examination ear or annotated image.')
+
+    await drawEar(ear, image.blob)
   }
 
   // Audiometry findings.
@@ -418,7 +463,9 @@ export async function generateMeasurementPdf(
   y += 3
 
   if (audiometry.status === 'performed') {
-    drawEarAudiometry(earLabel, audiometry[data.earSide])
+    for (const side of expectedSides) {
+      drawEarAudiometry(earLabel(side), audiometry[side])
+    }
   }
 
   // Examiner-recorded notes.

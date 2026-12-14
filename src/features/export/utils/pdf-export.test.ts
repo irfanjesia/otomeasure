@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createCombinedExportFixture } from './__tests__/fixtures'
-import { generateMeasurementPdf } from './pdf-export'
+import { generateExaminationPdf, generateMeasurementPdf } from './pdf-export'
 
-import type { CombinedExaminationExportData } from '../types/export'
+import type { BilateralExaminationExportData, CombinedExaminationExportData } from '../types/export'
 
 const TEST_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8//8/AwMDEwMDAwMDAwAkBgMB/DXemwAAAABJRU5ErkJggg=='
@@ -208,5 +208,59 @@ describe('generateMeasurementPdf', () => {
     const pdf = await generateMeasurementPdf(data, image)
 
     expect(await getPdfPageCount(pdf)).toBeGreaterThan(baselinePageCount)
+  })
+})
+
+function createBilateralPdfFixture() {
+  const { data, image } = createPdfFixture()
+  const bilateral: BilateralExaminationExportData = {
+    earSide: 'bilateral',
+    exportedAt: data.exportedAt,
+    information: data.information,
+    audiometry: data.audiometry,
+    ears: [data, { ...data, earSide: 'right' }],
+  }
+  const images = [
+    { earSide: 'left' as const, blob: image },
+    { earSide: 'right' as const, blob: image },
+  ]
+
+  return { data: bilateral, images }
+}
+
+describe('generateExaminationPdf', () => {
+  it('renders both ears in one document, regardless of image input order', async () => {
+    const { data, images } = createBilateralPdfFixture()
+
+    data.audiometry.status = 'performed'
+    data.audiometry.left.classification = 'conductive'
+    data.audiometry.right.classification = 'normal'
+
+    const pdf = await generateExaminationPdf(data, images.reverse())
+
+    expect(pdf.type).toBe('application/pdf')
+    expect(await pdf.slice(0, 8).text()).toMatch(/^%PDF-/)
+    expect(await getPdfPageCount(pdf)).toBeGreaterThanOrEqual(2)
+  })
+
+  it('rejects missing or duplicate ear images', async () => {
+    const { data, images } = createBilateralPdfFixture()
+
+    await expect(generateExaminationPdf(data, images.slice(0, 1))).rejects.toThrow(
+      'Missing or duplicate',
+    )
+    await expect(generateExaminationPdf(data, [images[0], images[0]])).rejects.toThrow(
+      'Missing or duplicate',
+    )
+  })
+
+  it('rejects dimension mismatches on the second ear', async () => {
+    const { data, images } = createBilateralPdfFixture()
+
+    data.ears[1].imageWidth = 500
+
+    await expect(generateExaminationPdf(data, images)).rejects.toThrow(
+      'does not match the examination dimensions',
+    )
   })
 })
