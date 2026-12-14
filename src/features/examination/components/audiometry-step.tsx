@@ -75,7 +75,7 @@ export function AudiometryStep({
 
       {!canContinue && (
         <p role="status" className="text-sm text-muted-foreground">
-          Combined bilateral summary and reporting are not available yet.
+          Complete the required otoscopy measurements before continuing to the summary.
         </p>
       )}
     </ExaminationStepLayout>

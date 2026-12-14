@@ -97,6 +97,10 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   )
   const measurements = { left: leftMeasurement, right: rightMeasurement }
   const measurement = measurements[activeEar]
+  const canContinue =
+    examinationSide === 'bilateral'
+      ? leftMeasurement.status === 'ready' && rightMeasurement.status === 'ready'
+      : measurement.status === 'ready'
 
   function setHiddenAnnotationIds(action: SetStateAction<Set<string>>) {
     setHiddenAnnotationIdsByEar((previous) => ({
@@ -152,11 +156,6 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               setAnnotationInput={setAnnotationInput}
               onBack={onBack}
               onNext={() => {
-                const canContinue =
-                  examinationSide === 'bilateral'
-                    ? leftMeasurement.status === 'ready' && rightMeasurement.status === 'ready'
-                    : measurement.status === 'ready'
-
                 if (canContinue) setCurrentStep('audiometry')
               }}
             />
@@ -165,12 +164,12 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
           {currentStep === 'audiometry' && (
             <AudiometryStep
               earSide={examinationSide ?? activeEar}
-              canContinue={examinationSide !== 'bilateral'}
+              canContinue={canContinue}
               information={audiometry}
               onInformationChange={setAudiometry}
               onBack={() => setCurrentStep('otoscopy')}
               onNext={() => {
-                if (examinationSide !== 'bilateral') setCurrentStep('summary')
+                if (canContinue) setCurrentStep('summary')
               }}
             />
           )}
