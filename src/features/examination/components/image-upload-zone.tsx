@@ -5,39 +5,19 @@ import { ClipboardPaste, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import {
-  ACCEPTED_IMAGE_EXTENSIONS,
-  ACCEPTED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE_BYTES,
-  MAX_IMAGE_SIZE_MB,
-} from '../constants/examination'
+import { ACCEPTED_IMAGE_EXTENSIONS, MAX_IMAGE_SIZE_MB } from '../constants/examination'
 import { getClipboardImage, isEditablePasteTarget } from '../utils/clipboard-image'
+import { getImageDimensions, validateExaminationImageFile } from '../utils/examination-image'
 
 import type { ExaminationImage } from '../types/examination'
 
 interface ImageUploadZoneProps {
+  label: string
+  pasteEnabled: boolean
   image: ExaminationImage | null
   isLoading: boolean
   onLoadingChange: (isLoading: boolean) => void
   onChange: (image: ExaminationImage | null) => void
-}
-
-async function getImageDimensions(file: File) {
-  const url = URL.createObjectURL(file)
-
-  try {
-    const image = new Image()
-
-    image.src = url
-    await image.decode()
-
-    return {
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-    }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
 }
 
 function ImagePreview({ image }: { image: ExaminationImage }) {
@@ -70,6 +50,8 @@ function ImagePreview({ image }: { image: ExaminationImage }) {
 }
 
 export function ImageUploadZone({
+  label,
+  pasteEnabled,
   image,
   isLoading,
   onLoadingChange,
@@ -92,21 +74,11 @@ export function ImageUploadZone({
 
     setError(null)
 
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      onLoadingChange(false)
-      setError('Please select a JPG, JPEG, or PNG image.')
-      return
-    }
+    const validationError = validateExaminationImageFile(file)
 
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    if (validationError) {
       onLoadingChange(false)
-      setError(`Image size must not exceed ${MAX_IMAGE_SIZE_MB} MB.`)
-      return
-    }
-
-    if (file.size === 0) {
-      onLoadingChange(false)
-      setError('The selected image is empty.')
+      setError(validationError)
       return
     }
 
@@ -137,7 +109,12 @@ export function ImageUploadZone({
   }
 
   const handleClipboardPaste = useEffectEvent((event: ClipboardEvent) => {
-    if (event.defaultPrevented || !event.clipboardData || isEditablePasteTarget(event.target)) {
+    if (
+      !pasteEnabled ||
+      event.defaultPrevented ||
+      !event.clipboardData ||
+      isEditablePasteTarget(event.target)
+    ) {
       return
     }
 
@@ -221,7 +198,7 @@ export function ImageUploadZone({
 
   return (
     <section className="min-w-0 space-y-3">
-      <h3 className="text-sm font-medium">Otoscopic image</h3>
+      <h3 className="text-sm font-medium">{label}</h3>
 
       <input
         ref={inputRef}
@@ -270,7 +247,9 @@ export function ImageUploadZone({
 
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-            Paste another image to replace the current image.
+            {pasteEnabled
+              ? 'Paste another image to replace the current image.'
+              : 'Select this ear as the clipboard destination to paste an image.'}
           </p>
         </div>
       ) : (
@@ -291,7 +270,9 @@ export function ImageUploadZone({
             <h3 className="text-base font-semibold">Upload otoscopic image</h3>
 
             <p className="text-sm text-muted-foreground">
-              Drag and drop, paste from clipboard, or browse files.
+              {pasteEnabled
+                ? 'Drag and drop, paste from clipboard, or browse files.'
+                : 'Drag and drop or browse files.'}
             </p>
           </div>
 
@@ -304,15 +285,17 @@ export function ImageUploadZone({
             JPG, JPEG, PNG · Up to {MAX_IMAGE_SIZE_MB} MB
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <ClipboardPaste className="size-3.5" aria-hidden="true" />
+          {pasteEnabled && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="size-3.5" aria-hidden="true" />
 
-            <span>Paste an image using</span>
+              <span>Paste an image using</span>
 
-            <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium">
-              Ctrl / Cmd + V
-            </kbd>
-          </div>
+              <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium">
+                Ctrl / Cmd + V
+              </kbd>
+            </div>
+          )}
         </div>
       )}
 

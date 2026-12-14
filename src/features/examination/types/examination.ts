@@ -3,6 +3,8 @@ import type { AudiometryInformation } from '@/features/audiometry/types/audiomet
 
 export type EarSide = 'left' | 'right'
 
+export type ExaminationSide = EarSide | 'bilateral'
+
 export type ExaminationStep = 'setup' | 'otoscopy' | 'audiometry' | 'summary'
 
 export interface ExaminationImage {
@@ -20,6 +22,13 @@ export interface ReadyExamination {
   earSide: EarSide
   image: ExaminationImage
 }
+
+export interface BilateralExaminationSetup {
+  earSide: 'bilateral'
+  images: Record<EarSide, ExaminationImage>
+}
+
+export type ReadyExaminationSetup = ReadyExamination | BilateralExaminationSetup
 
 export type PatientSex = 'male' | 'female' | 'other' | 'unknown'
 

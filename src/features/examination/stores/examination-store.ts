@@ -15,14 +15,16 @@ import type {
   EarSide,
   ExaminationImage,
   ExaminationInformation,
-  ReadyExamination,
+  ExaminationSide,
+  ReadyExaminationSetup,
 } from '../types/examination'
 
 interface ExaminationStore {
   examination: BilateralExaminationData
   activeEar: EarSide
+  examinationSide: ExaminationSide | null
   annotationHistories: Record<EarSide, AnnotationHistory>
-  startExamination: (examination: ReadyExamination) => void
+  startExamination: (examination: ReadyExaminationSetup) => void
   resetExamination: () => void
   setActiveEar: (earSide: EarSide) => void
   setInformation: (information: ExaminationInformation) => void
@@ -41,6 +43,7 @@ function createSessionState() {
   return {
     examination,
     activeEar: 'left' as EarSide,
+    examinationSide: null,
     annotationHistories: {
       left: { ...createAnnotationHistory(), present: examination.ears.left.annotations },
       right: { ...createAnnotationHistory(), present: examination.ears.right.annotations },
@@ -51,12 +54,30 @@ function createSessionState() {
 export function createExaminationStore() {
   return createStore<ExaminationStore>()((set) => ({
     ...createSessionState(),
-    startExamination: ({ earSide, image }) => {
+    startExamination: (setup) => {
       const state = createSessionState()
+
+      if (setup.earSide === 'bilateral') {
+        set({
+          ...state,
+          examinationSide: 'bilateral',
+          examination: {
+            ...state.examination,
+            ears: {
+              left: { ...state.examination.ears.left, image: setup.images.left },
+              right: { ...state.examination.ears.right, image: setup.images.right },
+            },
+          },
+        })
+        return
+      }
+
+      const { earSide, image } = setup
 
       set({
         ...state,
         activeEar: earSide,
+        examinationSide: earSide,
         examination: updateEarExaminationData(state.examination, earSide, {
           ...state.examination.ears[earSide],
           image,
