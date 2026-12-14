@@ -155,11 +155,7 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
 
         {status === 'performed' && (
           <div className="space-y-3">
-            <div
-              className={
-                earSide === 'bilateral' ? 'grid items-start gap-4 md:grid-cols-2' : undefined
-              }
-            >
+            <div className={earSide === 'bilateral' ? 'grid gap-4 md:grid-cols-2' : undefined}>
               {examinedEars.map((side) => (
                 <EarAudiometryForm
                   key={side}

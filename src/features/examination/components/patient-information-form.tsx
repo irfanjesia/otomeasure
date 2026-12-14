@@ -28,12 +28,17 @@ import type { ExaminationInformation, PatientInformation } from '../types/examin
 
 interface PatientInformationFormProps {
   information: ExaminationInformation
+  wide?: boolean
   onChange: (information: ExaminationInformation) => void
 }
 
 const SEX_OPTIONS = [{ value: 'unspecified', label: 'Not specified' }, ...PATIENT_SEX_OPTIONS]
 
-export function PatientInformationForm({ information, onChange }: PatientInformationFormProps) {
+export function PatientInformationForm({
+  information,
+  onChange,
+  wide = false,
+}: PatientInformationFormProps) {
   const id = useId()
 
   const { patient, examinationDate, notes } = information
@@ -61,7 +66,7 @@ export function PatientInformationForm({ information, onChange }: PatientInforma
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className={wide ? 'grid gap-5 md:grid-cols-2 xl:grid-cols-4' : 'space-y-5'}>
         <div className="space-y-2">
           <Label htmlFor={`${id}-initials`}>Patient initials</Label>
 
@@ -92,7 +97,7 @@ export function PatientInformationForm({ information, onChange }: PatientInforma
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className={wide ? 'contents' : 'grid gap-5 sm:grid-cols-2'}>
           <div className="space-y-2">
             <Label htmlFor={`${id}-age`}>Age</Label>
 
@@ -214,7 +219,7 @@ export function PatientInformationForm({ information, onChange }: PatientInforma
           )}
         </div>
 
-        <div className="space-y-2">
+        <div className={wide ? 'space-y-2 md:col-span-2 xl:col-span-4' : 'space-y-2'}>
           <Label htmlFor={`${id}-notes`}>Examination notes</Label>
 
           <Textarea

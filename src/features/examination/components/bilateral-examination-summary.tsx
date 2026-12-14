@@ -53,8 +53,14 @@ export function BilateralExaminationSummary({
         </ExaminationStepNavigation>
       }
     >
-      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
-        <PatientInformationForm information={data.information} onChange={onInformationChange} />
+      <BilateralOtoscopySummary ears={data.ears} onEdit={onEditOtoscopy} />
+
+      <div className="flex min-w-0 flex-col gap-6">
+        <PatientInformationForm
+          information={data.information}
+          onChange={onInformationChange}
+          wide
+        />
 
         <AudiometrySummary
           earSide={data.earSide}
@@ -62,8 +68,6 @@ export function BilateralExaminationSummary({
           onEdit={onEditAudiometry}
         />
       </div>
-
-      <BilateralOtoscopySummary ears={data.ears} onEdit={onEditOtoscopy} />
     </ExaminationStepLayout>
   )
 }

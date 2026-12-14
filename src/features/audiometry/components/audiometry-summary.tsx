@@ -93,11 +93,7 @@ export function AudiometrySummary({ earSide, information, onEdit }: AudiometrySu
         </dl>
 
         {status === 'performed' && (
-          <div
-            className={
-              earSide === 'bilateral' ? 'grid items-start gap-4 sm:grid-cols-2' : undefined
-            }
-          >
+          <div className={earSide === 'bilateral' ? 'grid gap-4 sm:grid-cols-2' : undefined}>
             {examinedEars.map((side) => (
               <EarAudiometrySummary
                 key={side}

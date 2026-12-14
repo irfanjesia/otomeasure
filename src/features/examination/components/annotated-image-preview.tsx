@@ -13,12 +13,14 @@ interface AnnotatedImagePreviewProps {
   examination: ReadyExamination
   annotations: Annotation[]
   measurement: MeasurementResult
+  compact?: boolean
 }
 
 export function AnnotatedImagePreview({
   examination,
   annotations,
   measurement,
+  compact = false,
 }: AnnotatedImagePreviewProps) {
   const { url, error, isLoading } = useAnnotatedImagePreview(examination, annotations, measurement)
 
@@ -49,7 +51,9 @@ export function AnnotatedImagePreview({
           <img
             src={url}
             alt="Otoscopic image showing annotated tympanic membrane and perforation boundaries"
-            className="max-h-80 w-full object-contain"
+            className={
+              compact ? 'max-h-64 w-full object-contain' : 'max-h-80 w-full object-contain'
+            }
             draggable={false}
           />
         ) : null}
