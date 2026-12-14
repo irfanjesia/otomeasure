@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import type { SetStateAction } from 'react'
 import { useStore } from 'zustand'
 
 import { AppLayout } from '@/components/layout/app-layout'
@@ -9,9 +10,11 @@ import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
 import { createImageEnhancementSettings } from '@/features/annotation/utils/image-enhancement'
 import { createAnnotationInputSettings } from '@/features/annotation/utils/input'
 
+import type { ImageEnhancementSettings } from '@/features/annotation/types/image-enhancement'
+
 import { createExaminationStore } from '../stores/examination-store'
 
-import type { ExaminationStep, ReadyExamination } from '../types/examination'
+import type { EarSide, ExaminationStep, ReadyExamination } from '../types/examination'
 
 import { ExaminationStepContent } from './examination-step-content'
 import { ExaminationStepLoading } from './examination-step-loading'
@@ -48,8 +51,13 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     sessionStore.getState().startExamination(examination)
     return sessionStore
   })
-  const [hiddenAnnotationIds, setHiddenAnnotationIds] = useState<Set<string>>(() => new Set())
-  const [imageEnhancement, setImageEnhancement] = useState(createImageEnhancementSettings)
+  const [hiddenAnnotationIdsByEar, setHiddenAnnotationIdsByEar] = useState<
+    Record<EarSide, Set<string>>
+  >(() => ({ left: new Set(), right: new Set() }))
+  const [imageEnhancementByEar, setImageEnhancementByEar] = useState(() => ({
+    left: createImageEnhancementSettings(),
+    right: createImageEnhancementSettings(),
+  }))
   const [annotationInput, setAnnotationInput] = useState(createAnnotationInputSettings)
 
   const information = useStore(store, (state) => state.examination.information)
@@ -66,6 +74,20 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     image?.width ?? 0,
     image?.height ?? 0,
   )
+
+  function setHiddenAnnotationIds(action: SetStateAction<Set<string>>) {
+    setHiddenAnnotationIdsByEar((previous) => ({
+      ...previous,
+      [activeEar]: typeof action === 'function' ? action(previous[activeEar]) : action,
+    }))
+  }
+
+  function setImageEnhancement(action: SetStateAction<ImageEnhancementSettings>) {
+    setImageEnhancementByEar((previous) => ({
+      ...previous,
+      [activeEar]: typeof action === 'function' ? action(previous[activeEar]) : action,
+    }))
+  }
 
   if (!image) {
     return (
@@ -86,12 +108,13 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
         <ExaminationStepContent key={currentStep}>
           {currentStep === 'otoscopy' && (
             <AnnotationWorkspace
+              key={activeEar}
               examination={activeExamination}
               annotationState={annotationState}
               measurement={measurement}
-              hiddenAnnotationIds={hiddenAnnotationIds}
+              hiddenAnnotationIds={hiddenAnnotationIdsByEar[activeEar]}
               setHiddenAnnotationIds={setHiddenAnnotationIds}
-              imageEnhancement={imageEnhancement}
+              imageEnhancement={imageEnhancementByEar[activeEar]}
               setImageEnhancement={setImageEnhancement}
               annotationInput={annotationInput}
               setAnnotationInput={setAnnotationInput}
