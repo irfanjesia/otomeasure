@@ -8,7 +8,7 @@ import { useFullscreen } from '@/hooks/use-fullscreen'
 import { ExaminationStepLayout } from '@/features/examination/components/examination-step-layout'
 import { ExaminationStepNavigation } from '@/features/examination/components/examination-step-navigation'
 
-import type { ReadyExamination } from '@/features/examination/types/examination'
+import type { EarSide, ReadyExamination } from '@/features/examination/types/examination'
 
 import { DEFAULT_ANNOTATION_TARGET, DEFAULT_DRAWING_TOOL } from '../constants/annotation'
 import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
@@ -57,6 +57,7 @@ interface ConfirmationContent {
 
 interface AnnotationWorkspaceProps {
   examination: ReadyExamination
+  onEarChange?: (earSide: EarSide) => void
   annotationState: ReturnType<typeof useAnnotations>
   measurement: MeasurementResult
   hiddenAnnotationIds: Set<string>
@@ -71,6 +72,7 @@ interface AnnotationWorkspaceProps {
 
 export function AnnotationWorkspace({
   examination,
+  onEarChange,
   annotationState,
   measurement,
   hiddenAnnotationIds,
@@ -475,6 +477,9 @@ export function AnnotationWorkspace({
     onAnnotationDelete: handleDeleteAnnotation,
   })
 
+  const isEarChangeDisabled =
+    draftHistory.isActive || isViewportNavigating || confirmationAction !== null
+
   const isNextDisabled =
     draftHistory.isActive ||
     isViewportNavigating ||
@@ -566,6 +571,40 @@ export function AnnotationWorkspace({
           <Button variant="ghost" size="sm" onClick={clearFullscreenError}>
             Dismiss
           </Button>
+        </div>
+      )}
+
+      {onEarChange && (
+        <div className="space-y-2 rounded-lg border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">Examined ear</p>
+            <span className="text-xs text-muted-foreground">Bilateral (AU)</span>
+          </div>
+
+          <div role="group" aria-label="Select examined ear" className="grid grid-cols-2 gap-2">
+            {(['left', 'right'] as const).map((side) => (
+              <Button
+                key={side}
+                variant={earSide === side ? 'default' : 'outline'}
+                aria-pressed={earSide === side}
+                disabled={isEarChangeDisabled}
+                onClick={() => {
+                  if (!isEarChangeDisabled && side !== earSide) {
+                    onEarChange(side)
+                  }
+                }}
+                className="h-auto min-w-0 py-2 whitespace-normal"
+              >
+                {side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+              </Button>
+            ))}
+          </div>
+
+          {isEarChangeDisabled && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Finish or cancel the current interaction before switching ears.
+            </p>
+          )}
         </div>
       )}
 

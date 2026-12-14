@@ -64,7 +64,9 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const audiometry = useStore(store, (state) => state.examination.audiometry)
   const setInformation = useStore(store, (state) => state.setInformation)
   const setAudiometry = useStore(store, (state) => state.setAudiometry)
+  const examinationSide = useStore(store, (state) => state.examinationSide)
   const activeEar = useStore(store, (state) => state.activeEar)
+  const setActiveEar = useStore(store, (state) => state.setActiveEar)
   const image = useStore(store, (state) => state.examination.ears[activeEar].image)
   const history = useStore(store, (state) => state.annotationHistories[activeEar])
   const dispatchAnnotation = useStore(store, (state) => state.dispatchAnnotation)
@@ -110,6 +112,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
             <AnnotationWorkspace
               key={activeEar}
               examination={activeExamination}
+              onEarChange={examinationSide === 'bilateral' ? setActiveEar : undefined}
               annotationState={annotationState}
               measurement={measurement}
               hiddenAnnotationIds={hiddenAnnotationIdsByEar[activeEar]}
