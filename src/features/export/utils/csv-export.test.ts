@@ -7,6 +7,8 @@ import {
 } from './__tests__/fixtures'
 import { generateMeasurementCsv } from './csv-export'
 
+import type { BilateralExaminationExportData } from '../types/export'
+
 describe('generateMeasurementCsv', () => {
   it('generates a CSV blob with the correct MIME type', () => {
     const { data } = createCombinedExportFixture()
@@ -271,4 +273,61 @@ describe('generateMeasurementCsv', () => {
       expect(content).toContain(`"${status}","","","","","Audiometry observations"`)
     },
   )
+})
+
+describe('bilateral CSV export', () => {
+  function createBilateralFixture(): BilateralExaminationExportData {
+    const { data: left } = createCombinedExportFixture('left.png')
+    const right = {
+      ...createEllipseExportFixture(),
+      earSide: 'right' as const,
+      imageName: 'right.png',
+    }
+
+    left.audiometry.status = 'performed'
+    left.audiometry.left.classification = 'conductive'
+    left.audiometry.left.degree = 'moderate'
+    left.audiometry.right.classification = 'normal'
+
+    return {
+      earSide: 'bilateral',
+      exportedAt: left.exportedAt,
+      information: left.information,
+      audiometry: left.audiometry,
+      ears: [right, left],
+    }
+  }
+
+  it('preserves the unilateral schema and exports independent ear rows in order', async () => {
+    const data = createBilateralFixture()
+    const [header, leftFirst, leftSecond, right] = (await generateMeasurementCsv(data).text())
+      .trimEnd()
+      .split('\r\n')
+    const unilateral = await generateMeasurementCsv(createCombinedExportFixture().data).text()
+
+    expect(header).toBe(unilateral.split('\r\n')[0])
+    expect(leftFirst).toContain(
+      `"${TEST_TIMESTAMP}","left","left.png",500,500,20000,5000,15000,25,75,2,1,`,
+    )
+    expect(leftSecond).toContain('25,75,2,2,"p2"')
+    expect(right).toContain(`"${TEST_TIMESTAMP}","right","right.png",500,500,`)
+    expect(right).toContain(',1,1,"p1","ellipse",')
+    expect(leftFirst).toContain('"performed","","","conductive","moderate"')
+    expect(right).toContain('"performed","normal","","",""')
+    expect((await generateMeasurementCsv(data).text()).trimEnd().split('\r\n')).toHaveLength(4)
+  })
+
+  it('rejects duplicate ears', () => {
+    const data = createBilateralFixture()
+    data.ears[0].earSide = 'left'
+
+    expect(() => generateMeasurementCsv(data)).toThrow('Missing or duplicate examination ears')
+  })
+
+  it('rejects invalid measurements on the second ear', () => {
+    const data = createBilateralFixture()
+    data.ears[0].measurement.membraneArea = Number.NaN
+
+    expect(() => generateMeasurementCsv(data)).toThrow('non-finite numerical value')
+  })
 })

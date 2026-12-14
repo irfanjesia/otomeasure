@@ -1,4 +1,4 @@
-import type { CombinedExaminationExportData } from '../types/export'
+import type { BilateralExaminationExportData, CombinedExaminationExportData } from '../types/export'
 
 const CSV_HEADERS = [
   'exported_at',
@@ -55,14 +55,14 @@ function createCsvRow(values: readonly CsvValue[]): string {
   return values.map(escapeCsvValue).join(',')
 }
 
-export function generateMeasurementCsv(data: CombinedExaminationExportData): Blob {
+function createMeasurementRows(data: CombinedExaminationExportData): string[] {
   const { measurement, information, audiometry } = data
   const { patient } = information
 
   const includeRightEar = audiometry.status === 'performed' && data.earSide === 'right'
   const includeLeftEar = audiometry.status === 'performed' && data.earSide === 'left'
 
-  const rows = [createCsvRow(CSV_HEADERS)]
+  const rows: string[] = []
 
   const sharedValues: CsvValue[] = [
     data.exportedAt,
@@ -114,6 +114,36 @@ export function generateMeasurementCsv(data: CombinedExaminationExportData): Blo
         ...examinationValues,
       ]),
     )
+  }
+
+  return rows
+}
+
+export function generateMeasurementCsv(
+  data: CombinedExaminationExportData | BilateralExaminationExportData,
+): Blob {
+  const rows = [createCsvRow(CSV_HEADERS)]
+
+  if (data.earSide === 'bilateral') {
+    const left = data.ears.find((ear) => ear.earSide === 'left')
+    const right = data.ears.find((ear) => ear.earSide === 'right')
+
+    if (data.ears.length !== 2 || !left || !right) {
+      throw new Error('Missing or duplicate examination ears.')
+    }
+
+    for (const ear of [left, right]) {
+      rows.push(
+        ...createMeasurementRows({
+          ...ear,
+          exportedAt: data.exportedAt,
+          information: data.information,
+          audiometry: data.audiometry,
+        }),
+      )
+    }
+  } else {
+    rows.push(...createMeasurementRows(data))
   }
 
   const content = `\uFEFF${rows.join('\r\n')}\r\n`

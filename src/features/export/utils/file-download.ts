@@ -1,4 +1,10 @@
-import type { CombinedExaminationExportData, ExportFormat } from '../types/export'
+import type { EarSide } from '@/features/examination/types/examination'
+
+import type {
+  BilateralExaminationExportData,
+  CombinedExaminationExportData,
+  ExportFormat,
+} from '../types/export'
 
 const EXPORT_SUFFIXES: Record<ExportFormat, string> = {
   pdf: 'Report',
@@ -33,10 +39,16 @@ function sanitizePatientInitials(initials: string): string {
 }
 
 export function getExportFileName(
-  data: CombinedExaminationExportData,
+  data: CombinedExaminationExportData | BilateralExaminationExportData,
   format: ExportFormat,
+  imageEarSide?: EarSide,
 ): string {
-  const ear = data.earSide === 'left' ? 'AS' : 'AD'
+  if (data.earSide === 'bilateral' && format === 'png' && !imageEarSide) {
+    throw new Error('An ear side is required for bilateral PNG filenames.')
+  }
+
+  const side = format === 'png' && data.earSide === 'bilateral' ? imageEarSide : data.earSide
+  const ear = side === 'left' ? 'AS' : side === 'right' ? 'AD' : 'AU'
   const timestamp = formatExportTimestamp(data.exportedAt)
   const suffix = EXPORT_SUFFIXES[format]
   const initials = sanitizePatientInitials(data.information.patient.initials)
