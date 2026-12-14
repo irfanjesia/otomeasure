@@ -14,7 +14,7 @@ import type { ImageEnhancementSettings } from '@/features/annotation/types/image
 
 import { createExaminationStore } from '../stores/examination-store'
 
-import type { EarSide, ExaminationStep, ReadyExamination } from '../types/examination'
+import type { EarSide, ExaminationStep, ReadyExamination, ReadyExaminationSetup } from '../types/examination'
 
 import { ExaminationStepContent } from './examination-step-content'
 import { ExaminationStepLoading } from './examination-step-loading'
@@ -32,7 +32,7 @@ const AudiometryStep = lazy(() =>
 )
 
 interface ExaminationSessionProps {
-  examination: ReadyExamination
+  examination: ReadyExaminationSetup
   onBack: () => void
 }
 
@@ -132,7 +132,9 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               annotationInput={annotationInput}
               setAnnotationInput={setAnnotationInput}
               onBack={onBack}
-              onNext={() => setCurrentStep('audiometry')}
+              onNext={() => {
+                if (examinationSide !== 'bilateral') setCurrentStep('audiometry')
+              }}
             />
           )}
 

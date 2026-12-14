@@ -6,11 +6,11 @@ import { ExaminationSession } from '@/features/examination/components/examinatio
 import { ExaminationSetup } from '@/features/examination/components/examination-setup'
 import { createExaminationSetupData } from '@/features/examination/utils/examination-setup'
 
-import type { ReadyExamination } from '@/features/examination/types/examination'
+import type { ReadyExaminationSetup } from '@/features/examination/types/examination'
 
 function App() {
   const [examination, setExamination] = useState(createExaminationSetupData)
-  const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
+  const [activeExamination, setActiveExamination] = useState<ReadyExaminationSetup | null>(null)
 
   const isWorkspace = activeExamination !== null
 

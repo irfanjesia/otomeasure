@@ -13,7 +13,7 @@ import {
   updateSetupLoading,
 } from '../utils/examination-setup'
 
-import type { EarSide, ReadyExamination } from '../types/examination'
+import type { EarSide, ReadyExaminationSetup } from '../types/examination'
 import type { ExaminationSetupData } from '../utils/examination-setup'
 
 import { EarSideSelector } from './ear-side-selector'
@@ -25,7 +25,7 @@ import { ImageUploadZone } from './image-upload-zone'
 interface ExaminationSetupProps {
   examination: ExaminationSetupData
   onChange: Dispatch<SetStateAction<ExaminationSetupData>>
-  onStart: (examination: ReadyExamination) => void
+  onStart: (examination: ReadyExaminationSetup) => void
 }
 
 export function ExaminationSetup({ examination, onChange, onStart }: ExaminationSetupProps) {
@@ -131,8 +131,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
 
               {isBilateral && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Both images are required. Starting a bilateral examination will be enabled when
-                  bilateral session navigation is available.
+                  Both images are required. You can switch between ears during otoscopy.
                 </p>
               )}
             </div>

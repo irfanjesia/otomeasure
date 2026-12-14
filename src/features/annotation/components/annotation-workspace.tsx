@@ -341,6 +341,7 @@ export function AnnotationWorkspace({
       draftHistory.isActive ||
       isViewportNavigating ||
       measurement.status !== 'ready' ||
+      earMeasurements !== undefined ||
       confirmationAction !== null
     ) {
       return
@@ -351,7 +352,11 @@ export function AnnotationWorkspace({
 
   function handleBack() {
     const hasAnnotationHistory =
-      annotations.length > 0 || canUndo || canRedo || draftHistory.isActive
+      earMeasurements !== undefined ||
+      annotations.length > 0 ||
+      canUndo ||
+      canRedo ||
+      draftHistory.isActive
 
     if (hasAnnotationHistory) {
       openConfirmation({
@@ -487,6 +492,7 @@ export function AnnotationWorkspace({
     draftHistory.isActive ||
     isViewportNavigating ||
     measurement.status !== 'ready' ||
+    earMeasurements !== undefined ||
     confirmationAction !== null
 
   return (
@@ -613,6 +619,13 @@ export function AnnotationWorkspace({
               </Button>
             ))}
           </div>
+
+          {earMeasurements && (
+            <p className="text-xs text-muted-foreground">
+              Bilateral audiometry and reporting are not available yet. Both ears can be annotated
+              independently.
+            </p>
+          )}
 
           {isEarChangeDisabled && (
             <p role="status" className="text-xs text-muted-foreground">
