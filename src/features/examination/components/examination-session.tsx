@@ -145,11 +145,14 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
           {currentStep === 'audiometry' && (
             <AudiometryStep
-              earSide={activeEar}
+              earSide={examinationSide ?? activeEar}
+              canContinue={examinationSide !== 'bilateral'}
               information={audiometry}
               onInformationChange={setAudiometry}
               onBack={() => setCurrentStep('otoscopy')}
-              onNext={() => setCurrentStep('summary')}
+              onNext={() => {
+                if (examinationSide !== 'bilateral') setCurrentStep('summary')
+              }}
             />
           )}
 

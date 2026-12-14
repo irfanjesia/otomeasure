@@ -17,6 +17,7 @@ import { ExaminationStepNavigation } from './examination-step-navigation'
 
 interface AudiometryStepProps {
   earSide: ExaminationSide
+  canContinue?: boolean
   information: AudiometryInformation
   onInformationChange: (information: AudiometryInformation) => void
   onBack: () => void
@@ -25,6 +26,7 @@ interface AudiometryStepProps {
 
 export function AudiometryStep({
   earSide,
+  canContinue = true,
   information,
   onInformationChange,
   onBack,
@@ -36,7 +38,7 @@ export function AudiometryStep({
   const isNotRecorded = information.status === 'not-recorded' && information.notes.trim() === ''
 
   function handleNext() {
-    if (!isValid) return
+    if (!isValid || !canContinue) return
 
     onInformationChange(normalizeAudiometryInformation(information, earSide))
 
@@ -61,7 +63,7 @@ export function AudiometryStep({
             </Button>
           }
           primaryAction={
-            <Button disabled={!isValid} onClick={handleNext}>
+            <Button disabled={!isValid || !canContinue} onClick={handleNext}>
               {isNotRecorded ? 'Skip audiometry' : 'Next'}
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
@@ -70,6 +72,12 @@ export function AudiometryStep({
       }
     >
       <AudiometryForm earSide={earSide} information={information} onChange={onInformationChange} />
+
+      {!canContinue && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Combined bilateral summary and reporting are not available yet.
+        </p>
+      )}
     </ExaminationStepLayout>
   )
 }
