@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
-import { generateAnnotatedImage } from '../utils/annotated-image'
 import { generateMeasurementCsv } from '../utils/csv-export'
+import { generateExaminationImages } from '../utils/examination-images'
 import { downloadBlob, getExportFileName } from '../utils/file-download'
 import { generateMeasurementPdf } from '../utils/pdf-export'
 
@@ -39,14 +39,17 @@ export function useExaminationExport() {
           blob = generateMeasurementCsv(data)
           break
 
-        case 'png':
-          blob = await generateAnnotatedImage(file, data)
+        case 'png': {
+          const [image] = await generateExaminationImages(data, { [data.earSide]: file })
+
+          blob = image.blob
           break
+        }
 
         case 'pdf': {
-          const annotatedImage = await generateAnnotatedImage(file, data)
+          const [image] = await generateExaminationImages(data, { [data.earSide]: file })
 
-          blob = await generateMeasurementPdf(data, annotatedImage)
+          blob = await generateMeasurementPdf(data, image.blob)
           break
         }
       }
