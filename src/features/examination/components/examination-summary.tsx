@@ -147,28 +147,28 @@ export function ExaminationSummary({
         </ExaminationStepNavigation>
       }
     >
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
-            <PatientInformationForm information={information} onChange={onInformationChange} />
-          </div>
+      <section aria-label="Otoscopic findings" className="space-y-4">
+        <h2 className="text-lg font-semibold">Otoscopic findings</h2>
 
-          <AudiometrySummary
-            earSide={examination.earSide}
-            information={audiometry}
-            onEdit={onEditAudiometry}
-          />
-        </div>
+        <OtoscopySummary
+          examination={examination}
+          annotations={annotations}
+          measurement={measurement}
+          onEdit={onEditOtoscopy}
+          showEarTitle
+          horizontal
+        />
+      </section>
 
-        <div className="min-w-0">
-          <OtoscopySummary
-            examination={examination}
-            annotations={annotations}
-            measurement={measurement}
-            onEdit={onEditOtoscopy}
-          />
-        </div>
+      <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
+        <PatientInformationForm information={information} onChange={onInformationChange} wide />
       </div>
+
+      <AudiometrySummary
+        earSide={examination.earSide}
+        information={audiometry}
+        onEdit={onEditAudiometry}
+      />
 
       {exportData && (
         <ExportDialog

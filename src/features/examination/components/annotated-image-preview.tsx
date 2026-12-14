@@ -13,21 +13,29 @@ interface AnnotatedImagePreviewProps {
   examination: ReadyExamination
   annotations: Annotation[]
   measurement: MeasurementResult
+  compact?: boolean
+  adaptive?: boolean
 }
 
 export function AnnotatedImagePreview({
   examination,
   annotations,
   measurement,
+  compact = false,
+  adaptive = false,
 }: AnnotatedImagePreviewProps) {
   const { url, error, isLoading } = useAnnotatedImagePreview(examination, annotations, measurement)
 
   if (measurement.status !== 'ready') return null
 
   return (
-    <figure className="space-y-3">
+    <figure className={adaptive ? 'space-y-3 xl:flex xl:flex-1 xl:flex-col' : 'space-y-3'}>
       <div
-        className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg bg-[#101923]"
+        className={
+          adaptive
+            ? 'relative flex min-h-48 items-center justify-center overflow-hidden rounded-lg bg-[#101923] xl:max-h-[480px] xl:min-h-80 xl:flex-1'
+            : 'flex min-h-48 items-center justify-center overflow-hidden rounded-lg bg-[#101923]'
+        }
         aria-busy={isLoading}
       >
         {isLoading ? (
@@ -49,7 +57,13 @@ export function AnnotatedImagePreview({
           <img
             src={url}
             alt="Otoscopic image showing annotated tympanic membrane and perforation boundaries"
-            className="max-h-80 w-full object-contain"
+            className={
+              adaptive
+                ? 'max-h-80 w-full object-contain xl:absolute xl:inset-0 xl:size-full xl:max-h-none'
+                : compact
+                  ? 'max-h-64 w-full object-contain'
+                  : 'max-h-80 w-full object-contain'
+            }
             draggable={false}
           />
         ) : null}

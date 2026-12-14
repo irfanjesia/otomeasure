@@ -15,9 +15,10 @@ import type { MeasurementData } from '@/features/annotation/types/measurement'
 interface OtoscopyMeasurementDetailsProps {
   data: MeasurementData
   annotations: Annotation[]
+  hideOverview?: boolean
 }
 
-export function OtoscopyMeasurementDetails({ data, annotations }: OtoscopyMeasurementDetailsProps) {
+export function OtoscopyMeasurementOverview({ data }: { data: MeasurementData }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
@@ -82,6 +83,18 @@ export function OtoscopyMeasurementDetails({ data, annotations }: OtoscopyMeasur
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+export function OtoscopyMeasurementDetails({
+  data,
+  annotations,
+  hideOverview = false,
+}: OtoscopyMeasurementDetailsProps) {
+  return (
+    <div className="space-y-4">
+      {!hideOverview && <OtoscopyMeasurementOverview data={data} />}
 
       <dl className="space-y-3 text-sm">
         <div className="flex items-center justify-between gap-2">
