@@ -4,11 +4,11 @@ import { cn } from '@/lib/utils'
 
 import { EAR_SIDE_OPTIONS } from '../constants/examination'
 
-import type { EarSide } from '../types/examination'
+import type { ExaminationSide } from '../types/examination'
 
 interface EarSideSelectorProps {
-  value: EarSide | null
-  onChange: (value: EarSide) => void
+  value: ExaminationSide
+  onChange: (value: ExaminationSide) => void
 }
 
 export function EarSideSelector({ value, onChange }: EarSideSelectorProps) {
@@ -16,7 +16,7 @@ export function EarSideSelector({ value, onChange }: EarSideSelectorProps) {
     <fieldset className="min-w-0 space-y-3">
       <legend className="text-sm font-medium">Examination side</legend>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-1">
         {EAR_SIDE_OPTIONS.map((option) => {
           const isSelected = value === option.value
 

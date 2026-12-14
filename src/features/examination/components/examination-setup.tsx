@@ -6,7 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
-import type { ExaminationData, ReadyExamination } from '../types/examination'
+import {
+  getReadyExaminationSetup,
+  updateSetupImage,
+  updateSetupLoading,
+} from '../utils/examination-setup'
+
+import type { EarSide, ReadyExamination } from '../types/examination'
+import type { ExaminationSetupData } from '../utils/examination-setup'
 
 import { EarSideSelector } from './ear-side-selector'
 import { ExaminationGuide } from './examination-guide'
@@ -15,36 +22,36 @@ import { ExaminationStepNavigation } from './examination-step-navigation'
 import { ImageUploadZone } from './image-upload-zone'
 
 interface ExaminationSetupProps {
-  examination: ExaminationData
-  onChange: Dispatch<SetStateAction<ExaminationData>>
+  examination: ExaminationSetupData
+  onChange: Dispatch<SetStateAction<ExaminationSetupData>>
   onStart: (examination: ReadyExamination) => void
 }
 
 export function ExaminationSetup({ examination, onChange, onStart }: ExaminationSetupProps) {
-  const { earSide, image } = examination
+  const { earSide, images, loading } = examination
 
-  const [isImageLoading, setIsImageLoading] = useState(false)
+  const [pasteEar, setPasteEar] = useState<EarSide>('left')
 
-  const isReady = earSide !== null && image !== null && !isImageLoading
+  const isBilateral = earSide === 'bilateral'
+  const isImageLoading = loading.left || loading.right
+  const ready = getReadyExaminationSetup(examination)
+  const isReady = ready !== null && !isImageLoading
 
   function handleStartExamination() {
-    if (!earSide || !image || isImageLoading) return
+    if (!ready || ready.earSide === 'bilateral' || isImageLoading) return
 
-    onStart({
-      earSide,
-      image,
-    })
+    onStart(ready)
   }
 
   return (
     <ExaminationStepLayout
       currentStep="setup"
       title="New examination"
-      description="Upload an otoscopic image to begin measuring tympanic membrane perforation."
+      description="Upload otoscopic images to begin measuring tympanic membrane perforation."
       navigation={
         <ExaminationStepNavigation
           primaryAction={
-            <Button disabled={!isReady} onClick={handleStartExamination}>
+            <Button disabled={!isReady || isBilateral} onClick={handleStartExamination}>
               {isImageLoading ? 'Processing image...' : 'Start examination'}
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
@@ -57,7 +64,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
           <CardTitle>Examination details</CardTitle>
 
           <p className="text-sm text-muted-foreground">
-            Select the examination side and provide an otoscopic image.
+            Select the examination side and provide otoscopic images.
           </p>
         </CardHeader>
 
@@ -78,17 +85,54 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
             <Separator className="md:hidden" />
 
             <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
-              <ImageUploadZone
-                image={image}
-                isLoading={isImageLoading}
-                onLoadingChange={setIsImageLoading}
-                onChange={(value) =>
-                  onChange((previous) => ({
-                    ...previous,
-                    image: value,
-                  }))
-                }
-              />
+              {isBilateral && (
+                <fieldset className="mb-3 space-y-2">
+                  <legend className="text-sm font-medium">Clipboard destination</legend>
+                  <div className="flex flex-wrap gap-3">
+                    {(['left', 'right'] as const).map((side) => (
+                      <label key={side} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="radio"
+                          name="clipboard-ear"
+                          checked={pasteEar === side}
+                          onChange={() => setPasteEar(side)}
+                        />
+                        {side === 'left' ? 'Left ear' : 'Right ear'}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+                {(['left', 'right'] as const).map((side) => (
+                  <div
+                    key={side}
+                    hidden={!isBilateral && earSide !== side}
+                    className={isBilateral ? 'min-w-0' : 'min-w-0 xl:col-span-2'}
+                  >
+                    <ImageUploadZone
+                      label={side === 'left' ? 'Left ear image (AS)' : 'Right ear image (AD)'}
+                      pasteEnabled={isBilateral ? pasteEar === side : earSide === side}
+                      image={images[side]}
+                      isLoading={loading[side]}
+                      onLoadingChange={(value) =>
+                        onChange((previous) => updateSetupLoading(previous, side, value))
+                      }
+                      onChange={(value) =>
+                        onChange((previous) => updateSetupImage(previous, side, value))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {isBilateral && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Both images are required. Starting a bilateral examination will be enabled when
+                  bilateral session navigation is available.
+                </p>
+              )}
             </div>
 
             {isReady && (
@@ -96,11 +140,14 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
 
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium text-success">Examination ready</p>
+                  <p className="text-sm font-medium text-success">
+                    {isBilateral ? 'Images ready' : 'Examination ready'}
+                  </p>
 
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    {earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
-                    {' · Image loaded'}
+                    {isBilateral
+                      ? 'Both ear images loaded'
+                      : `${earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'} · Image loaded`}
                   </p>
                 </div>
               </div>
