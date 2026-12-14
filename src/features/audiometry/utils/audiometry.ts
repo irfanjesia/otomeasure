@@ -1,4 +1,4 @@
-import type { EarSide } from '@/features/examination/types/examination'
+import type { EarSide, ExaminationSide } from '@/features/examination/types/examination'
 
 import { MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
 
@@ -70,18 +70,18 @@ export function normalizeEarAudiometryResult(result: EarAudiometryResult): EarAu
 
 export function normalizeAudiometryInformation(
   information: AudiometryInformation,
-  earSide: EarSide,
+  earSide: ExaminationSide,
 ): AudiometryInformation {
   const isPerformed = information.status === 'performed'
 
   return {
     ...information,
     left:
-      isPerformed && earSide === 'left'
+      isPerformed && (earSide === 'left' || earSide === 'bilateral')
         ? normalizeEarAudiometryResult(information.left)
         : createEarAudiometryResult(),
     right:
-      isPerformed && earSide === 'right'
+      isPerformed && (earSide === 'right' || earSide === 'bilateral')
         ? normalizeEarAudiometryResult(information.right)
         : createEarAudiometryResult(),
     notes: information.notes.trim(),
@@ -94,21 +94,28 @@ export type AudiometryInformationErrors = Partial<
 
 export function validateAudiometryInformation(
   information: AudiometryInformation,
-  earSide: EarSide,
+  earSide: ExaminationSide,
 ): AudiometryInformationErrors {
   const errors: AudiometryInformationErrors = {}
 
   if (information.status === 'performed') {
-    const result = information[earSide]
+    const examinedEars: EarSide[] = earSide === 'bilateral' ? ['left', 'right'] : [earSide]
 
-    if (result.classification === null) {
-      errors.findings = 'Select a hearing classification for the examined ear.'
-    }
+    for (const side of examinedEars) {
+      const result = information[side]
 
-    if (result.degree !== null && !hasHearingLoss(result.classification)) {
-      const degreeKey = earSide === 'left' ? 'leftDegree' : 'rightDegree'
+      if (result.classification === null) {
+        errors.findings =
+          earSide === 'bilateral'
+            ? 'Select a hearing classification for both examined ears.'
+            : 'Select a hearing classification for the examined ear.'
+      }
 
-      errors[degreeKey] = 'Degree requires a hearing loss classification.'
+      if (result.degree !== null && !hasHearingLoss(result.classification)) {
+        const degreeKey = side === 'left' ? 'leftDegree' : 'rightDegree'
+
+        errors[degreeKey] = 'Degree requires a hearing loss classification.'
+      }
     }
   }
 
