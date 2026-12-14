@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 
-import type { EarSide } from '@/features/examination/types/examination'
+import type { EarSide, ExaminationSide } from '@/features/examination/types/examination'
 
 import {
   AUDIOMETRY_STATUS_OPTIONS,
@@ -16,7 +16,7 @@ import { hasHearingLoss } from '../utils/audiometry'
 import type { AudiometryInformation, EarAudiometryResult } from '../types/audiometry'
 
 interface AudiometrySummaryProps {
-  earSide: EarSide
+  earSide: ExaminationSide
   information: AudiometryInformation
   onEdit: () => void
 }
@@ -59,7 +59,7 @@ function EarAudiometrySummary({ label, result }: EarAudiometrySummaryProps) {
 export function AudiometrySummary({ earSide, information, onEdit }: AudiometrySummaryProps) {
   const { status, notes } = information
 
-  const earLabel = earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
+  const examinedEars: EarSide[] = earSide === 'bilateral' ? ['left', 'right'] : [earSide]
 
   const statusLabel =
     AUDIOMETRY_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? 'Not recorded'
@@ -93,7 +93,19 @@ export function AudiometrySummary({ earSide, information, onEdit }: AudiometrySu
         </dl>
 
         {status === 'performed' && (
-          <EarAudiometrySummary label={earLabel} result={information[earSide]} />
+          <div
+            className={
+              earSide === 'bilateral' ? 'grid items-start gap-4 sm:grid-cols-2' : undefined
+            }
+          >
+            {examinedEars.map((side) => (
+              <EarAudiometrySummary
+                key={side}
+                label={side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+                result={information[side]}
+              />
+            ))}
+          </div>
         )}
 
         {normalizedNotes && (
