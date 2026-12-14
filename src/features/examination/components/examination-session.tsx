@@ -14,7 +14,12 @@ import type { ImageEnhancementSettings } from '@/features/annotation/types/image
 
 import { createExaminationStore } from '../stores/examination-store'
 
-import type { EarSide, ExaminationStep, ReadyExamination, ReadyExaminationSetup } from '../types/examination'
+import type {
+  EarSide,
+  ExaminationStep,
+  ReadyExamination,
+  ReadyExaminationSetup,
+} from '../types/examination'
 
 import { ExaminationStepContent } from './examination-step-content'
 import { ExaminationStepLoading } from './examination-step-loading'

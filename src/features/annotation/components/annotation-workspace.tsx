@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight, Maximize, Minimize } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Maximize, Minimize } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useFullscreen } from '@/hooks/use-fullscreen'
@@ -598,7 +598,7 @@ export function AnnotationWorkspace({
             {(['left', 'right'] as const).map((side) => (
               <Button
                 key={side}
-                variant={earSide === side ? 'default' : 'outline'}
+                variant="outline"
                 aria-pressed={earSide === side}
                 disabled={isEarChangeDisabled}
                 onClick={() => {
@@ -606,12 +606,17 @@ export function AnnotationWorkspace({
                     onEarChange(side)
                   }
                 }}
-                className="h-auto min-w-0 py-2 whitespace-normal"
+                className="h-auto min-w-0 justify-start py-2 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-foreground"
               >
-                <span className="flex min-w-0 flex-col items-center gap-1">
+                {earSide === side ? (
+                  <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                ) : (
+                  <Circle className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+                <span className="flex min-w-0 flex-col gap-1">
                   <span>{side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}</span>
                   {earMeasurements && (
-                    <span className="text-xs font-normal tabular-nums">
+                    <span className="text-xs font-normal text-muted-foreground tabular-nums">
                       {getEarMeasurementLabel(earMeasurements[side])}
                     </span>
                   )}
@@ -760,8 +765,8 @@ function getEarMeasurementLabel(measurement: MeasurementResult): string {
     case 'invalid':
       return 'Correction required'
     case 'awaiting-membrane':
-      return 'Awaiting membrane'
+      return 'Awaiting membrane annotation'
     case 'awaiting-perforation':
-      return 'Awaiting perforation'
+      return 'Awaiting perforation annotation'
   }
 }
