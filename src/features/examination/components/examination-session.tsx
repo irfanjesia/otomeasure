@@ -71,11 +71,20 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const history = useStore(store, (state) => state.annotationHistories[activeEar])
   const dispatchAnnotation = useStore(store, (state) => state.dispatchAnnotation)
   const annotationState = useAnnotations(history, (action) => dispatchAnnotation(activeEar, action))
-  const measurement = useMeasurement(
-    annotationState.annotations,
-    image?.width ?? 0,
-    image?.height ?? 0,
+  const leftEar = useStore(store, (state) => state.examination.ears.left)
+  const rightEar = useStore(store, (state) => state.examination.ears.right)
+  const leftMeasurement = useMeasurement(
+    leftEar.annotations,
+    leftEar.image?.width ?? 0,
+    leftEar.image?.height ?? 0,
   )
+  const rightMeasurement = useMeasurement(
+    rightEar.annotations,
+    rightEar.image?.width ?? 0,
+    rightEar.image?.height ?? 0,
+  )
+  const measurements = { left: leftMeasurement, right: rightMeasurement }
+  const measurement = measurements[activeEar]
 
   function setHiddenAnnotationIds(action: SetStateAction<Set<string>>) {
     setHiddenAnnotationIdsByEar((previous) => ({
@@ -113,6 +122,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               key={activeEar}
               examination={activeExamination}
               onEarChange={examinationSide === 'bilateral' ? setActiveEar : undefined}
+              earMeasurements={examinationSide === 'bilateral' ? measurements : undefined}
               annotationState={annotationState}
               measurement={measurement}
               hiddenAnnotationIds={hiddenAnnotationIdsByEar[activeEar]}
