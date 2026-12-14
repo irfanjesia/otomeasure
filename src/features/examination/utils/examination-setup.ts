@@ -2,6 +2,7 @@ import type {
   EarSide,
   ExaminationImage,
   ExaminationSide,
+  ReadyExamination,
   ReadyExaminationSetup,
 } from '../types/examination'
 
@@ -57,4 +58,15 @@ export function getReadyExaminationSetup(
   if (loading[earSide] || !image) return null
 
   return { earSide, image }
+}
+
+// Bilateral navigation and reporting must be available before starting both ears.
+export function getStartableExaminationSetup(setup: ExaminationSetupData): ReadyExamination | null {
+  const ready = getReadyExaminationSetup(setup)
+
+  if (!ready || ready.earSide === 'bilateral' || setup.loading.left || setup.loading.right) {
+    return null
+  }
+
+  return ready
 }

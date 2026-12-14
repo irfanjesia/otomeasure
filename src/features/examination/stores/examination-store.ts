@@ -15,12 +15,14 @@ import type {
   EarSide,
   ExaminationImage,
   ExaminationInformation,
+  ExaminationSide,
   ReadyExaminationSetup,
 } from '../types/examination'
 
 interface ExaminationStore {
   examination: BilateralExaminationData
   activeEar: EarSide
+  examinationSide: ExaminationSide | null
   annotationHistories: Record<EarSide, AnnotationHistory>
   startExamination: (examination: ReadyExaminationSetup) => void
   resetExamination: () => void
@@ -41,6 +43,7 @@ function createSessionState() {
   return {
     examination,
     activeEar: 'left' as EarSide,
+    examinationSide: null,
     annotationHistories: {
       left: { ...createAnnotationHistory(), present: examination.ears.left.annotations },
       right: { ...createAnnotationHistory(), present: examination.ears.right.annotations },
@@ -57,6 +60,7 @@ export function createExaminationStore() {
       if (setup.earSide === 'bilateral') {
         set({
           ...state,
+          examinationSide: 'bilateral',
           examination: {
             ...state.examination,
             ears: {
@@ -73,6 +77,7 @@ export function createExaminationStore() {
       set({
         ...state,
         activeEar: earSide,
+        examinationSide: earSide,
         examination: updateEarExaminationData(state.examination, earSide, {
           ...state.examination.ears[earSide],
           image,

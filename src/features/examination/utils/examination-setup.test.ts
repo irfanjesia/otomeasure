@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createExaminationSetupData,
   getReadyExaminationSetup,
+  getStartableExaminationSetup,
   updateSetupImage,
   updateSetupLoading,
 } from './examination-setup'
@@ -85,5 +86,24 @@ describe('examination setup', () => {
     expect(getReadyExaminationSetup(loading)).toEqual({ earSide: 'left', image: left })
     expect(getReadyExaminationSetup({ ...loading, earSide: 'bilateral' })).toBeNull()
     expect(getReadyExaminationSetup({ ...loading, earSide: 'right' })).toBeNull()
+  })
+
+  it('starts only a ready unilateral examination until bilateral navigation is available', () => {
+    const left = createImage('left.png')
+    const right = createImage('right.png')
+    const setup = updateSetupImage(
+      updateSetupImage(createExaminationSetupData(), 'left', left),
+      'right',
+      right,
+    )
+
+    expect(getStartableExaminationSetup(createExaminationSetupData())).toBeNull()
+    expect(getStartableExaminationSetup(setup)).toEqual({ earSide: 'left', image: left })
+    expect(getStartableExaminationSetup({ ...setup, earSide: 'right' })).toEqual({
+      earSide: 'right',
+      image: right,
+    })
+    expect(getStartableExaminationSetup({ ...setup, earSide: 'bilateral' })).toBeNull()
+    expect(getStartableExaminationSetup(updateSetupLoading(setup, 'right', true))).toBeNull()
   })
 })

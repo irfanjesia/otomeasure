@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useStore } from 'zustand'
 
 import { AppLayout } from '@/components/layout/app-layout'
+import { Button } from '@/components/ui/button'
 
 import { useAnnotations } from '@/features/annotation/hooks/use-annotations'
 import { useMeasurement } from '@/features/annotation/hooks/use-measurement'
@@ -56,14 +57,28 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   const setInformation = useStore(store, (state) => state.setInformation)
   const setAudiometry = useStore(store, (state) => state.setAudiometry)
   const activeEar = useStore(store, (state) => state.activeEar)
+  const image = useStore(store, (state) => state.examination.ears[activeEar].image)
   const history = useStore(store, (state) => state.annotationHistories[activeEar])
   const dispatchAnnotation = useStore(store, (state) => state.dispatchAnnotation)
   const annotationState = useAnnotations(history, (action) => dispatchAnnotation(activeEar, action))
   const measurement = useMeasurement(
     annotationState.annotations,
-    examination.image.width,
-    examination.image.height,
+    image?.width ?? 0,
+    image?.height ?? 0,
   )
+
+  if (!image) {
+    return (
+      <AppLayout>
+        <div className="mx-auto flex flex-col items-center gap-3 p-6 text-center">
+          <p role="alert">No image is available for the active ear.</p>
+          <Button onClick={onBack}>Return to setup</Button>
+        </div>
+      </AppLayout>
+    )
+  }
+
+  const activeExamination: ReadyExamination = { earSide: activeEar, image }
 
   return (
     <AppLayout workspaceMode={currentStep === 'otoscopy'}>
@@ -71,7 +86,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
         <ExaminationStepContent key={currentStep}>
           {currentStep === 'otoscopy' && (
             <AnnotationWorkspace
-              examination={examination}
+              examination={activeExamination}
               annotationState={annotationState}
               measurement={measurement}
               hiddenAnnotationIds={hiddenAnnotationIds}
@@ -87,7 +102,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
           {currentStep === 'audiometry' && (
             <AudiometryStep
-              earSide={examination.earSide}
+              earSide={activeEar}
               information={audiometry}
               onInformationChange={setAudiometry}
               onBack={() => setCurrentStep('otoscopy')}
@@ -97,7 +112,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
 
           {currentStep === 'summary' && (
             <ExaminationSummary
-              examination={examination}
+              examination={activeExamination}
               information={information}
               audiometry={audiometry}
               annotations={annotationState.annotations}

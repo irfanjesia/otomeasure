@@ -28,6 +28,7 @@ describe('examination store', () => {
 
     store.getState().startExamination({ earSide: 'right', image })
 
+    expect(store.getState().examinationSide).toBe('right')
     expect(store.getState().activeEar).toBe('right')
     expect(store.getState().examination.ears.right.image).toBe(image)
     expect(store.getState().examination.ears.left.image).toBeNull()
@@ -42,6 +43,7 @@ describe('examination store', () => {
 
     const state = store.getState()
 
+    expect(state.examinationSide).toBe('bilateral')
     expect(state.activeEar).toBe('left')
     expect(state.examination.ears.left.image).toBe(left)
     expect(state.examination.ears.right.image).toBe(right)
@@ -173,6 +175,7 @@ describe('examination store', () => {
 
     const state = store.getState()
 
+    expect(state.examinationSide).toBe(action === 'reset' ? null : 'left')
     expect(state.activeEar).toBe('left')
     expect(state.examination.information.patient.initials).toBe('')
     expect(state.examination.audiometry).toEqual(audiometry)

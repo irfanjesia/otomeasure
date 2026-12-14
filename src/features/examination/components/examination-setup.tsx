@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 
 import {
   getReadyExaminationSetup,
+  getStartableExaminationSetup,
   updateSetupImage,
   updateSetupLoading,
 } from '../utils/examination-setup'
@@ -36,11 +37,12 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
   const isImageLoading = loading.left || loading.right
   const ready = getReadyExaminationSetup(examination)
   const isReady = ready !== null && !isImageLoading
+  const startable = getStartableExaminationSetup(examination)
 
   function handleStartExamination() {
-    if (!ready || ready.earSide === 'bilateral' || isImageLoading) return
+    if (!startable) return
 
-    onStart(ready)
+    onStart(startable)
   }
 
   return (
@@ -51,7 +53,7 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
       navigation={
         <ExaminationStepNavigation
           primaryAction={
-            <Button disabled={!isReady || isBilateral} onClick={handleStartExamination}>
+            <Button disabled={!startable} onClick={handleStartExamination}>
               {isImageLoading ? 'Processing image...' : 'Start examination'}
               <ArrowRight data-icon="inline-end" aria-hidden="true" />
             </Button>
