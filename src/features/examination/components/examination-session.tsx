@@ -13,6 +13,7 @@ import { createAnnotationInputSettings } from '@/features/annotation/utils/input
 import type { ImageEnhancementSettings } from '@/features/annotation/types/image-enhancement'
 
 import { createExaminationStore } from '../stores/examination-store'
+import { createExaminationSummaryData } from '../utils/examination-summary'
 
 import type {
   EarSide,
@@ -44,6 +45,12 @@ interface ExaminationSessionProps {
 const ExaminationSummary = lazy(() =>
   import('./examination-summary').then((module) => ({
     default: module.ExaminationSummary,
+  })),
+)
+
+const BilateralExaminationSummary = lazy(() =>
+  import('./bilateral-examination-summary').then((module) => ({
+    default: module.BilateralExaminationSummary,
   })),
 )
 
@@ -117,6 +124,13 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
   }
 
   const activeExamination: ReadyExamination = { earSide: activeEar, image }
+  const bilateralSummary =
+    currentStep === 'summary' && examinationSide === 'bilateral'
+      ? createExaminationSummaryData(
+          { information, audiometry, ears: { left: leftEar, right: rightEar } },
+          'bilateral',
+        )
+      : null
 
   return (
     <AppLayout workspaceMode={currentStep === 'otoscopy'}>
@@ -161,7 +175,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
             />
           )}
 
-          {currentStep === 'summary' && (
+          {currentStep === 'summary' && examinationSide !== 'bilateral' && (
             <ExaminationSummary
               examination={activeExamination}
               information={information}
@@ -174,6 +188,26 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               onEditAudiometry={() => setCurrentStep('audiometry')}
             />
           )}
+
+          {currentStep === 'summary' &&
+            examinationSide === 'bilateral' &&
+            (bilateralSummary ? (
+              <BilateralExaminationSummary
+                data={bilateralSummary}
+                onInformationChange={setInformation}
+                onBack={() => setCurrentStep('audiometry')}
+                onEditOtoscopy={(ear) => {
+                  setActiveEar(ear)
+                  setCurrentStep('otoscopy')
+                }}
+                onEditAudiometry={() => setCurrentStep('audiometry')}
+              />
+            ) : (
+              <div className="mx-auto flex flex-col items-center gap-3 p-6 text-center">
+                <p role="alert">Both ear images are required to display the bilateral summary.</p>
+                <Button onClick={() => setCurrentStep('otoscopy')}>Return to otoscopy</Button>
+              </div>
+            ))}
         </ExaminationStepContent>
       </Suspense>
     </AppLayout>
