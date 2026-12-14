@@ -17,6 +17,7 @@ interface OtoscopySummaryProps {
   annotations: Annotation[]
   measurement: MeasurementResult
   onEdit: () => void
+  showEarTitle?: boolean
 }
 
 export function OtoscopySummary({
@@ -24,6 +25,7 @@ export function OtoscopySummary({
   annotations,
   measurement,
   onEdit,
+  showEarTitle = false,
 }: OtoscopySummaryProps) {
   const data = measurement.status === 'ready' ? measurement.data : null
 
@@ -33,13 +35,15 @@ export function OtoscopySummary({
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Otoscopic examination</CardTitle>
+          <CardTitle>{showEarTitle ? earLabel : 'Otoscopic examination'}</CardTitle>
 
           <Button
             variant="outline"
             size="sm"
             onClick={onEdit}
-            aria-label="Edit otoscopic examination"
+            aria-label={
+              showEarTitle ? `Edit ${earLabel} otoscopic examination` : 'Edit otoscopic examination'
+            }
           >
             <Pencil data-icon="inline-start" aria-hidden="true" />
             Edit
