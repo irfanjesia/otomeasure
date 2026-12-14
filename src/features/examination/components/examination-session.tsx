@@ -138,7 +138,12 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               setAnnotationInput={setAnnotationInput}
               onBack={onBack}
               onNext={() => {
-                if (examinationSide !== 'bilateral') setCurrentStep('audiometry')
+                const canContinue =
+                  examinationSide === 'bilateral'
+                    ? leftMeasurement.status === 'ready' && rightMeasurement.status === 'ready'
+                    : measurement.status === 'ready'
+
+                if (canContinue) setCurrentStep('audiometry')
               }}
             />
           )}

@@ -337,13 +337,7 @@ export function AnnotationWorkspace({
   }
 
   function handleNext() {
-    if (
-      draftHistory.isActive ||
-      isViewportNavigating ||
-      measurement.status !== 'ready' ||
-      earMeasurements !== undefined ||
-      confirmationAction !== null
-    ) {
+    if (isNextDisabled) {
       return
     }
 
@@ -491,8 +485,9 @@ export function AnnotationWorkspace({
   const isNextDisabled =
     draftHistory.isActive ||
     isViewportNavigating ||
-    measurement.status !== 'ready' ||
-    earMeasurements !== undefined ||
+    (earMeasurements
+      ? earMeasurements.left.status !== 'ready' || earMeasurements.right.status !== 'ready'
+      : measurement.status !== 'ready') ||
     confirmationAction !== null
 
   return (
@@ -627,8 +622,7 @@ export function AnnotationWorkspace({
 
           {earMeasurements && (
             <p className="text-xs text-muted-foreground">
-              Bilateral audiometry and reporting are not available yet. Both ears can be annotated
-              independently.
+              Complete both ear measurements to continue to audiometry.
             </p>
           )}
 
