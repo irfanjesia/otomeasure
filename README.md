@@ -8,7 +8,7 @@ A browser-based tool for measuring tympanic membrane perforation percentages thr
 
 OtoMeasure provides an interactive workspace for annotating otoscopic images, outlining tympanic membrane boundaries, and calculating perforation percentages based on annotated image areas.
 
-The application supports a structured single-ear examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
+The application supports a structured unilateral and bilateral examination workflow that combines otoscopic measurements, optional patient information, examiner-recorded audiometry findings, and examination review.
 
 All examination image processing and measurements are performed locally in the browser without requiring a backend server.
 
@@ -16,14 +16,17 @@ All examination image processing and measurements are performed locally in the b
 
 ### Examination setup
 
-- Left and right ear selection (AS and AD).
+- Left ear (AS), right ear (AD), and bilateral (AU) examination selection.
+- Independent image upload and validation for each examined ear.
 - JPG, JPEG, and PNG image support.
 - Drag-and-drop image upload.
 - Responsive image preview and validation.
 - Structured multi-step examination workflow.
+- Minimum supported layout width of 320px.
 - Consistent responsive layouts and persistent examination navigation.
 - Direct image pasting from the clipboard using Ctrl/Cmd + V.
 - Clipboard-based image replacement with the same validation as file uploads.
+- Explicit clipboard destination selection for bilateral examinations.
 
 ### Patient information
 
@@ -44,6 +47,8 @@ All examination image processing and measurements are performed locally in the b
 - Undo and redo support.
 - Keyboard shortcuts.
 - Responsive desktop, tablet, and mobile layout.
+- Independent ear annotations, undo/redo history, and measurements in bilateral examinations.
+- Ear switching with measurement readiness indicators.
 
 ### Image enhancement
 
@@ -52,7 +57,7 @@ All examination image processing and measurements are performed locally in the b
 - Instant comparison between original and enhanced images.
 - One-click reset to default enhancement settings.
 - Collapsible enhancement controls.
-- Enhancement settings preserved throughout the examination session.
+- Independent enhancement settings for each ear, preserved throughout the examination session.
 
 Image enhancements are non-destructive viewing adjustments. They do not
 modify the original examination image, annotation coordinates, or measurement
@@ -107,45 +112,54 @@ annotation history, measurement calculations, or exported results.
 
 ### Audiometry
 
-- Optional audiometry examination for the selected ear.
-- Hearing classification for the selected examination side.
-- Optional degree of hearing loss.
+- Optional audiometry examination for either or both examined ears.
+- Independent hearing classification and optional degree of hearing loss per ear.
+- Partial bilateral assessment: at least one ear must be assessed when audiometry is performed; the other may remain not assessed.
 - Audiometry status and additional notes.
-- Validation of findings for the examined ear.
+- Validation of findings for the selected examination mode.
 - Confirmation before clearing recorded findings.
 - Examiner-controlled findings without automatic audiogram interpretation.
 
 ### Examination summary
 
 - Patient information review and editing.
-- Annotated otoscopic image preview.
+- Annotated otoscopic image previews for each examined ear.
 - Perforation percentage visualization.
 - Individual perforation measurement breakdown.
-- Audiometry findings review for the examined ear.
+- Independent audiometry findings review for each examined ear.
 - Navigation to previous examination steps.
 - Validation feedback before exporting.
 - Responsive examination summary layout.
+- Start a new examination with confirmation and complete session reset.
 
 ### Export
 
-- Comprehensive PDF examination reports containing patient information, annotated images, measurements, and audiometry findings for the examined ear.
-- Structured CSV examination data with individual perforation measurements and audiometry findings for the examined ear.
-- Original-resolution annotated PNG images.
+- Unified PDF reports with dedicated pages for each examined ear, per-ear audiometry findings, and separate shared notes pages.
+- Content-aware PDF pagination for multiple perforations and long notes.
+- Structured CSV examination data using a shared 22-column schema.
+- Original-resolution annotated PNG images, one per examined ear.
 - Standardized filenames containing the examination side and local export timestamp.
 - Automatic inclusion of patient initials in filenames when provided.
 - Dynamic filename preview before exporting.
 - Local file generation without server-side processing.
 
-CSV exports retain fields for both ears, with fields for the unexamined ear left empty.
+CSV exports contain one row per perforation, with `examination_side` identifying the
+examination mode and `ear_side` identifying the measured ear. Ear-level totals and
+shared examination information repeat across rows; do not sum repeated ear totals.
+Numerical values retain full precision, and areas are expressed in square pixels.
+For performed audiometry, an unassessed ear is represented by `not-assessed`.
+
+The v1.2.0 CSV schema replaces the previous 29-column format with 22 columns.
+Existing spreadsheet templates and import scripts may require updates.
 
 All completed annotations are included in exported measurements and annotated images, regardless of their visibility in the workspace.
 
 ## Examination workflow
 
-1. **Setup** — Select the examination side and upload an otoscopic image.
-2. **Otoscopy** — Annotate the tympanic membrane and perforations.
-3. **Audiometry** — Optionally record examiner-determined hearing findings for the selected examination side.
-4. **Summary** — Review patient information, measurements, and audiometry findings before exporting.
+1. **Setup** — Select the examination side and upload an otoscopic image for each examined ear.
+2. **Otoscopy** — Annotate the tympanic membrane and perforations independently for each ear.
+3. **Audiometry** — Optionally record examiner-determined hearing findings for the examined ears.
+4. **Summary** — Review patient information, measurements, and audiometry findings before exporting. Start a new examination when ready.
 
 ## Measurement methodology
 
@@ -167,7 +181,8 @@ Hidden annotations remain included in the calculation.
 - Projected image areas do not represent calibrated physical surface areas.
 - Image perspective and distortion may affect measurement results.
 - Audiometry findings are manually recorded by the examiner.
-- Each examination records otoscopic measurements and audiometry findings for one ear.
+- Bilateral examinations calculate measurements independently for each ear; percentages are not combined across ears.
+- Clinical validation is required before clinical reliance.
 
 OtoMeasure is intended to assist examination and documentation, not to provide automated medical diagnoses or replace clinical judgment.
 
@@ -216,6 +231,7 @@ supported.
 | Base UI        | Accessible UI primitives                   |
 | Konva          | Interactive canvas rendering               |
 | React Konva    | React integration for Konva                |
+| Zustand        | Examination session state management       |
 | Lucide         | Icons                                      |
 | jsPDF          | PDF report generation                      |
 | Vitest         | Automated testing                          |
@@ -297,7 +313,7 @@ otomeasure/
 └── README.md
 ```
 
-The application follows a feature-based architecture, separating examination management, annotation interactions, measurement calculations, audiometry findings, and export functionality.
+The application follows a feature-based architecture, separating examination management, annotation interactions, measurement calculations, audiometry findings, and export functionality. Examination sessions use an isolated Zustand store for shared information and independent ear state. Measurements are derived from annotations rather than persisted separately.
 
 ## Keyboard shortcuts
 
@@ -360,7 +376,10 @@ Automated tests cover:
 - Keyboard shortcut handling.
 - Patient information validation and normalization.
 - Audiometry validation, normalization, and state transitions.
-- Examination-side-specific audiometry validation.
+- Examination-side-specific audiometry validation, including partial bilateral findings.
+- Independent bilateral ear state, annotation history, and examination reset.
+- Cross-mode PDF and CSV export consistency.
+- Temporary image and download resource cleanup.
 - Exclusion of unexamined ear findings from export data.
 - Examination export snapshot creation and validation.
 - Export data normalization and snapshot independence.
@@ -397,6 +416,8 @@ OtoMeasure processes examination images and examination information locally in t
 - No account or authentication is required.
 - Patient information and audiometry findings are retained in memory during the examination session.
 - Examination data is not persistently stored by the application.
+- Starting a new examination clears the current session after confirmation; previously downloaded files are unaffected.
+- Reloading or closing the application may discard unexported examination data.
 - Exported examination files are downloaded directly to the user's device.
 - PDF and CSV exports include recorded patient information and audiometry findings.
 - Patient initials are automatically included in export filenames when provided.
