@@ -309,6 +309,36 @@ describe('generateExaminationPdf', () => {
     },
   )
 
+  it('keeps five perforations per ear and partial audiometry in three pages', async () => {
+    const { data, images } = createBilateralPdfFixture()
+
+    for (const ear of data.ears) {
+      const [membrane, template] = ear.annotations
+      const perforations = Array.from({ length: 5 }, (_, index) => ({
+        annotationId: `p${index + 1}`,
+        area: ear.measurement.perforatedArea / 5,
+        percentage: ear.measurement.perforationPercentage / 5,
+      }))
+
+      ear.annotations = [
+        membrane,
+        ...perforations.map(({ annotationId }) => ({
+          ...structuredClone(template),
+          id: annotationId,
+        })),
+      ]
+      ear.measurement = { ...ear.measurement, perforationCount: 5, perforations }
+    }
+
+    data.audiometry.status = 'performed'
+    data.audiometry.left = { classification: 'mixed', degree: 'moderate' }
+    data.audiometry.right = { classification: null, degree: null }
+
+    const pdf = await generateExaminationPdf(data, images)
+
+    expect(await getPdfPageCount(pdf)).toBe(3)
+  })
+
   it('rejects missing or duplicate ear images', async () => {
     const { data, images } = createBilateralPdfFixture()
 

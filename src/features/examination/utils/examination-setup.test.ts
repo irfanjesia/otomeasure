@@ -24,6 +24,34 @@ describe('examination setup', () => {
     expect(getReadyExaminationSetup(setup)).toBeNull()
   })
 
+  it('creates an independent clean setup after a bilateral upload', () => {
+    const previous = updateSetupLoading(
+      updateSetupImage(
+        updateSetupImage(
+          { ...createExaminationSetupData(), earSide: 'bilateral' },
+          'left',
+          createImage('left.png'),
+        ),
+        'right',
+        createImage('right.png'),
+      ),
+      'right',
+      true,
+    )
+    const next = createExaminationSetupData()
+
+    expect(next).toEqual({
+      earSide: 'left',
+      images: { left: null, right: null },
+      loading: { left: false, right: false },
+    })
+    expect(next.images).not.toBe(previous.images)
+    expect(next.loading).not.toBe(previous.loading)
+    expect(getStartableExaminationSetup(next)).toBeNull()
+    expect(previous.images.right?.file.name).toBe('right.png')
+    expect(previous.loading.right).toBe(true)
+  })
+
   it('preserves the opposite image when replacing or removing an image', () => {
     const left = createImage('left.png')
     const right = createImage('right.png')

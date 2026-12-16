@@ -56,7 +56,6 @@ export function ExaminationSummaryLayout({
   const [exportData, setExportData] = useState<
     CombinedExaminationExportData | BilateralExaminationExportData | null
   >(null)
-
   const [isNewExaminationOpen, setIsNewExaminationOpen] = useState(false)
   const confirmedNewExaminationRef = useRef(false)
   const newExaminationButtonRef = useRef<HTMLButtonElement>(null)

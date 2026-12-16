@@ -312,6 +312,49 @@ describe('bilateral CSV export', () => {
     expect(right).not.toContain('"not-assessed","moderate"')
   })
 
+  it('uses shared encounter metadata for every row, not stale ear snapshots', async () => {
+    const data = createBilateralFixture()
+    data.information = {
+      ...data.information,
+      patient: { initials: 'XY', age: 40, ageUnit: 'years', sex: 'female' },
+      notes: 'Shared examination observations',
+    }
+    data.audiometry = {
+      ...data.audiometry,
+      left: { classification: null, degree: null },
+      right: { classification: 'mixed', degree: 'severe' },
+      notes: 'Shared audiometry observations',
+    }
+    data.exportedAt = '2026-12-16T13:00:00.000Z'
+
+    const [, ...rows] = (await generateMeasurementCsv(data).text()).trimEnd().split('\r\n')
+
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      expect(row).toContain('"XY",40,"years","female"')
+      expect(row).toContain('"Shared examination observations","Shared audiometry observations"')
+      expect(row.endsWith('"2026-12-16T13:00:00.000Z"')).toBe(true)
+    }
+    expect(rows[0]).toContain('"performed","not-assessed",""')
+    expect(rows[1]).toContain('"performed","not-assessed",""')
+    expect(rows[2]).toContain('"performed","mixed","severe"')
+  })
+
+  it('preserves both maximum-length notes in every bilateral row', async () => {
+    const data = createBilateralFixture()
+    const examinationNotes = 'Examination '.repeat(100).slice(0, 1000)
+    const audiometryNotes = 'Audiometry '.repeat(100).slice(0, 1000)
+    data.information.notes = examinationNotes
+    data.audiometry.notes = audiometryNotes
+
+    const [, ...rows] = (await generateMeasurementCsv(data).text()).trimEnd().split('\r\n')
+
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      expect(row).toContain(`"${examinationNotes}","${audiometryNotes}"`)
+    }
+  })
+
   it('rejects duplicate ears', () => {
     const data = createBilateralFixture()
     data.ears[0].earSide = 'left'
