@@ -4,7 +4,7 @@ All notable changes to OtoMeasure are documented in this file.
 
 This project follows Semantic Versioning.
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-16
 
 This release introduces bilateral examinations, independent ear findings,
 unified examination exports, and improvements to responsive usability and
