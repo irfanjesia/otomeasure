@@ -107,13 +107,13 @@ export async function generateAnnotatedImage(
   canvas.width = data.imageWidth
   canvas.height = data.imageHeight
 
-  const context = canvas.getContext('2d')
-
-  if (!context) {
-    throw new Error('Unable to initialize the export canvas.')
-  }
-
   try {
+    const context = canvas.getContext('2d')
+
+    if (!context) {
+      throw new Error('Unable to initialize the export canvas.')
+    }
+
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
 
     const strokeWidth = Math.max(
