@@ -3,17 +3,18 @@ import { ChartPie, ImageUp, Pencil } from 'lucide-react'
 const steps = [
   {
     title: 'Upload',
-    description: 'Select an otoscopic image from your device.',
+    description: 'Select the examination side and upload the required otoscopic images.',
     icon: ImageUp,
   },
   {
     title: 'Annotate',
-    description: 'Outline the tympanic membrane and perforation.',
+    description: 'Outline the tympanic membrane and its perforations for each examined ear.',
     icon: Pencil,
   },
   {
     title: 'Measure',
-    description: 'Review the calculated perforation percentage.',
+    description:
+      'Review measurements, record optional audiometry findings and export your results.',
     icon: ChartPie,
   },
 ]

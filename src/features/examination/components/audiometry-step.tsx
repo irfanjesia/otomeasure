@@ -51,7 +51,7 @@ export function AudiometryStep({
       title="Audiometry examination"
       description={
         earSide === 'bilateral'
-          ? 'Record audiometry findings for both ears as determined by the examiner.'
+          ? 'Record available audiometry findings for either or both ears as determined by the examiner.'
           : `Record audiometry findings for the ${earSide} ear as determined by the examiner.`
       }
       navigation={

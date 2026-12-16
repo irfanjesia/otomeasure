@@ -482,12 +482,14 @@ export function AnnotationWorkspace({
   const isEarChangeDisabled =
     draftHistory.isActive || isViewportNavigating || confirmationAction !== null
 
+  const areEarMeasurementsReady = earMeasurements
+    ? earMeasurements.left.status === 'ready' && earMeasurements.right.status === 'ready'
+    : measurement.status === 'ready'
+
   const isNextDisabled =
     draftHistory.isActive ||
     isViewportNavigating ||
-    (earMeasurements
-      ? earMeasurements.left.status !== 'ready' || earMeasurements.right.status !== 'ready'
-      : measurement.status !== 'ready') ||
+    !areEarMeasurementsReady ||
     confirmationAction !== null
 
   return (
@@ -622,7 +624,9 @@ export function AnnotationWorkspace({
 
           {earMeasurements && (
             <p className="text-xs text-muted-foreground">
-              Complete both ear measurements to continue to audiometry.
+              {areEarMeasurementsReady
+                ? 'Both ear measurements are ready. Continue to audiometry when ready.'
+                : 'Complete both ear measurements to continue to audiometry.'}
             </p>
           )}
 
