@@ -106,15 +106,40 @@ describe('generateMeasurementPdf', () => {
     )
   })
 
-  it('generates a complete examination report within two pages', async () => {
+  it('allocates an ear page and a separate notes page for a small report', async () => {
     const { data, image } = createPdfFixture()
 
     const pdf = await generateMeasurementPdf(data, image)
 
     const pageCount = await getPdfPageCount(pdf)
 
-    expect(pageCount).toBeGreaterThanOrEqual(1)
-    expect(pageCount).toBeLessThanOrEqual(2)
+    expect(pageCount).toBe(2)
+  })
+
+  it('keeps five perforations and performed audiometry on one ear page', async () => {
+    const { data, image } = createPdfFixture()
+    const [membrane, template] = data.annotations
+    const perforations = Array.from({ length: 5 }, (_, index) => ({
+      annotationId: `p${index + 1}`,
+      area: data.measurement.perforatedArea / 5,
+      percentage: data.measurement.perforationPercentage / 5,
+    }))
+
+    data.annotations = [
+      membrane,
+      ...perforations.map(({ annotationId }) => ({
+        ...structuredClone(template),
+        id: annotationId,
+      })),
+    ]
+    data.measurement = { ...data.measurement, perforationCount: 5, perforations }
+    data.audiometry.status = 'performed'
+    data.audiometry.left.classification = 'conductive'
+    data.audiometry.left.degree = 'moderate'
+
+    const pdf = await generateMeasurementPdf(data, image)
+
+    expect(await getPdfPageCount(pdf)).toBe(2)
   })
 
   it('creates additional pages for large perforation breakdowns', async () => {
@@ -242,6 +267,47 @@ describe('generateExaminationPdf', () => {
     expect(await pdf.slice(0, 8).text()).toMatch(/^%PDF-/)
     expect(await getPdfPageCount(pdf)).toBeGreaterThanOrEqual(2)
   })
+
+  it('allocates a separate page to each ear even for small reports', async () => {
+    const { data, images } = createBilateralPdfFixture()
+
+    data.audiometry.status = 'not-recorded'
+    data.information.notes = ''
+    data.audiometry.notes = ''
+
+    const pdf = await generateExaminationPdf(data, images)
+
+    expect(await getPdfPageCount(pdf)).toBe(3)
+  })
+
+  it('allows bilateral reports with extensive notes to span more pages', async () => {
+    const { data, images } = createBilateralPdfFixture()
+    const baseline = await getPdfPageCount(await generateExaminationPdf(data, images))
+    const notes = Array.from({ length: 90 }, (_, index) => `Note ${index + 1}`).join('\n')
+
+    data.information.notes = notes
+    data.audiometry.notes = notes
+
+    const pdf = await generateExaminationPdf(data, images)
+
+    expect(await getPdfPageCount(pdf)).toBeGreaterThan(baseline)
+  })
+
+  it.each(['left', 'right'] as const)(
+    'renders bilateral reports with only the %s ear assessed',
+    async (side) => {
+      const { data, images } = createBilateralPdfFixture()
+      data.audiometry.status = 'performed'
+      data.audiometry[side].classification = 'normal'
+      const otherSide = side === 'left' ? 'right' : 'left'
+      data.audiometry[otherSide] = { classification: null, degree: null }
+
+      const pdf = await generateExaminationPdf(data, images)
+
+      expect(pdf.type).toBe('application/pdf')
+      expect(await getPdfPageCount(pdf)).toBe(3)
+    },
+  )
 
   it('rejects missing or duplicate ear images', async () => {
     const { data, images } = createBilateralPdfFixture()

@@ -1,0 +1,192 @@
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowLeft, Download } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+
+import { AudiometrySummary } from '@/features/audiometry/components/audiometry-summary'
+import { validateAudiometryInformation } from '@/features/audiometry/utils/audiometry'
+import { ExportDialog } from '@/features/export/components/export-dialog'
+import {
+  createBilateralExaminationExportData,
+  createCombinedExaminationExportData,
+} from '@/features/export/utils/export-data'
+
+import type {
+  BilateralExaminationExportData,
+  CombinedExaminationExportData,
+} from '@/features/export/types/export'
+
+import { validateExaminationInformation } from '../utils/examination-information'
+
+import type { EarSide, ExaminationInformation } from '../types/examination'
+import type { ExaminationSummaryData } from '../utils/examination-summary'
+
+import { ExaminationStepLayout } from './examination-step-layout'
+import { ExaminationStepNavigation } from './examination-step-navigation'
+import { PatientInformationForm } from './patient-information-form'
+
+interface ExaminationSummaryLayoutProps {
+  data: ExaminationSummaryData
+  onInformationChange: (information: ExaminationInformation) => void
+  onBack: () => void
+  onEditAudiometry: () => void
+  children: ReactNode
+}
+
+export function ExaminationSummaryLayout({
+  data,
+  onInformationChange,
+  onBack,
+  onEditAudiometry,
+  children,
+}: ExaminationSummaryLayoutProps) {
+  const [exportData, setExportData] = useState<
+    CombinedExaminationExportData | BilateralExaminationExportData | null
+  >(null)
+
+  const exportButtonRef = useRef<HTMLButtonElement>(null)
+  const patientInformationRef = useRef<HTMLDivElement>(null)
+
+  const expectedSides: EarSide[] = data.earSide === 'bilateral' ? ['left', 'right'] : [data.earSide]
+  const measurementsReady =
+    data.ears.length === expectedSides.length &&
+    expectedSides.every((side) =>
+      data.ears.some(
+        (ear) => ear.examination.earSide === side && ear.measurement.status === 'ready',
+      ),
+    )
+  const files: Partial<Record<EarSide, File>> = {}
+
+  for (const ear of data.ears) {
+    files[ear.examination.earSide] = ear.examination.image.file
+  }
+
+  const informationErrors = validateExaminationInformation(data.information)
+  const isInformationValid = Object.keys(informationErrors).length === 0
+
+  const audiometryErrors = validateAudiometryInformation(data.audiometry, data.earSide)
+  const isAudiometryValid = Object.keys(audiometryErrors).length === 0
+
+  const isExportDisabled = !measurementsReady || !isInformationValid || !isAudiometryValid
+
+  function handleReviewPatientInformation() {
+    const container = patientInformationRef.current
+
+    if (!container) return
+
+    const invalidField = container.querySelector<HTMLElement>('[aria-invalid="true"]')
+
+    if (invalidField) {
+      invalidField.focus()
+      invalidField.scrollIntoView({ block: 'center' })
+      return
+    }
+
+    container.scrollIntoView({ block: 'start' })
+  }
+
+  function handleExport() {
+    if (isExportDisabled || exportData !== null) return
+
+    const ear = data.ears[0]
+    const nextExportData =
+      data.earSide === 'bilateral'
+        ? createBilateralExaminationExportData(data)
+        : ear
+          ? createCombinedExaminationExportData(
+              ear.examination,
+              ear.annotations,
+              ear.measurement,
+              data.information,
+              data.audiometry,
+            )
+          : null
+
+    if (!nextExportData) return
+
+    setExportData(nextExportData)
+  }
+
+  function handleExportClose() {
+    setExportData(null)
+  }
+
+  return (
+    <ExaminationStepLayout
+      currentStep="summary"
+      title="Examination summary"
+      description="Review the examination information and findings before exporting."
+      navigation={
+        <ExaminationStepNavigation
+          backAction={
+            <Button variant="outline" onClick={onBack}>
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Button>
+          }
+          primaryAction={
+            <Button
+              ref={exportButtonRef}
+              disabled={isExportDisabled}
+              onClick={handleExport}
+              aria-haspopup="dialog"
+            >
+              <Download data-icon="inline-start" aria-hidden="true" />
+              Export
+            </Button>
+          }
+        >
+          {!isInformationValid && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-destructive" role="status">
+                Correct the invalid patient information before exporting.
+              </p>
+
+              <Button variant="outline" size="sm" onClick={handleReviewPatientInformation}>
+                Review information
+              </Button>
+            </div>
+          )}
+
+          {!isAudiometryValid && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-destructive" role="status">
+                Correct the invalid audiometry findings before exporting.
+              </p>
+
+              <Button variant="outline" size="sm" onClick={onEditAudiometry}>
+                Review audiometry
+              </Button>
+            </div>
+          )}
+        </ExaminationStepNavigation>
+      }
+    >
+      {children}
+
+      <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
+        <PatientInformationForm
+          information={data.information}
+          onChange={onInformationChange}
+          wide
+        />
+      </div>
+
+      <AudiometrySummary
+        earSide={data.earSide}
+        information={data.audiometry}
+        onEdit={onEditAudiometry}
+      />
+
+      {exportData && (
+        <ExportDialog
+          files={files}
+          data={exportData}
+          onClose={handleExportClose}
+          returnFocusRef={exportButtonRef}
+        />
+      )}
+    </ExaminationStepLayout>
+  )
+}

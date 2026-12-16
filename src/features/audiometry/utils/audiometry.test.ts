@@ -372,14 +372,35 @@ describe('bilateral audiometry', () => {
     expect(validateAudiometryInformation(normalized, 'bilateral')).toEqual({})
   })
 
-  it.each(['left', 'right'] as const)('requires a classification for the %s ear', (side) => {
+  it.each(['left', 'right'] as const)('accepts findings for only the %s ear', (side) => {
     const information = createAudiometryInformation()
-
     information.status = 'performed'
-    information[side === 'left' ? 'right' : 'left'].classification = 'normal'
+    information[side] = { classification: 'mixed', degree: 'moderate' }
+    const otherSide = side === 'left' ? 'right' : 'left'
+
+    expect(validateAudiometryInformation(information, 'bilateral')).toEqual({})
+    const normalized = normalizeAudiometryInformation(information, 'bilateral')
+    expect(normalized[side]).toEqual(information[side])
+    expect(normalized[otherSide]).toEqual(createEarAudiometryResult())
+  })
+
+  it('requires at least one assessed ear when audiometry is performed', () => {
+    const information = createAudiometryInformation()
+    information.status = 'performed'
 
     expect(validateAudiometryInformation(information, 'bilateral')).toEqual({
       findings: expect.any(String),
+    })
+  })
+
+  it('rejects a degree on an unassessed ear even when the other ear is assessed', () => {
+    const information = createAudiometryInformation()
+    information.status = 'performed'
+    information.left.classification = 'normal'
+    information.right.degree = 'mild'
+
+    expect(validateAudiometryInformation(information, 'bilateral')).toEqual({
+      rightDegree: expect.any(String),
     })
   })
 

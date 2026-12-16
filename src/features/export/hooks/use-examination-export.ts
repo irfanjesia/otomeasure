@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react'
 
+import type { EarSide } from '@/features/examination/types/examination'
+
 import { generateMeasurementCsv } from '../utils/csv-export'
 import { generateExaminationImages } from '../utils/examination-images'
 import { downloadBlob, getExportFileName } from '../utils/file-download'
-import { generateMeasurementPdf } from '../utils/pdf-export'
+import { generateExaminationPdf } from '../utils/pdf-export'
 
-import type { CombinedExaminationExportData, ExportFormat } from '../types/export'
+import type {
+  BilateralExaminationExportData,
+  CombinedExaminationExportData,
+  ExportFormat,
+} from '../types/export'
 
 export function useExaminationExport() {
   const [isExporting, setIsExporting] = useState(false)
@@ -18,8 +24,8 @@ export function useExaminationExport() {
   }
 
   async function exportExamination(
-    file: File,
-    data: CombinedExaminationExportData,
+    files: Partial<Record<EarSide, File>>,
+    data: CombinedExaminationExportData | BilateralExaminationExportData,
     format: ExportFormat,
   ): Promise<boolean> {
     if (exportingRef.current) {
@@ -32,29 +38,26 @@ export function useExaminationExport() {
     setError(null)
 
     try {
-      let blob: Blob
+      if (format === 'csv') {
+        downloadBlob(generateMeasurementCsv(data), getExportFileName(data, format))
+      } else {
+        const images = await generateExaminationImages(data, files)
 
-      switch (format) {
-        case 'csv':
-          blob = generateMeasurementCsv(data)
-          break
+        if (format === 'pdf') {
+          const blob = await generateExaminationPdf(data, images)
 
-        case 'png': {
-          const [image] = await generateExaminationImages(data, { [data.earSide]: file })
+          downloadBlob(blob, getExportFileName(data, format))
+        } else {
+          const downloads = images.map(({ earSide, blob }) => ({
+            blob,
+            fileName: getExportFileName(data, format, earSide),
+          }))
 
-          blob = image.blob
-          break
-        }
-
-        case 'pdf': {
-          const [image] = await generateExaminationImages(data, { [data.earSide]: file })
-
-          blob = await generateMeasurementPdf(data, image.blob)
-          break
+          for (const { blob, fileName } of downloads) {
+            downloadBlob(blob, fileName)
+          }
         }
       }
-
-      downloadBlob(blob, getExportFileName(data, format))
 
       return true
     } catch (error) {

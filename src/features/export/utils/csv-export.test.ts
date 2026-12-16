@@ -317,6 +317,19 @@ describe('bilateral CSV export', () => {
     expect((await generateMeasurementCsv(data).text()).trimEnd().split('\r\n')).toHaveLength(4)
   })
 
+  it('preserves otoscopy rows for an ear with no audiometry assessment', async () => {
+    const data = createBilateralFixture()
+    data.audiometry.right.classification = null
+
+    const [, leftFirst, , right] = (await generateMeasurementCsv(data).text())
+      .trimEnd()
+      .split('\r\n')
+
+    expect(leftFirst).toContain('"performed","","","conductive","moderate"')
+    expect(right).toContain('"performed","","","",""')
+    expect(right).toContain('"right"')
+  })
+
   it('rejects duplicate ears', () => {
     const data = createBilateralFixture()
     data.ears[0].earSide = 'left'

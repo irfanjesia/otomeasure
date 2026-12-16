@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { useStore } from 'zustand'
 
@@ -13,14 +13,9 @@ import { createAnnotationInputSettings } from '@/features/annotation/utils/input
 import type { ImageEnhancementSettings } from '@/features/annotation/types/image-enhancement'
 
 import { createExaminationStore } from '../stores/examination-store'
-import { createExaminationSummaryData } from '../utils/examination-summary'
 
-import type {
-  EarSide,
-  ExaminationStep,
-  ReadyExamination,
-  ReadyExaminationSetup,
-} from '../types/examination'
+import type { EarSide, ExaminationStep, ReadyExaminationSetup } from '../types/examination'
+import type { EarExaminationSummary, ExaminationSummaryData } from '../utils/examination-summary'
 
 import { ExaminationStepContent } from './examination-step-content'
 import { ExaminationStepLoading } from './examination-step-loading'
@@ -116,7 +111,39 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
     }))
   }
 
-  if (!image) {
+  // Patient and audiometry edits must not invalidate the annotated image previews.
+  const activeExamination = useMemo(
+    () => (image ? { earSide: activeEar, image } : null),
+    [activeEar, image],
+  )
+  const leftSummary = useMemo<EarExaminationSummary | null>(
+    () =>
+      leftEar.image
+        ? {
+            examination: { earSide: 'left', image: leftEar.image },
+            annotations: leftEar.annotations,
+            measurement: leftMeasurement,
+          }
+        : null,
+    [leftEar.image, leftEar.annotations, leftMeasurement],
+  )
+  const rightSummary = useMemo<EarExaminationSummary | null>(
+    () =>
+      rightEar.image
+        ? {
+            examination: { earSide: 'right', image: rightEar.image },
+            annotations: rightEar.annotations,
+            measurement: rightMeasurement,
+          }
+        : null,
+    [rightEar.image, rightEar.annotations, rightMeasurement],
+  )
+  const bilateralSummary: ExaminationSummaryData | null =
+    currentStep === 'summary' && examinationSide === 'bilateral' && leftSummary && rightSummary
+      ? { earSide: 'bilateral', information, audiometry, ears: [leftSummary, rightSummary] }
+      : null
+
+  if (!activeExamination) {
     return (
       <AppLayout>
         <div className="mx-auto flex flex-col items-center gap-3 p-6 text-center">
@@ -126,15 +153,6 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
       </AppLayout>
     )
   }
-
-  const activeExamination: ReadyExamination = { earSide: activeEar, image }
-  const bilateralSummary =
-    currentStep === 'summary' && examinationSide === 'bilateral'
-      ? createExaminationSummaryData(
-          { information, audiometry, ears: { left: leftEar, right: rightEar } },
-          'bilateral',
-        )
-      : null
 
   return (
     <AppLayout workspaceMode={currentStep === 'otoscopy'}>

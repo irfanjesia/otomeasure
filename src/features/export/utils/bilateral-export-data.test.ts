@@ -89,11 +89,27 @@ describe('createBilateralExaminationExportData', () => {
     expect(createBilateralExaminationExportData(summary)).toBeNull()
   })
 
-  it('rejects performed audiometry with only one ear recorded', () => {
-    const summary = createSummary()
+  it.each(['left', 'right'] as const)(
+    'exports performed audiometry with only the %s ear assessed',
+    (side) => {
+      const summary = createSummary()
+      summary.audiometry.status = 'performed'
+      summary.audiometry[side].classification = 'normal'
 
+      const data = createBilateralExaminationExportData(summary)
+      const otherSide = side === 'left' ? 'right' : 'left'
+
+      expect(data?.audiometry.status).toBe('performed')
+      expect(data?.audiometry[side].classification).toBe('normal')
+      expect(data?.audiometry[otherSide]).toEqual({ classification: null, degree: null })
+      expect(data?.ears).toHaveLength(2)
+    },
+  )
+
+  it('rejects performed audiometry when neither ear is assessed', () => {
+    const summary = createSummary()
     summary.audiometry.status = 'performed'
-    summary.audiometry.left.classification = 'normal'
+
     expect(createBilateralExaminationExportData(summary)).toBeNull()
   })
 
