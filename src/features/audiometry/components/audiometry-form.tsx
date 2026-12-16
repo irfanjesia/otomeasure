@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
-import type { EarSide } from '@/features/examination/types/examination'
+import type { EarSide, ExaminationSide } from '@/features/examination/types/examination'
 
 import { AUDIOMETRY_STATUS_OPTIONS, MAX_AUDIOMETRY_NOTES_LENGTH } from '../constants/audiometry'
 import { updateAudiometryStatus, validateAudiometryInformation } from '../utils/audiometry'
@@ -31,7 +31,7 @@ import type { AudiometryInformation, AudiometryStatus } from '../types/audiometr
 import { EarAudiometryForm } from './ear-audiometry-form'
 
 interface AudiometryFormProps {
-  earSide: EarSide
+  earSide: ExaminationSide
   information: AudiometryInformation
   onChange: (information: AudiometryInformation) => void
 }
@@ -47,11 +47,9 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
   const id = useId()
 
   const { status, notes } = information
-  const result = information[earSide]
   const errors = validateAudiometryInformation(information, earSide)
 
-  const earLabel = earSide === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'
-  const degreeError = earSide === 'left' ? errors.leftDegree : errors.rightDegree
+  const examinedEars: EarSide[] = earSide === 'bilateral' ? ['left', 'right'] : [earSide]
 
   const hasRecordedFindings =
     information.left.classification !== null ||
@@ -106,8 +104,9 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
         <CardTitle>Audiometry findings</CardTitle>
 
         <CardDescription>
-          Record audiometry findings for the selected examination side. This examination is
-          optional.
+          {earSide === 'bilateral'
+            ? 'Record available audiometry findings for either or both ears. Audiometry is optional.'
+            : `Record audiometry findings for the ${earSide} ear. Audiometry is optional.`}
         </CardDescription>
       </CardHeader>
 
@@ -157,17 +156,28 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
 
         {status === 'performed' && (
           <div className="space-y-3">
-            <EarAudiometryForm
-              label={earLabel}
-              result={result}
-              degreeError={degreeError}
-              onChange={(nextResult) =>
-                onChange({
-                  ...information,
-                  [earSide]: nextResult,
-                })
-              }
-            />
+            <div className={earSide === 'bilateral' ? 'grid gap-4 md:grid-cols-2' : undefined}>
+              {examinedEars.map((side) => (
+                <EarAudiometryForm
+                  key={side}
+                  label={side === 'left' ? 'Left ear (AS)' : 'Right ear (AD)'}
+                  result={information[side]}
+                  degreeError={side === 'left' ? errors.leftDegree : errors.rightDegree}
+                  onChange={(nextResult) =>
+                    onChange({
+                      ...information,
+                      [side]: nextResult,
+                    })
+                  }
+                />
+              ))}
+            </div>
+
+            {earSide === 'bilateral' && (
+              <p className="text-xs text-muted-foreground">
+                Record findings for at least one ear. Leave the other ear as Not assessed if needed.
+              </p>
+            )}
 
             {errors.findings && (
               <p className="text-xs text-destructive" role="alert">

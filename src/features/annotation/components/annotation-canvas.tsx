@@ -16,6 +16,7 @@ import type { ExaminationImage } from '@/features/examination/types/examination'
 import { useAnnotationMovement } from '../hooks/use-annotation-movement'
 import { useCanvasInteraction } from '../hooks/use-canvas-interaction'
 import { useCanvasMagnifier } from '../hooks/use-canvas-magnifier'
+import { useCanvasPixelRatio } from '../hooks/use-canvas-pixel-ratio'
 import { useCanvasPointerRouting } from '../hooks/use-canvas-pointer-routing'
 import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
@@ -120,6 +121,8 @@ export function AnnotationCanvas({
   })
 
   const canRender = width > 0 && height > 0 && image !== null
+
+  useCanvasPixelRatio(stageRef, canRender)
 
   const {
     magnifierSettings,
@@ -524,7 +527,7 @@ export function AnnotationCanvas({
         tabIndex={0}
         data-annotation-canvas
         className={cn(
-          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,600px)] lg:h-[clamp(360px,55dvh,720px)] [html:fullscreen_&]:h-[clamp(240px,65dvh,1000px)]',
+          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,640px)] lg:h-[clamp(360px,calc(100dvh-320px),900px)] [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)]',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',

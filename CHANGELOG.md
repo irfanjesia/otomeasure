@@ -4,6 +4,54 @@ All notable changes to OtoMeasure are documented in this file.
 
 This project follows Semantic Versioning.
 
+## [1.2.0] - 2026-12-16
+
+This release introduces bilateral examinations, independent ear findings,
+unified examination exports, and improvements to responsive usability and
+session management.
+
+### Added
+
+- Bilateral examination setup with independent image upload, replacement, and clipboard destination for each ear.
+- Independent annotation history, visibility, image enhancement, and measurements for each examined ear.
+- Ear navigation and measurement readiness indicators in the otoscopy workspace.
+- Bilateral audiometry with independent hearing classifications and optional hearing loss degrees, including partial assessments.
+- Combined examination summary with independent left and right ear findings.
+- New examination action with confirmation and complete session reset.
+- Combined bilateral PDF and CSV exports, with an annotated PNG image for each examined ear.
+- Regression coverage for bilateral workflows, export pagination, session isolation, and temporary resource cleanup.
+
+### Changed
+
+- Introduced a Zustand-based examination session store with isolated ear state and shared patient information.
+- Unified unilateral and bilateral summary and export workflows.
+- Redesigned PDF reports with dedicated ear pages, per-ear audiometry, separate notes pages, and content-aware pagination.
+- Improved PDF typography, image alignment, annotation legends, and section spacing.
+- Standardized CSV exports with a shared 22-column schema and independent ear-specific audiometry fields.
+- Improved desktop, tablet, and mobile workspace layouts, navigation, touch targets, and confirmation dialogs.
+- Established a minimum supported layout width of 320px.
+- Updated examination instructions to reflect bilateral workflows and partial audiometry.
+
+### Fixed
+
+- Blurry annotation canvas rendering when the device pixel ratio changes.
+- Unused layout space and inconsistent panel alignment on smaller screens.
+- Annotated image preview flickering when editing patient information.
+- Temporary canvas and download resource cleanup on failure.
+
+### Export compatibility
+
+- The CSV schema replaces the previous 29-column format with 22 columns. Existing spreadsheet templates and import scripts may require updates.
+- The `examination_side` and `ear_side` fields distinguish examination scope from the ear associated with each row.
+- Ear-specific `hearing_classification` and `hearing_loss_degree` fields replace separate left and right audiometry columns. An unassessed ear is represented by `not-assessed` when audiometry was performed.
+- Internal annotation identifiers, image dimensions, and the repeated measurement basis text are no longer included in CSV exports.
+- Each row represents an individual perforation. Ear-level totals are repeated across rows for the same ear and must not be summed directly.
+- Numerical measurement precision is preserved. Area values remain in square pixels (px²), not calibrated physical units.
+
+Examination data remains local to the browser session. Persistent storage,
+examination file import and export, and offline application support are not
+included in this release.
+
 ## [1.1.1] - 2026-12-11
 
 This release focuses on branding and visual identity without changing
@@ -128,6 +176,7 @@ Bundle size measurements refer to the main JavaScript chunk and do not represent
 - PDF, CSV, and annotated PNG exports.
 - Local browser-based image processing and measurement calculations.
 
+[1.2.0]: https://github.com/irfanjesia/otomeasure/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/irfanjesia/otomeasure/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/irfanjesia/otomeasure/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/irfanjesia/otomeasure/releases/tag/v1.0.0

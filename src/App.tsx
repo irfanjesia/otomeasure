@@ -4,15 +4,13 @@ import { AppLayout } from '@/components/layout/app-layout'
 
 import { ExaminationSession } from '@/features/examination/components/examination-session'
 import { ExaminationSetup } from '@/features/examination/components/examination-setup'
+import { createExaminationSetupData } from '@/features/examination/utils/examination-setup'
 
-import type { ExaminationData, ReadyExamination } from '@/features/examination/types/examination'
+import type { ReadyExaminationSetup } from '@/features/examination/types/examination'
 
 function App() {
-  const [examination, setExamination] = useState<ExaminationData>({
-    earSide: null,
-    image: null,
-  })
-  const [activeExamination, setActiveExamination] = useState<ReadyExamination | null>(null)
+  const [examination, setExamination] = useState(createExaminationSetupData)
+  const [activeExamination, setActiveExamination] = useState<ReadyExaminationSetup | null>(null)
 
   const isWorkspace = activeExamination !== null
 
@@ -30,11 +28,17 @@ function App() {
     }
   }, [isWorkspace])
 
+  function handleNewExamination() {
+    setExamination(createExaminationSetupData())
+    setActiveExamination(null)
+  }
+
   if (activeExamination) {
     return (
       <ExaminationSession
         examination={activeExamination}
         onBack={() => setActiveExamination(null)}
+        onNewExamination={handleNewExamination}
       />
     )
   }

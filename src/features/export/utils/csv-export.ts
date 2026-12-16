@@ -1,38 +1,29 @@
-import type { CombinedExaminationExportData } from '../types/export'
+import type { BilateralExaminationExportData, CombinedExaminationExportData } from '../types/export'
 
 const CSV_HEADERS = [
-  'exported_at',
-  'ear_side',
-  'image_name',
-  'image_width_px',
-  'image_height_px',
-  'membrane_area_px2',
-  'total_perforated_area_px2',
-  'remaining_area_px2',
-  'total_perforation_percentage',
-  'remaining_percentage',
-  'perforation_count',
-  'perforation_number',
-  'annotation_id',
-  'annotation_type',
-  'perforation_area_px2',
-  'perforation_percentage',
-  'examination_date',
   'patient_initials',
   'patient_age',
   'patient_age_unit',
   'patient_sex',
-  'examination_notes',
+  'examination_date',
+  'examination_side',
+  'ear_side',
+  'total_perforation_percentage',
+  'remaining_percentage',
+  'membrane_area_px2',
+  'total_perforated_area_px2',
+  'remaining_area_px2',
+  'perforation_count',
+  'perforation_number',
+  'perforation_area_px2',
+  'perforation_percentage',
   'audiometry_status',
-  'right_hearing_classification',
-  'right_hearing_loss_degree',
-  'left_hearing_classification',
-  'left_hearing_loss_degree',
+  'hearing_classification',
+  'hearing_loss_degree',
+  'examination_notes',
   'audiometry_notes',
-  'measurement_basis',
+  'exported_at',
 ] as const
-
-const MEASUREMENT_BASIS = 'Projected two-dimensional image areas; not physical surface areas.'
 
 type CsvValue = string | number
 
@@ -55,43 +46,46 @@ function createCsvRow(values: readonly CsvValue[]): string {
   return values.map(escapeCsvValue).join(',')
 }
 
-export function generateMeasurementCsv(data: CombinedExaminationExportData): Blob {
+function createMeasurementRows(
+  data: CombinedExaminationExportData,
+  examinationSide: CombinedExaminationExportData['earSide'] | 'bilateral',
+): string[] {
   const { measurement, information, audiometry } = data
   const { patient } = information
 
-  const includeRightEar = audiometry.status === 'performed' && data.earSide === 'right'
-  const includeLeftEar = audiometry.status === 'performed' && data.earSide === 'left'
+  const hearing = audiometry[data.earSide]
+  const performed = audiometry.status === 'performed'
+  const classification = performed ? (hearing.classification ?? 'not-assessed') : ''
+  const degree =
+    performed && hearing.classification && hearing.classification !== 'normal'
+      ? (hearing.degree ?? '')
+      : ''
 
-  const rows = [createCsvRow(CSV_HEADERS)]
+  const rows: string[] = []
 
   const sharedValues: CsvValue[] = [
-    data.exportedAt,
-    data.earSide,
-    data.imageName,
-    data.imageWidth,
-    data.imageHeight,
-    measurement.membraneArea,
-    measurement.perforatedArea,
-    measurement.remainingArea,
-    measurement.perforationPercentage,
-    measurement.remainingPercentage,
-    measurement.perforationCount,
-  ]
-
-  const examinationValues: CsvValue[] = [
-    information.examinationDate,
     patient.initials,
     patient.age ?? '',
     patient.age === null ? '' : patient.ageUnit,
     patient.sex ?? '',
-    information.notes,
+    information.examinationDate,
+    examinationSide,
+    data.earSide,
+    measurement.perforationPercentage,
+    measurement.remainingPercentage,
+    measurement.membraneArea,
+    measurement.perforatedArea,
+    measurement.remainingArea,
+    measurement.perforationCount,
+  ]
+
+  const examinationValues: CsvValue[] = [
     audiometry.status,
-    includeRightEar ? (audiometry.right.classification ?? '') : '',
-    includeRightEar ? (audiometry.right.degree ?? '') : '',
-    includeLeftEar ? (audiometry.left.classification ?? '') : '',
-    includeLeftEar ? (audiometry.left.degree ?? '') : '',
+    classification,
+    degree,
+    information.notes,
     audiometry.notes,
-    MEASUREMENT_BASIS,
+    data.exportedAt,
   ]
 
   const annotationsById = new Map(data.annotations.map((annotation) => [annotation.id, annotation]))
@@ -107,13 +101,44 @@ export function generateMeasurementCsv(data: CombinedExaminationExportData): Blo
       createCsvRow([
         ...sharedValues,
         index + 1,
-        perforation.annotationId,
-        annotation.type,
         perforation.area,
         perforation.percentage,
         ...examinationValues,
       ]),
     )
+  }
+
+  return rows
+}
+
+export function generateMeasurementCsv(
+  data: CombinedExaminationExportData | BilateralExaminationExportData,
+): Blob {
+  const rows = [createCsvRow(CSV_HEADERS)]
+
+  if (data.earSide === 'bilateral') {
+    const left = data.ears.find((ear) => ear.earSide === 'left')
+    const right = data.ears.find((ear) => ear.earSide === 'right')
+
+    if (data.ears.length !== 2 || !left || !right) {
+      throw new Error('Missing or duplicate examination ears.')
+    }
+
+    for (const ear of [left, right]) {
+      rows.push(
+        ...createMeasurementRows(
+          {
+            ...ear,
+            exportedAt: data.exportedAt,
+            information: data.information,
+            audiometry: data.audiometry,
+          },
+          data.earSide,
+        ),
+      )
+    }
+  } else {
+    rows.push(...createMeasurementRows(data, data.earSide))
   }
 
   const content = `\uFEFF${rows.join('\r\n')}\r\n`

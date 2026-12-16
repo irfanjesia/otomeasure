@@ -1,7 +1,12 @@
-import type { EarSide, ExaminationStep, PatientAgeUnit, PatientSex } from '../types/examination'
+import type {
+  ExaminationSide,
+  ExaminationStep,
+  PatientAgeUnit,
+  PatientSex,
+} from '../types/examination'
 
 export const EAR_SIDE_OPTIONS: {
-  value: EarSide
+  value: ExaminationSide
   label: string
   description: string
 }[] = [
@@ -14,6 +19,11 @@ export const EAR_SIDE_OPTIONS: {
     value: 'right',
     label: 'Right ear',
     description: 'Auris Dextra (AD)',
+  },
+  {
+    value: 'bilateral',
+    label: 'Bilateral',
+    description: 'Auris Utraque (AU)',
   },
 ]
 
