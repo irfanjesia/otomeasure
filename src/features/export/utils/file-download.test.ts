@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createCombinedExportFixture } from './__tests__/fixtures'
 import { getExportFileName } from './file-download'
 
-import type { ExportFormat } from '../types/export'
+import type { BilateralExaminationExportData, ExportFormat } from '../types/export'
 
 describe('getExportFileName', () => {
   function createFilenameFixture(imageName = 'examination.png') {
@@ -94,5 +94,39 @@ describe('getExportFileName', () => {
     data.exportedAt = 'invalid'
 
     expect(() => getExportFileName(data, 'pdf')).toThrow('Invalid export timestamp.')
+  })
+})
+
+describe('bilateral export filenames', () => {
+  function createBilateralFixture(): BilateralExaminationExportData {
+    const { data } = createCombinedExportFixture()
+    const exportedAt = new Date(2026, 11, 9, 14, 5, 30).toISOString()
+
+    return {
+      earSide: 'bilateral',
+      exportedAt,
+      information: data.information,
+      audiometry: data.audiometry,
+      ears: [data, { ...data, earSide: 'right' }],
+    }
+  }
+
+  it('uses AU for combined reports and data', () => {
+    const data = createBilateralFixture()
+
+    expect(getExportFileName(data, 'pdf')).toBe('OtoMeasure_AU_20261209_140530_Report.pdf')
+    expect(getExportFileName(data, 'csv')).toBe('OtoMeasure_AU_20261209_140530_Data.csv')
+  })
+
+  it('uses the individual ear code for PNG images', () => {
+    const data = createBilateralFixture()
+
+    expect(getExportFileName(data, 'png', 'left')).toBe(
+      'OtoMeasure_AS_20261209_140530_Annotated.png',
+    )
+    expect(getExportFileName(data, 'png', 'right')).toBe(
+      'OtoMeasure_AD_20261209_140530_Annotated.png',
+    )
+    expect(() => getExportFileName(data, 'png')).toThrow('An ear side is required')
   })
 })

@@ -101,15 +101,15 @@ export function validateAudiometryInformation(
   if (information.status === 'performed') {
     const examinedEars: EarSide[] = earSide === 'bilateral' ? ['left', 'right'] : [earSide]
 
+    if (examinedEars.every((side) => information[side].classification === null)) {
+      errors.findings =
+        earSide === 'bilateral'
+          ? 'Record audiometry findings for at least one examined ear.'
+          : 'Select a hearing classification for the examined ear.'
+    }
+
     for (const side of examinedEars) {
       const result = information[side]
-
-      if (result.classification === null) {
-        errors.findings =
-          earSide === 'bilateral'
-            ? 'Select a hearing classification for both examined ears.'
-            : 'Select a hearing classification for the examined ear.'
-      }
 
       if (result.degree !== null && !hasHearingLoss(result.classification)) {
         const degreeKey = side === 'left' ? 'leftDegree' : 'rightDegree'

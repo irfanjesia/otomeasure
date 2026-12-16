@@ -187,6 +187,92 @@ describe('examination store', () => {
     })
   })
 
+  it('preserves both ear records and histories when shared information changes', () => {
+    const store = createExaminationStore()
+    store.getState().startExamination({
+      earSide: 'bilateral',
+      images: { left: createImage('left.png'), right: createImage('right.png') },
+    })
+
+    for (const side of ['left', 'right'] as const) {
+      store.getState().dispatchAnnotation(side, {
+        type: 'add',
+        annotation: createMembrane(side),
+      })
+    }
+
+    const previous = store.getState()
+    const { information, audiometry } = previous.examination
+
+    store.getState().setInformation({ ...information, notes: 'New observations' })
+    store.getState().setAudiometry({ ...audiometry, notes: 'New hearing observations' })
+
+    const state = store.getState()
+
+    expect(state.examination.ears).toBe(previous.examination.ears)
+    expect(state.annotationHistories).toBe(previous.annotationHistories)
+    expect(state.examination.information.notes).toBe('New observations')
+    expect(state.examination.audiometry.notes).toBe('New hearing observations')
+  })
+
+  it('starts a clean session after a completed bilateral examination', () => {
+    const previous = createExaminationStore()
+    previous.getState().startExamination({
+      earSide: 'bilateral',
+      images: { left: createImage('left.png'), right: createImage('right.png') },
+    })
+
+    for (const side of ['left', 'right'] as const) {
+      previous.getState().dispatchAnnotation(side, {
+        type: 'add',
+        annotation: createMembrane(side),
+      })
+      previous.getState().dispatchAnnotation(side, { type: 'undo' })
+    }
+
+    const { information, audiometry } = previous.getState().examination
+    previous.getState().setInformation({
+      ...information,
+      patient: { initials: 'AB', age: 31, ageUnit: 'years', sex: 'female' },
+      notes: 'Previous examination',
+    })
+    previous.getState().setAudiometry({
+      ...audiometry,
+      status: 'performed',
+      left: { classification: 'mixed', degree: 'moderate' },
+      notes: 'Previous audiometry',
+    })
+    previous.getState().setActiveEar('right')
+
+    // A new ExaminationSession creates a fresh store rather than reusing the old one.
+    const next = createExaminationStore()
+    const image = createImage('new.png')
+    next.getState().startExamination({ earSide: 'left', image })
+
+    const state = next.getState()
+
+    expect(state.activeEar).toBe('left')
+    expect(state.examinationSide).toBe('left')
+    expect(state.examination.ears).toEqual({
+      left: { image, annotations: [] },
+      right: { image: null, annotations: [] },
+    })
+    expect(state.examination.information.patient).toEqual({
+      initials: '',
+      age: null,
+      ageUnit: 'years',
+      sex: null,
+    })
+    expect(state.examination.information.notes).toBe('')
+    expect(state.examination.audiometry).toEqual(audiometry)
+    expect(state.annotationHistories).toEqual({
+      left: { past: [], present: [], future: [] },
+      right: { past: [], present: [], future: [] },
+    })
+    expect(previous.getState().activeEar).toBe('right')
+    expect(previous.getState().annotationHistories.right.future).toHaveLength(1)
+  })
+
   it('isolates separate examination store instances', () => {
     const first = createExaminationStore()
     const second = createExaminationStore()

@@ -172,6 +172,12 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
               ))}
             </div>
 
+            {earSide === 'bilateral' && (
+              <p className="text-xs text-muted-foreground">
+                Record findings for at least one ear. Leave the other ear as Not assessed if needed.
+              </p>
+            )}
+
             {errors.findings && (
               <p className="text-xs text-destructive" role="alert">
                 {errors.findings}

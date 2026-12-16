@@ -28,11 +28,17 @@ function App() {
     }
   }, [isWorkspace])
 
+  function handleNewExamination() {
+    setExamination(createExaminationSetupData())
+    setActiveExamination(null)
+  }
+
   if (activeExamination) {
     return (
       <ExaminationSession
         examination={activeExamination}
         onBack={() => setActiveExamination(null)}
+        onNewExamination={handleNewExamination}
       />
     )
   }

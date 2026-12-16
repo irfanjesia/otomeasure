@@ -19,3 +19,11 @@ export interface CombinedExaminationExportData extends ExaminationExportData {
   information: ExaminationInformation
   audiometry: AudiometryInformation
 }
+
+export interface BilateralExaminationExportData {
+  earSide: 'bilateral'
+  exportedAt: string
+  information: ExaminationInformation
+  audiometry: AudiometryInformation
+  ears: [ExaminationExportData, ExaminationExportData]
+}
