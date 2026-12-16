@@ -8,6 +8,7 @@ interface BilateralExaminationSummaryProps {
   data: ExaminationSummaryData
   onInformationChange: (information: ExaminationInformation) => void
   onBack: () => void
+  onNewExamination: () => void
   onEditOtoscopy: (ear: EarSide) => void
   onEditAudiometry: () => void
 }
@@ -16,6 +17,7 @@ export function BilateralExaminationSummary({
   data,
   onInformationChange,
   onBack,
+  onNewExamination,
   onEditOtoscopy,
   onEditAudiometry,
 }: BilateralExaminationSummaryProps) {
@@ -24,6 +26,7 @@ export function BilateralExaminationSummary({
       data={data}
       onInformationChange={onInformationChange}
       onBack={onBack}
+      onNewExamination={onNewExamination}
       onEditAudiometry={onEditAudiometry}
     >
       <BilateralOtoscopySummary ears={data.ears} onEdit={onEditOtoscopy} />

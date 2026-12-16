@@ -1,7 +1,17 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, Download, Plus } from 'lucide-react'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 
 import { AudiometrySummary } from '@/features/audiometry/components/audiometry-summary'
@@ -30,6 +40,7 @@ interface ExaminationSummaryLayoutProps {
   data: ExaminationSummaryData
   onInformationChange: (information: ExaminationInformation) => void
   onBack: () => void
+  onNewExamination: () => void
   onEditAudiometry: () => void
   children: ReactNode
 }
@@ -38,6 +49,7 @@ export function ExaminationSummaryLayout({
   data,
   onInformationChange,
   onBack,
+  onNewExamination,
   onEditAudiometry,
   children,
 }: ExaminationSummaryLayoutProps) {
@@ -45,6 +57,10 @@ export function ExaminationSummaryLayout({
     CombinedExaminationExportData | BilateralExaminationExportData | null
   >(null)
 
+  const [isNewExaminationOpen, setIsNewExaminationOpen] = useState(false)
+  const confirmedNewExaminationRef = useRef(false)
+  const newExaminationButtonRef = useRef<HTMLButtonElement>(null)
+  const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const exportButtonRef = useRef<HTMLButtonElement>(null)
   const patientInformationRef = useRef<HTMLDivElement>(null)
 
@@ -120,10 +136,22 @@ export function ExaminationSummaryLayout({
       navigation={
         <ExaminationStepNavigation
           backAction={
-            <Button variant="outline" onClick={onBack}>
-              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-              Back
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={onBack}>
+                <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+                Back
+              </Button>
+
+              <Button
+                ref={newExaminationButtonRef}
+                variant="outline"
+                aria-haspopup="dialog"
+                onClick={() => setIsNewExaminationOpen(true)}
+              >
+                <Plus data-icon="inline-start" aria-hidden="true" />
+                New examination
+              </Button>
+            </div>
           }
           primaryAction={
             <Button
@@ -178,6 +206,42 @@ export function ExaminationSummaryLayout({
         information={data.audiometry}
         onEdit={onEditAudiometry}
       />
+
+      <AlertDialog
+        open={isNewExaminationOpen}
+        onOpenChange={setIsNewExaminationOpen}
+        onOpenChangeComplete={(open) => {
+          if (!open && confirmedNewExaminationRef.current) {
+            confirmedNewExaminationRef.current = false
+            onNewExamination()
+          }
+        }}
+      >
+        <AlertDialogContent initialFocus={cancelButtonRef} finalFocus={newExaminationButtonRef}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Start a new examination?</AlertDialogTitle>
+
+            <AlertDialogDescription>
+              All current images, annotations, patient information, audiometry findings and notes
+              will be cleared. Export any results you want to keep before continuing.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel ref={cancelButtonRef}>Cancel</AlertDialogCancel>
+
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                confirmedNewExaminationRef.current = true
+                setIsNewExaminationOpen(false)
+              }}
+            >
+              Start new examination
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {exportData && (
         <ExportDialog

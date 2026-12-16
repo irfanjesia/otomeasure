@@ -35,6 +35,7 @@ const AudiometryStep = lazy(() =>
 interface ExaminationSessionProps {
   examination: ReadyExaminationSetup
   onBack: () => void
+  onNewExamination: () => void
 }
 
 const ExaminationSummary = lazy(() =>
@@ -51,7 +52,11 @@ const BilateralExaminationSummary = lazy(() =>
 
 type SessionStep = Exclude<ExaminationStep, 'setup'>
 
-export function ExaminationSession({ examination, onBack }: ExaminationSessionProps) {
+export function ExaminationSession({
+  examination,
+  onBack,
+  onNewExamination,
+}: ExaminationSessionProps) {
   const [currentStep, setCurrentStep] = useState<SessionStep>('otoscopy')
   const [store] = useState(() => {
     const sessionStore = createExaminationStore()
@@ -201,6 +206,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
               measurement={measurement}
               onInformationChange={setInformation}
               onBack={() => setCurrentStep('audiometry')}
+              onNewExamination={onNewExamination}
               onEditOtoscopy={() => setCurrentStep('otoscopy')}
               onEditAudiometry={() => setCurrentStep('audiometry')}
             />
@@ -213,6 +219,7 @@ export function ExaminationSession({ examination, onBack }: ExaminationSessionPr
                 data={bilateralSummary}
                 onInformationChange={setInformation}
                 onBack={() => setCurrentStep('audiometry')}
+                onNewExamination={onNewExamination}
                 onEditOtoscopy={(ear) => {
                   setActiveEar(ear)
                   setCurrentStep('otoscopy')

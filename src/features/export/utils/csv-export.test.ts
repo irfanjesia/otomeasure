@@ -234,7 +234,9 @@ describe('generateMeasurementCsv', () => {
     const content = await generateMeasurementCsv(data).text()
 
     expect(content).not.toContain('measurement_basis')
-    expect(content).not.toContain('Projected two-dimensional image areas; not physical surface areas.')
+    expect(content).not.toContain(
+      'Projected two-dimensional image areas; not physical surface areas.',
+    )
   })
 
   it.each(['not-recorded', 'not-performed', 'unavailable'] as const)(

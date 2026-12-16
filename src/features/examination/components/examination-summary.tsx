@@ -15,6 +15,7 @@ interface ExaminationSummaryProps {
   measurement: MeasurementResult
   onInformationChange: (information: ExaminationInformation) => void
   onBack: () => void
+  onNewExamination: () => void
   onEditOtoscopy: () => void
   onEditAudiometry: () => void
 }
@@ -27,6 +28,7 @@ export function ExaminationSummary({
   measurement,
   onInformationChange,
   onBack,
+  onNewExamination,
   onEditOtoscopy,
   onEditAudiometry,
 }: ExaminationSummaryProps) {
@@ -40,6 +42,7 @@ export function ExaminationSummary({
       }}
       onInformationChange={onInformationChange}
       onBack={onBack}
+      onNewExamination={onNewExamination}
       onEditAudiometry={onEditAudiometry}
     >
       <section aria-label="Otoscopic findings" className="space-y-4">
