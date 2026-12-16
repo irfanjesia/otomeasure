@@ -149,7 +149,7 @@
   }
 
   body {
-    @apply min-h-dvh bg-background text-foreground;
+    @apply min-h-dvh min-w-[320px] bg-background text-foreground;
   }
 
   #root {

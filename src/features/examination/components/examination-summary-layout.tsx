@@ -135,8 +135,12 @@ export function ExaminationSummaryLayout({
       navigation={
         <ExaminationStepNavigation
           backAction={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={onBack}>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 max-[359px]:gap-1">
+              <Button
+                variant="outline"
+                className="max-[359px]:gap-1 max-[359px]:px-2"
+                onClick={onBack}
+              >
                 <ArrowLeft data-icon="inline-start" aria-hidden="true" />
                 Back
               </Button>
@@ -144,17 +148,21 @@ export function ExaminationSummaryLayout({
               <Button
                 ref={newExaminationButtonRef}
                 variant="outline"
+                className="max-[359px]:gap-1 max-[359px]:px-2"
+                aria-label="New examination"
                 aria-haspopup="dialog"
                 onClick={() => setIsNewExaminationOpen(true)}
               >
                 <Plus data-icon="inline-start" aria-hidden="true" />
-                New examination
+                <span className="max-[359px]:hidden">New examination</span>
+                <span className="min-[360px]:hidden">New exam</span>
               </Button>
             </div>
           }
           primaryAction={
             <Button
               ref={exportButtonRef}
+              className="max-[359px]:gap-1 max-[359px]:px-2"
               disabled={isExportDisabled}
               onClick={handleExport}
               aria-haspopup="dialog"
@@ -192,7 +200,7 @@ export function ExaminationSummaryLayout({
     >
       {children}
 
-      <div ref={patientInformationRef} className="min-w-0 scroll-mt-6">
+      <div ref={patientInformationRef} className="min-w-0 scroll-mt-20">
         <PatientInformationForm
           information={data.information}
           onChange={onInformationChange}

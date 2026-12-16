@@ -59,9 +59,8 @@ export function getExportFileName(
 }
 
 export function downloadBlob(blob: Blob, fileName: string): void {
-  const objectUrl = URL.createObjectURL(blob)
-
   const link = document.createElement('a')
+  const objectUrl = URL.createObjectURL(blob)
 
   link.href = objectUrl
   link.download = fileName

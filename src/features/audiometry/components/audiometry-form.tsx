@@ -104,8 +104,9 @@ export function AudiometryForm({ earSide, information, onChange }: AudiometryFor
         <CardTitle>Audiometry findings</CardTitle>
 
         <CardDescription>
-          Record audiometry findings for the selected examination side. This examination is
-          optional.
+          {earSide === 'bilateral'
+            ? 'Record available audiometry findings for either or both ears. Audiometry is optional.'
+            : `Record audiometry findings for the ${earSide} ear. Audiometry is optional.`}
         </CardDescription>
       </CardHeader>
 

@@ -21,19 +21,19 @@ interface OtoscopyMeasurementDetailsProps {
 export function OtoscopyMeasurementOverview({ data }: { data: MeasurementData }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1 rounded-lg bg-primary/5 p-3">
+      <div className="grid grid-cols-2 gap-3 max-[359px]:gap-2">
+        <div className="flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-primary/5 p-3 max-[359px]:p-2">
           <p className="text-xs text-muted-foreground">Total perforation</p>
 
-          <p className="text-2xl font-semibold text-primary tabular-nums">
+          <p className="text-2xl font-semibold text-primary tabular-nums max-[359px]:text-xl">
             {formatPercentage(data.perforationPercentage)}
           </p>
         </div>
 
-        <div className="space-y-1 rounded-lg bg-muted p-3">
+        <div className="flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-muted p-3 max-[359px]:p-2">
           <p className="text-xs text-muted-foreground">Remaining membrane</p>
 
-          <p className="text-2xl font-semibold tabular-nums">
+          <p className="text-2xl font-semibold tabular-nums max-[359px]:text-xl">
             {formatPercentage(data.remainingPercentage)}
           </p>
         </div>
