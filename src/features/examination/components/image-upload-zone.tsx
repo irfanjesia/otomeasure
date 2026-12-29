@@ -232,12 +232,14 @@ export function ImageUploadZone({
       />
 
       {image ? (
-        <div className="space-y-3 rounded-lg border bg-card p-3">
+        <div className="@container space-y-3 rounded-lg border bg-card p-3">
           <ImagePreview image={image} />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 basis-40 space-y-1">
-              <p className="truncate text-sm font-medium">{image.file.name}</p>
+          <div className="grid gap-3 @min-[760px]:grid-cols-[minmax(0,1fr)_auto] @min-[760px]:items-center">
+            <div className="min-w-0 space-y-1">
+              <p className="truncate text-sm font-medium" title={image.file.name}>
+                {image.file.name}
+              </p>
 
               <p className="text-xs text-muted-foreground">
                 {image.preparation && 'Cropped · '}
@@ -247,15 +249,24 @@ export function ImageUploadZone({
               </p>
             </div>
 
-            <div className="flex max-w-full min-w-0 flex-wrap gap-2">
+            <div
+              className={cn(
+                'grid grid-cols-2 gap-2 @min-[760px]:flex @min-[760px]:flex-wrap',
+                image.preparation ? '@min-[560px]:grid-cols-4' : '@min-[360px]:grid-cols-3',
+              )}
+            >
               <Button
                 ref={cropButtonRef}
                 type="button"
                 variant="outline"
+                className={cn(
+                  'h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm',
+                  !image.preparation && 'col-span-2 @min-[360px]:col-span-1',
+                )}
                 disabled={isCropDisabled}
                 onClick={() => onCropOpenChange(true)}
               >
-                <Crop aria-hidden="true" />
+                <Crop className="size-3.5" aria-hidden="true" />
                 {image.preparation ? 'Edit crop' : 'Crop image'}
               </Button>
 
@@ -263,30 +274,38 @@ export function ImageUploadZone({
                 <Button
                   type="button"
                   variant="outline"
+                  className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
+                  aria-label="Restore original"
                   disabled={isCropDisabled}
                   onClick={handleRestoreOriginal}
                 >
-                  <RotateCcw aria-hidden="true" />
-                  Restore original
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span className="@min-[320px]:hidden">Restore</span>
+                  <span className="hidden @min-[320px]:inline">Restore original</span>
                 </Button>
               )}
 
               <Button
                 type="button"
                 variant="outline"
+                className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
                 disabled={isLoading}
                 onClick={() => inputRef.current?.click()}
               >
                 <RefreshCw
-                  className={cn('size-4', isLoading && 'animate-spin')}
+                  className={cn('size-3.5', isLoading && 'animate-spin')}
                   aria-hidden="true"
                 />
-
                 {isLoading ? 'Replacing...' : 'Replace'}
               </Button>
 
-              <Button type="button" variant="destructive" onClick={handleRemove}>
-                <Trash2 className="size-4" aria-hidden="true" />
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
+                onClick={handleRemove}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
                 Remove
               </Button>
             </div>
