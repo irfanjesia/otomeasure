@@ -1,13 +1,17 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
-import { ClipboardPaste, Crop, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ClipboardPaste, Crop, ImageUp, RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { ACCEPTED_IMAGE_EXTENSIONS, MAX_IMAGE_SIZE_MB } from '../constants/examination'
 import { getClipboardImage, isEditablePasteTarget } from '../utils/clipboard-image'
-import { getImageDimensions, validateExaminationImageFile } from '../utils/examination-image'
+import {
+  getImageDimensions,
+  getOriginalExaminationImage,
+  validateExaminationImageFile,
+} from '../utils/examination-image'
 
 import type { ExaminationImage } from '../types/examination'
 
@@ -195,6 +199,14 @@ export function ImageUploadZone({
     }
   }
 
+  function handleRestoreOriginal() {
+    if (!image?.preparation || isCropDisabled || isCropOpen) return
+
+    onChange(getOriginalExaminationImage(image))
+    setError(null)
+    cropButtonRef.current?.focus()
+  }
+
   function handleRemove() {
     requestId.current += 1
 
@@ -246,6 +258,18 @@ export function ImageUploadZone({
                 <Crop aria-hidden="true" />
                 {image.preparation ? 'Edit crop' : 'Crop image'}
               </Button>
+
+              {image.preparation && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isCropDisabled}
+                  onClick={handleRestoreOriginal}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  Restore original
+                </Button>
+              )}
 
               <Button
                 type="button"
