@@ -5,9 +5,32 @@ import type { Annotation, Point } from '../types/annotation'
 
 const INSERTION_HANDLE_SPACING = 26
 
+export interface PolygonVertexSelection {
+  annotation: Annotation
+  index: number
+}
+
 interface PolygonInsertionHandle {
   edgeIndex: number
   point: Point
+}
+
+export function resolvePolygonVertexIndex(
+  annotation: Annotation | null,
+  selection: PolygonVertexSelection | null,
+): number | null {
+  if (
+    annotation?.type !== 'polygon' ||
+    !selection ||
+    selection.annotation !== annotation ||
+    !Number.isInteger(selection.index) ||
+    selection.index < 0 ||
+    selection.index >= annotation.points.length
+  ) {
+    return null
+  }
+
+  return selection.index
 }
 
 export function getPolygonInsertionHandles(

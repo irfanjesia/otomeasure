@@ -8,6 +8,7 @@ import type { Annotation } from '../types/annotation'
 interface AnnotationVertexHandlesProps {
   annotation: Annotation
   scale: number
+  selectedVertexIndex: number | null
 }
 
 const VERTEX_RADIUS = 4
@@ -15,7 +16,11 @@ const VERTEX_HIT_WIDTH = 12
 const INSERTION_RADIUS = 5
 const INSERTION_HIT_WIDTH = 16
 
-export function AnnotationVertexHandles({ annotation, scale }: AnnotationVertexHandlesProps) {
+export function AnnotationVertexHandles({
+  annotation,
+  scale,
+  selectedVertexIndex,
+}: AnnotationVertexHandlesProps) {
   if (annotation.type !== 'polygon' || scale <= 0) {
     return null
   }
@@ -63,9 +68,9 @@ export function AnnotationVertexHandles({ annotation, scale }: AnnotationVertexH
           x={point.x}
           y={point.y}
           radius={VERTEX_RADIUS / scale}
-          fill="#FFFFFF"
-          stroke={color}
-          strokeWidth={1.5}
+          fill={index === selectedVertexIndex ? color : '#FFFFFF'}
+          stroke={index === selectedVertexIndex ? '#17212B' : color}
+          strokeWidth={index === selectedVertexIndex ? 2.5 : 1.5}
           strokeScaleEnabled={false}
           hitStrokeWidth={VERTEX_HIT_WIDTH / scale}
         />

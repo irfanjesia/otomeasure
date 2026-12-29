@@ -8,6 +8,7 @@ import {
   getPolygonInsertionHandles,
   insertPolygonVertex,
   removePolygonVertex,
+  resolvePolygonVertexIndex,
 } from './polygon-vertices'
 
 const IMAGE_SIZE = 200
@@ -213,5 +214,55 @@ describe('polygon insertion handles', () => {
     expect(getPolygonInsertionHandles(createEllipse('ellipse', 'membrane', 50, 50, 40), 1)).toEqual(
       [],
     )
+  })
+})
+
+describe('selected polygon vertex resolution', () => {
+  it('resolves a vertex only for the exact selected polygon snapshot', () => {
+    const polygon = createRectangle('boundary', 'membrane', 10, 20, 100, 60)
+    const selection = { annotation: polygon, index: 2 }
+
+    expect(resolvePolygonVertexIndex(polygon, selection)).toBe(2)
+    expect(resolvePolygonVertexIndex(structuredClone(polygon), selection)).toBeNull()
+    expect(resolvePolygonVertexIndex(null, selection)).toBeNull()
+    expect(resolvePolygonVertexIndex(polygon, null)).toBeNull()
+  })
+
+  it('rejects a stale selection after insertion or removal changes vertex indices', () => {
+    const polygon = createRectangle('boundary', 'membrane', 10, 20, 100, 60)
+    const selection = { annotation: polygon, index: 2 }
+    const inserted = insertPolygonVertex(polygon, 0, IMAGE_SIZE, IMAGE_SIZE)
+    const removed = removePolygonVertex(polygon, 0, IMAGE_SIZE, IMAGE_SIZE)
+
+    expect(resolvePolygonVertexIndex(inserted, selection)).toBeNull()
+    expect(resolvePolygonVertexIndex(removed, selection)).toBeNull()
+    expect(resolvePolygonVertexIndex(inserted, { annotation: inserted, index: 1 })).toBe(1)
+  })
+
+  it.each([-1, 4, 0.5, NaN, Infinity])('rejects an invalid selected vertex index %s', (index) => {
+    const polygon = createRectangle('boundary', 'membrane', 10, 20, 100, 60)
+
+    expect(resolvePolygonVertexIndex(polygon, { annotation: polygon, index })).toBeNull()
+  })
+
+  it('does not resolve a vertex from an ellipse or freehand boundary', () => {
+    const annotations = [
+      createEllipse('ellipse', 'membrane', 100, 100, 20),
+      createPolygon(
+        'freehand',
+        'perforation',
+        [
+          { x: 10, y: 20 },
+          { x: 110, y: 20 },
+          { x: 110, y: 80 },
+          { x: 10, y: 80 },
+        ],
+        'freehand',
+      ),
+    ]
+
+    for (const annotation of annotations) {
+      expect(resolvePolygonVertexIndex(annotation, { annotation, index: 0 })).toBeNull()
+    }
   })
 })

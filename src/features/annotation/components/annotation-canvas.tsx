@@ -1,11 +1,11 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   Ref,
 } from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import { Circle, ImageOff, LoaderCircle, Lock } from 'lucide-react'
+import { Circle, ImageOff, LoaderCircle, Lock, Minus } from 'lucide-react'
 import { Group, Layer, Stage } from 'react-konva'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,8 @@ import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
 import { isCircularAnnotation } from '../utils/geometry'
+import { hasOpenDialog } from '../utils/keyboard'
+import { removePolygonVertex, resolvePolygonVertexIndex } from '../utils/polygon-vertices'
 import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
@@ -37,6 +39,7 @@ import type {
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
 import type { AnnotationInputSettings } from '../types/input'
+import type { PolygonVertexSelection } from '../utils/polygon-vertices'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
@@ -121,6 +124,7 @@ export function AnnotationCanvas({
   })
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
+  const [vertexSelection, setVertexSelection] = useState<PolygonVertexSelection | null>(null)
   const [constrainEllipseToCircle, setConstrainEllipseToCircle] = useState(false)
   const [preserveResizeProportions, setPreserveResizeProportions] = useState(false)
   const [cursorState, setCursorState] = useState({
@@ -161,6 +165,28 @@ export function AnnotationCanvas({
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
   const isCircleSelected = selectedAnnotation !== null && isCircularAnnotation(selectedAnnotation)
+
+  const selectedVertexIndex = isVertexEditMode
+    ? resolvePolygonVertexIndex(selectedAnnotation, vertexSelection)
+    : null
+
+  // A vertex index belongs to an exact boundary snapshot, not just its annotation ID.
+  if (vertexSelection !== null && selectedVertexIndex === null) {
+    setVertexSelection(null)
+  }
+
+  const removalCandidate = useMemo(() => {
+    if (selectedAnnotation === null || selectedVertexIndex === null) return null
+
+    const updated = removePolygonVertex(
+      selectedAnnotation,
+      selectedVertexIndex,
+      examinationImage.width,
+      examinationImage.height,
+    )
+
+    return updated === selectedAnnotation ? null : updated
+  }, [selectedAnnotation, selectedVertexIndex, examinationImage.width, examinationImage.height])
 
   const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
@@ -305,12 +331,18 @@ export function AnnotationCanvas({
     getInsertionEdgeIndex,
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
+    onVertexSelect: setVertexSelection,
     onUpdate: onAnnotationUpdate,
     onPreviewChange: onAnnotationPreviewChange,
     onEscape: () => {
       setHoverCursor('default')
 
       if (isVertexEditMode) {
+        if (selectedVertexIndex !== null) {
+          setVertexSelection(null)
+          return
+        }
+
         setVertexEditingId(null)
         return
       }
@@ -412,6 +444,21 @@ export function AnnotationCanvas({
     setHoverCursor,
   })
 
+  function handleRemoveSelectedVertex() {
+    if (
+      !canRender ||
+      !removalCandidate ||
+      movement.isMoving ||
+      isViewportNavigating ||
+      hasOpenDialog()
+    ) {
+      return
+    }
+
+    onAnnotationUpdate(removalCandidate)
+    setVertexSelection(null)
+  }
+
   function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (
       event.defaultPrevented ||
@@ -421,13 +468,19 @@ export function AnnotationCanvas({
       event.metaKey ||
       event.altKey ||
       event.shiftKey ||
-      event.target !== event.currentTarget ||
-      !canRender
+      event.target !== event.currentTarget
     ) {
       return
     }
 
-    if (event.key.toLowerCase() === 'm') {
+    if (isVertexEditMode && (event.key === 'Delete' || event.key === 'Backspace')) {
+      // Do not let the workspace's object deletion shortcut remove the entire boundary.
+      event.preventDefault()
+      handleRemoveSelectedVertex()
+      return
+    }
+
+    if (canRender && event.key.toLowerCase() === 'm') {
       event.preventDefault()
       handleMagnifierToggle()
     }
@@ -479,6 +532,15 @@ export function AnnotationCanvas({
         ? 'move'
         : hoverCursor
 
+  const vertexInstruction =
+    selectedVertexIndex === null
+      ? 'Tap or drag points · Tap + to add'
+      : removalCandidate !== null
+        ? 'Drag or remove selected point · Esc to clear'
+        : selectedAnnotation?.type === 'polygon' && selectedAnnotation.points.length <= 3
+          ? 'Minimum 3 points · Drag to adjust'
+          : 'Point cannot be removed safely · Drag to adjust'
+
   const instruction = isSelectMode
     ? movement.isEditingVertex
       ? 'Drag point · Esc to cancel'
@@ -493,7 +555,7 @@ export function AnnotationCanvas({
             ? 'Release + to add point'
             : 'Drag to move · Esc to cancel'
           : isVertexEditMode
-            ? 'Drag points · Tap + to add · Esc to exit'
+            ? vertexInstruction
             : selectedAnnotationId
               ? isCircleSelected
                 ? 'Drag to move · Circle proportions locked'
@@ -557,6 +619,27 @@ export function AnnotationCanvas({
                   Edit points
                 </Button>
               </div>
+            )}
+
+            {isVertexEditMode && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-7"
+                disabled={
+                  !canRender ||
+                  removalCandidate === null ||
+                  movement.isMoving ||
+                  isViewportNavigating
+                }
+                aria-label="Remove selected point"
+                aria-keyshortcuts="Delete Backspace"
+                onClick={handleRemoveSelectedVertex}
+              >
+                <Minus data-icon="inline-start" aria-hidden="true" />
+                Remove point
+              </Button>
             )}
 
             {isEllipseMode && (
@@ -730,6 +813,7 @@ export function AnnotationCanvas({
                     <AnnotationVertexHandles
                       annotation={displayedSelectedAnnotation}
                       scale={transform.scale}
+                      selectedVertexIndex={selectedVertexIndex}
                     />
                   ) : (
                     <AnnotationResizeHandles

@@ -20,6 +20,7 @@ import type {
   ResizeHandle,
   ViewportTransform,
 } from '../types/annotation'
+import type { PolygonVertexSelection } from '../utils/polygon-vertices'
 
 const MOVEMENT_THRESHOLD = 4
 
@@ -54,6 +55,7 @@ interface UseAnnotationMovementOptions {
   getInsertionEdgeIndex: (point: Point) => number | null
   onSelect: (id: string) => void
   onDeselect: () => void
+  onVertexSelect: (selection: PolygonVertexSelection | null) => void
   onUpdate: (annotation: Annotation) => void
   onPreviewChange: (preview: AnnotationTransformationPreview | null) => void
   onEscape: () => void
@@ -77,6 +79,7 @@ export function useAnnotationMovement({
   getInsertionEdgeIndex,
   onSelect,
   onDeselect,
+  onVertexSelect,
   onUpdate,
   onPreviewChange,
   onEscape,
@@ -334,13 +337,26 @@ export function useAnnotationMovement({
 
       const inserted = insertPolygonVertex(original, edgeIndex, imageWidth, imageHeight)
 
-      if (inserted !== original) onUpdate(inserted)
+      if (inserted !== original) {
+        onUpdate(inserted)
+        onVertexSelect({ annotation: inserted, index: edgeIndex + 1 })
+      }
 
       return
     }
 
     if (!hasMoved) {
       cancelMovement()
+
+      if (session.vertexIndex !== null && session.annotation?.type === 'polygon') {
+        if (getVertexIndex(point) === session.vertexIndex) {
+          onVertexSelect({ annotation: session.annotation, index: session.vertexIndex })
+        }
+
+        return
+      }
+
+      onVertexSelect(null)
 
       if (session.hitId) {
         onSelect(session.hitId)
@@ -368,6 +384,10 @@ export function useAnnotationMovement({
     }
 
     onUpdate(annotation)
+
+    if (session.vertexIndex !== null) {
+      onVertexSelect({ annotation, index: session.vertexIndex })
+    }
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
