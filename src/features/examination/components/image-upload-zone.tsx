@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
-import { ClipboardPaste, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ClipboardPaste, Crop, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -11,12 +11,17 @@ import { getImageDimensions, validateExaminationImageFile } from '../utils/exami
 
 import type { ExaminationImage } from '../types/examination'
 
+import { ImageCropDialog } from './image-crop-dialog'
+
 interface ImageUploadZoneProps {
   label: string
   pasteEnabled: boolean
   showPasteInstructions?: boolean
   image: ExaminationImage | null
   isLoading: boolean
+  isCropOpen: boolean
+  isCropDisabled: boolean
+  onCropOpenChange: (open: boolean) => void
   onLoadingChange: (isLoading: boolean) => void
   onChange: (image: ExaminationImage | null) => void
 }
@@ -56,10 +61,14 @@ export function ImageUploadZone({
   showPasteInstructions = true,
   image,
   isLoading,
+  isCropOpen,
+  isCropDisabled,
+  onCropOpenChange,
   onLoadingChange,
   onChange,
 }: ImageUploadZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const cropButtonRef = useRef<HTMLButtonElement>(null)
   const requestId = useRef(0)
 
   const [isDragging, setIsDragging] = useState(false)
@@ -219,13 +228,25 @@ export function ImageUploadZone({
               <p className="truncate text-sm font-medium">{image.file.name}</p>
 
               <p className="text-xs text-muted-foreground">
+                {image.preparation && 'Cropped · '}
                 {image.width} × {image.height} px
                 {' · '}
                 {(image.file.size / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="flex max-w-full min-w-0 flex-wrap gap-2">
+              <Button
+                ref={cropButtonRef}
+                type="button"
+                variant="outline"
+                disabled={isCropDisabled}
+                onClick={() => onCropOpenChange(true)}
+              >
+                <Crop aria-hidden="true" />
+                {image.preparation ? 'Edit crop' : 'Crop image'}
+              </Button>
+
               <Button
                 type="button"
                 variant="outline"
@@ -299,6 +320,18 @@ export function ImageUploadZone({
             </div>
           )}
         </div>
+      )}
+
+      {isCropOpen && image && (
+        <ImageCropDialog
+          image={image}
+          returnFocusRef={cropButtonRef}
+          onApply={(prepared) => {
+            setError(null)
+            onChange(prepared)
+          }}
+          onClose={() => onCropOpenChange(false)}
+        />
       )}
 
       {isLoading && (
