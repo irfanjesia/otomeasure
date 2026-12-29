@@ -21,7 +21,7 @@ export function AppLayout({ children, workspaceMode = false }: AppLayoutProps) {
 
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
 
-      <div className={cn('shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
+      <div className={cn('mt-auto shrink-0', workspaceMode && '[html:fullscreen_&]:hidden')}>
         <AppFooter />
       </div>
     </div>

@@ -23,6 +23,7 @@ import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
 import { isCircularAnnotation } from '../utils/geometry'
+import { canScrollCanvasPage } from '../utils/input'
 import { hasOpenDialog } from '../utils/keyboard'
 import { removePolygonVertex, resolvePolygonVertexIndex } from '../utils/polygon-vertices'
 import { getPointerScreenPoint } from '../utils/viewport'
@@ -161,6 +162,12 @@ export function AnnotationCanvas({
       (annotation) =>
         annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
     ) ?? null
+
+  const allowPageScroll = canScrollCanvasPage(
+    annotationInput.mode,
+    activeTool,
+    selectedAnnotation !== null,
+  )
 
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
@@ -701,10 +708,10 @@ export function AnnotationCanvas({
         className={cn(
           'relative max-h-[clamp(240px,65dvh,640px)] min-h-60 w-full shrink-0 overflow-hidden bg-[#101923] [contain:size] sm:max-h-[clamp(280px,65dvh,640px)] sm:min-h-70 md:max-h-[clamp(320px,65dvh,640px)] md:min-h-80 lg:max-h-[clamp(360px,calc(100dvh-320px),900px)] lg:min-h-90 [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)] [html:fullscreen_&]:max-h-none [html:fullscreen_&]:min-h-0',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
-          isSelectMode && 'cursor-default touch-none',
-          isPanMode && 'cursor-grab touch-none',
+          allowPageScroll ? 'touch-pan-y' : 'touch-none',
+          isSelectMode && 'cursor-default',
+          isPanMode && 'cursor-grab',
           isPanning && 'cursor-grabbing',
-          isDrawingMode && 'touch-none',
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
@@ -785,6 +792,7 @@ export function AnnotationCanvas({
                         annotation={displayedAnnotation}
                         isSelected={annotation.id === selectedAnnotationId}
                         isSelectable={isSelectMode}
+                        allowPageScroll={allowPageScroll}
                         showBoundingBox={!isVertexEditMode}
                         scale={transform.scale}
                       />

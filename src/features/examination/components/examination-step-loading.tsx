@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { LoaderCircle } from 'lucide-react'
 
 import type { ExaminationStep } from '../types/examination'
@@ -13,6 +14,11 @@ interface ExaminationStepLoadingProps {
 }
 
 export function ExaminationStepLoading({ step }: ExaminationStepLoadingProps) {
+  // A lazy step may replace a much taller page before its content has mounted.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [step])
+
   return (
     <div
       role="status"

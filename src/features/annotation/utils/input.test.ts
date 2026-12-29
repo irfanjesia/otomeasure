@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_ANNOTATION_INPUT_SETTINGS } from '../constants/input'
-import { createAnnotationInputSettings, getPointerInteraction, normalizePointerType } from './input'
+import {
+  canScrollCanvasPage,
+  createAnnotationInputSettings,
+  getPointerInteraction,
+  normalizePointerType,
+} from './input'
 
 describe('createAnnotationInputSettings', () => {
   it('uses standard input mode by default', () => {
@@ -18,6 +23,32 @@ describe('createAnnotationInputSettings', () => {
 
     expect(second).toEqual(DEFAULT_ANNOTATION_INPUT_SETTINGS)
   })
+})
+
+describe('canScrollCanvasPage', () => {
+  it('allows native scrolling when the standard select tool is idle', () => {
+    expect(canScrollCanvasPage('standard', 'select', false)).toBe(true)
+  })
+
+  it('keeps touch capture while a standard annotation is selected', () => {
+    expect(canScrollCanvasPage('standard', 'select', true)).toBe(false)
+  })
+
+  it.each(['pan', 'freehand', 'polygon', 'ellipse'] as const)(
+    'keeps touch capture for the %s tool',
+    (tool) => {
+      expect(canScrollCanvasPage('standard', tool, false)).toBe(false)
+      expect(canScrollCanvasPage('standard', tool, true)).toBe(false)
+    },
+  )
+
+  it.each(['select', 'pan', 'freehand', 'polygon', 'ellipse'] as const)(
+    'preserves pen-only touch navigation for the %s tool',
+    (tool) => {
+      expect(canScrollCanvasPage('pen-only', tool, false)).toBe(false)
+      expect(canScrollCanvasPage('pen-only', tool, true)).toBe(false)
+    },
+  )
 })
 
 describe('normalizePointerType', () => {

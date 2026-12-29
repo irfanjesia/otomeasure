@@ -313,9 +313,9 @@ export function ImageUploadZone({
           </div>
 
           {showPasteInstructions && pasteEnabled && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-              Paste another image to replace the current image.
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">Paste another image to replace the current image.</span>
             </p>
           )}
 
@@ -355,14 +355,15 @@ export function ImageUploadZone({
           </p>
 
           {showPasteInstructions && pasteEnabled && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <ClipboardPaste className="size-3.5" aria-hidden="true" />
+            <div className="flex items-start justify-center gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 
-              <span>Paste an image using</span>
-
-              <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium">
-                Ctrl / Cmd + V
-              </kbd>
+              <span className="min-w-0 text-left">
+                Paste an image using{' '}
+                <kbd className="inline-block rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium whitespace-nowrap">
+                  Ctrl / Cmd + V
+                </kbd>
+              </span>
             </div>
           )}
         </div>

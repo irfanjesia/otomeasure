@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
 interface ExaminationStepContentProps {
@@ -8,7 +8,7 @@ interface ExaminationStepContentProps {
 export function ExaminationStepContent({ children }: ExaminationStepContentProps) {
   const contentRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
 
     contentRef.current

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Maximize, Search, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize2, Search, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
@@ -81,7 +81,7 @@ export function CanvasControls({
           aria-label="Fit image to view"
           title="Fit to view"
         >
-          <Maximize data-icon="inline-start" className="size-4" aria-hidden="true" />
+          <Maximize2 className="size-4" aria-hidden="true" />
           <span className="hidden @min-[460px]:inline">Fit to view</span>
         </Button>
 
@@ -97,7 +97,7 @@ export function CanvasControls({
           title="Magnifier (M) — available with mouse or stylus input"
           onClick={onMagnifierToggle}
         >
-          <Search data-icon="inline-start" className="size-4" aria-hidden="true" />
+          <Search className="size-4" aria-hidden="true" />
           <span className="hidden @min-[460px]:inline">Magnifier</span>
         </Button>
 
