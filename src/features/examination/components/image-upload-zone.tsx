@@ -16,6 +16,7 @@ import {
 import type { ExaminationImage } from '../types/examination'
 
 import { ImageCropDialog } from './image-crop-dialog'
+import { ImageQualityPanel } from './image-quality-panel'
 
 interface ImageUploadZoneProps {
   label: string
@@ -317,6 +318,8 @@ export function ImageUploadZone({
               Paste another image to replace the current image.
             </p>
           )}
+
+          <ImageQualityPanel image={image} />
         </div>
       ) : (
         <div
