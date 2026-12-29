@@ -12,7 +12,13 @@ import {
 import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
 import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
 
-import type { Annotation, Point, ResizeHandle, ViewportTransform } from '../types/annotation'
+import type {
+  Annotation,
+  AnnotationTransformationPreview,
+  Point,
+  ResizeHandle,
+  ViewportTransform,
+} from '../types/annotation'
 
 const MOVEMENT_THRESHOLD = 4
 
@@ -20,6 +26,7 @@ interface MovementSession {
   pointerId: number
   element: HTMLDivElement
   start: Point
+  source: Annotation[]
   annotation: Annotation | null
   hitId: string | null
   resizeHandle: ResizeHandle | null
@@ -45,6 +52,7 @@ interface UseAnnotationMovementOptions {
   onSelect: (id: string) => void
   onDeselect: () => void
   onUpdate: (annotation: Annotation) => void
+  onPreviewChange: (preview: AnnotationTransformationPreview | null) => void
   onEscape: () => void
 }
 
@@ -66,11 +74,11 @@ export function useAnnotationMovement({
   onSelect,
   onDeselect,
   onUpdate,
+  onPreviewChange,
   onEscape,
 }: UseAnnotationMovementOptions) {
   const sessionRef = useRef<MovementSession | null>(null)
 
-  const [preview, setPreview] = useState<Annotation | null>(null)
   const [isMoving, setIsMoving] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [isEditingVertex, setIsEditingVertex] = useState(false)
@@ -82,7 +90,7 @@ export function useAnnotationMovement({
 
     sessionRef.current = null
 
-    setPreview(null)
+    onPreviewChange(null)
     setIsMoving(false)
     setIsResizing(false)
     setIsEditingVertex(false)
@@ -90,7 +98,7 @@ export function useAnnotationMovement({
     if (session.element.hasPointerCapture(session.pointerId)) {
       session.element.releasePointerCapture(session.pointerId)
     }
-  }, [])
+  }, [onPreviewChange])
 
   useEffect(() => {
     cancelMovement()
@@ -219,6 +227,7 @@ export function useAnnotationMovement({
       pointerId: event.pointerId,
       element: event.currentTarget,
       start: point,
+      source: annotations,
       annotation,
       hitId,
       resizeHandle,
@@ -242,7 +251,7 @@ export function useAnnotationMovement({
       return
     }
 
-    if (!enabled) {
+    if (!enabled || session.source !== annotations) {
       cancelMovement()
       return
     }
@@ -269,7 +278,11 @@ export function useAnnotationMovement({
       preserveResizeProportions || event.shiftKey,
     )
 
-    setPreview(annotation)
+    onPreviewChange(
+      annotation && annotation !== session.annotation
+        ? { source: session.source, annotation }
+        : null,
+    )
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
@@ -279,7 +292,7 @@ export function useAnnotationMovement({
       return
     }
 
-    if (!enabled) {
+    if (!enabled || session.source !== annotations) {
       cancelMovement()
       return
     }
@@ -332,7 +345,6 @@ export function useAnnotationMovement({
   }
 
   return {
-    preview,
     isMoving,
     isResizing,
     isEditingVertex,

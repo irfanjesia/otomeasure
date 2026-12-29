@@ -29,6 +29,11 @@ export interface EllipseAnnotation extends BaseAnnotation {
 
 export type Annotation = PathAnnotation | EllipseAnnotation
 
+export interface AnnotationTransformationPreview {
+  source: Annotation[]
+  annotation: Annotation
+}
+
 export interface ViewportTransform {
   scale: number
   position: Point

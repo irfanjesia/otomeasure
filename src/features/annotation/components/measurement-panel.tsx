@@ -20,6 +20,7 @@ interface MeasurementPanelProps {
   measurement: MeasurementResult
   annotations: Annotation[]
   isInteractionActive: boolean
+  isPreview: boolean
   onAnnotationSelect: (id: string) => void
 }
 
@@ -27,6 +28,7 @@ export function MeasurementPanel({
   measurement,
   annotations,
   isInteractionActive,
+  isPreview,
   onAnnotationSelect,
 }: MeasurementPanelProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
@@ -35,7 +37,7 @@ export function MeasurementPanel({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Measurement details</CardTitle>
+        <CardTitle>{isPreview ? 'Measurement preview' : 'Measurement details'}</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">

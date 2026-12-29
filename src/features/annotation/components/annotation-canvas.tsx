@@ -28,6 +28,7 @@ import { getPointerScreenPoint } from '../utils/viewport'
 import type {
   Annotation,
   AnnotationTarget,
+  AnnotationTransformationPreview,
   DraftHistoryActions,
   DraftHistoryState,
   DrawingTool,
@@ -63,6 +64,7 @@ interface AnnotationCanvasProps {
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
   annotations: Annotation[]
+  annotationPreview: Annotation | null
   annotationInput: AnnotationInputSettings
   selectedAnnotationId: string | null
   hiddenAnnotationIds: ReadonlySet<string>
@@ -70,6 +72,7 @@ interface AnnotationCanvasProps {
   onDraftHistoryChange: (state: DraftHistoryState) => void
   onAnnotationComplete: (annotation: Annotation) => void
   onAnnotationUpdate: (annotation: Annotation) => void
+  onAnnotationPreviewChange: (preview: AnnotationTransformationPreview | null) => void
   onAnnotationSelect: (id: string) => void
   onAnnotationDeselect: () => void
   onViewportNavigationChange: (isNavigating: boolean) => void
@@ -81,6 +84,7 @@ export function AnnotationCanvas({
   activeTool,
   activeTarget,
   annotations,
+  annotationPreview,
   annotationInput,
   selectedAnnotationId,
   hiddenAnnotationIds,
@@ -88,6 +92,7 @@ export function AnnotationCanvas({
   onDraftHistoryChange,
   onAnnotationComplete,
   onAnnotationUpdate,
+  onAnnotationPreviewChange,
   onAnnotationSelect,
   onAnnotationDeselect,
   onViewportNavigationChange,
@@ -279,6 +284,7 @@ export function AnnotationCanvas({
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
     onUpdate: onAnnotationUpdate,
+    onPreviewChange: onAnnotationPreviewChange,
     onEscape: () => {
       setHoverCursor('default')
 
@@ -402,8 +408,8 @@ export function AnnotationCanvas({
   }
 
   const displayedSelectedAnnotation =
-    selectedAnnotation !== null && movement.preview?.id === selectedAnnotation.id
-      ? movement.preview
+    selectedAnnotation !== null && annotationPreview?.id === selectedAnnotation.id
+      ? annotationPreview
       : selectedAnnotation
 
   useImperativeHandle(draftHistoryRef, () => ({
@@ -479,79 +485,86 @@ export function AnnotationCanvas({
       : ''
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <p id={canvasLabelId} className="text-sm font-medium">
-            Otoscopic image
-          </p>
+    <div className="@container flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b px-3 py-2 @min-[560px]:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <p id={canvasLabelId} className="text-sm font-medium">
+          Otoscopic image
+        </p>
 
-          {isPolygonSelected && (
-            <div
-              role="group"
-              aria-label="Polygon editing mode"
-              className="flex items-center gap-1 rounded-lg border bg-muted/50 p-0.5"
-            >
-              <Button
-                variant={isVertexEditMode ? 'ghost' : 'secondary'}
-                size="xs"
-                className="h-11 lg:pointer-fine:h-6"
-                disabled={movement.isMoving}
-                aria-pressed={!isVertexEditMode}
-                onClick={() => setVertexEditingId(null)}
-              >
-                Transform
-              </Button>
-
-              <Button
-                variant={isVertexEditMode ? 'secondary' : 'ghost'}
-                size="xs"
-                className="h-11 lg:pointer-fine:h-6"
-                disabled={movement.isMoving}
-                aria-pressed={isVertexEditMode}
-                onClick={() => setVertexEditingId(selectedAnnotationId)}
-              >
-                Edit points
-              </Button>
-            </div>
-          )}
-
-          {isEllipseMode && (
-            <Button
-              type="button"
-              variant={constrainEllipseToCircle ? 'secondary' : 'outline'}
-              size="sm"
-              className="h-11 lg:pointer-fine:h-7"
-              disabled={
-                !canRender || drawingBlocked || ellipseDraft !== null || isViewportNavigating
-              }
-              aria-pressed={constrainEllipseToCircle}
-              onClick={() => setConstrainEllipseToCircle((previous) => !previous)}
-            >
-              <Circle data-icon="inline-start" aria-hidden="true" />
-              Circle mode
-            </Button>
-          )}
-
-          {isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected && (
-            <Button
-              type="button"
-              variant={preserveResizeProportions ? 'secondary' : 'outline'}
-              size="sm"
-              className="h-11 lg:pointer-fine:h-7"
-              disabled={!canRender || movement.isMoving || isViewportNavigating}
-              aria-pressed={preserveResizeProportions}
-              onClick={() => setPreserveResizeProportions((previous) => !previous)}
-            >
-              <Lock data-icon="inline-start" aria-hidden="true" />
-              Lock proportions
-            </Button>
-          )}
-        </div>
-
-        <p className="text-xs text-muted-foreground">
+        <p className="col-start-2 row-start-1 text-right text-xs whitespace-nowrap text-muted-foreground @min-[560px]:col-start-3">
           {examinationImage.width} × {examinationImage.height} px
         </p>
+
+        {(isPolygonSelected ||
+          isEllipseMode ||
+          (isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected)) && (
+          <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 @min-[560px]:col-span-1 @min-[560px]:col-start-2 @min-[560px]:row-start-1">
+            {isPolygonSelected && (
+              <div
+                role="group"
+                aria-label="Polygon editing mode"
+                className="flex flex-1 items-center gap-1 rounded-lg border bg-muted/50 p-0.5 @min-[560px]:flex-none"
+              >
+                <Button
+                  variant={isVertexEditMode ? 'ghost' : 'secondary'}
+                  size="xs"
+                  className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-6"
+                  disabled={movement.isMoving}
+                  aria-pressed={!isVertexEditMode}
+                  onClick={() => setVertexEditingId(null)}
+                >
+                  Transform
+                </Button>
+
+                <Button
+                  variant={isVertexEditMode ? 'secondary' : 'ghost'}
+                  size="xs"
+                  className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-6"
+                  disabled={movement.isMoving}
+                  aria-pressed={isVertexEditMode}
+                  onClick={() => setVertexEditingId(selectedAnnotationId)}
+                >
+                  Edit points
+                </Button>
+              </div>
+            )}
+
+            {isEllipseMode && (
+              <Button
+                type="button"
+                variant={constrainEllipseToCircle ? 'secondary' : 'outline'}
+                size="sm"
+                className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-7"
+                disabled={
+                  !canRender || drawingBlocked || ellipseDraft !== null || isViewportNavigating
+                }
+                aria-pressed={constrainEllipseToCircle}
+                onClick={() => setConstrainEllipseToCircle((previous) => !previous)}
+              >
+                <Circle data-icon="inline-start" aria-hidden="true" />
+                Circle mode
+              </Button>
+            )}
+
+            {isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected && (
+              <Button
+                type="button"
+                variant={preserveResizeProportions ? 'secondary' : 'outline'}
+                size="xs"
+                className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-7"
+                disabled={!canRender || movement.isMoving || isViewportNavigating}
+                aria-label="Lock proportions"
+                aria-pressed={preserveResizeProportions}
+                title="Lock proportions"
+                onClick={() => setPreserveResizeProportions((previous) => !previous)}
+              >
+                <Lock data-icon="inline-start" aria-hidden="true" />
+                <span className="@min-[360px]:hidden">Lock ratio</span>
+                <span className="hidden @min-[360px]:inline">Lock proportions</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <p id={canvasDescriptionId} className="sr-only">
@@ -573,7 +586,7 @@ export function AnnotationCanvas({
         tabIndex={0}
         data-annotation-canvas
         className={cn(
-          'relative h-[clamp(240px,45dvh,420px)] w-full overflow-hidden bg-[#101923] sm:h-[clamp(280px,50dvh,480px)] md:h-[clamp(320px,55dvh,640px)] lg:h-[clamp(360px,calc(100dvh-320px),900px)] [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)]',
+          'relative max-h-[clamp(240px,65dvh,640px)] min-h-60 w-full shrink-0 overflow-hidden bg-[#101923] [contain:size] sm:max-h-[clamp(280px,65dvh,640px)] sm:min-h-70 md:max-h-[clamp(320px,65dvh,640px)] md:min-h-80 lg:max-h-[clamp(360px,calc(100dvh-320px),900px)] lg:min-h-90 [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)] [html:fullscreen_&]:max-h-none [html:fullscreen_&]:min-h-0',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
           isSelectMode && 'cursor-default touch-none',
           isPanMode && 'cursor-grab touch-none',
@@ -582,7 +595,10 @@ export function AnnotationCanvas({
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
-        style={isSelectMode ? { cursor: selectCursor } : undefined}
+        style={{
+          aspectRatio: `${examinationImage.width} / ${examinationImage.height}`,
+          cursor: isSelectMode ? selectCursor : undefined,
+        }}
         onKeyDown={handleCanvasKeyDown}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
@@ -648,7 +664,7 @@ export function AnnotationCanvas({
                   .filter((annotation) => !hiddenAnnotationIds.has(annotation.id))
                   .map((annotation) => {
                     const displayedAnnotation =
-                      movement.preview?.id === annotation.id ? movement.preview : annotation
+                      annotationPreview?.id === annotation.id ? annotationPreview : annotation
 
                     return (
                       <AnnotationShape
