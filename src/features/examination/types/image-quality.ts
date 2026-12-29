@@ -1,0 +1,24 @@
+export interface ImageQualitySample {
+  width: number
+  height: number
+  data: Uint8ClampedArray
+}
+
+export interface ImageQualityMetrics {
+  sourceWidth: number
+  sourceHeight: number
+  sampleWidth: number
+  sampleHeight: number
+  opaquePixelCount: number
+
+  // Display-referred luma on a 0–255 scale, not calibrated luminance.
+  meanBrightness: number | null
+  contrast: number | null
+
+  // Fractions of opaque pixels with luma near either end of the display range.
+  darkPixelFraction: number | null
+  brightPixelFraction: number | null
+
+  // Sample-dependent edge detail estimate; higher values indicate stronger edges.
+  laplacianVariance: number | null
+}
