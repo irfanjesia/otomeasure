@@ -16,6 +16,7 @@
     <link rel="canonical" href="https://otomeasure.web.app/" />
 
     <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
@@ -41,6 +42,40 @@
     />
     <meta name="twitter:image" content="https://otomeasure.web.app/otomeasure-social-preview.png" />
     <meta name="twitter:image:alt" content="OtoMeasure — Tympanic Membrane Analysis" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://otomeasure.web.app/#website",
+            "name": "OtoMeasure",
+            "url": "https://otomeasure.web.app/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://otomeasure.web.app/#application",
+            "name": "OtoMeasure",
+            "url": "https://otomeasure.web.app/",
+            "description": "A browser-based tool for tympanic membrane perforation measurement through interactive image annotation and quantitative area analysis.",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": 0
+            },
+            "isPartOf": {
+              "@id": "https://otomeasure.web.app/#website"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
 
   <body>
