@@ -22,6 +22,7 @@ import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
+import { isCircularAnnotation } from '../utils/geometry'
 import { getPointerScreenPoint } from '../utils/viewport'
 
 import type {
@@ -443,7 +444,9 @@ export function AnnotationCanvas({
     ? movement.isEditingVertex
       ? 'Drag point · Esc to cancel'
       : movement.isResizing
-        ? 'Shift + corner to keep proportions · Esc to cancel'
+        ? selectedAnnotation && isCircularAnnotation(selectedAnnotation)
+          ? 'Circle proportions locked · Esc to cancel'
+          : 'Shift + corner to keep proportions · Esc to cancel'
         : movement.isMoving
           ? 'Drag to move · Esc to cancel'
           : isVertexEditMode

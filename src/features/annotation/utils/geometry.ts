@@ -60,6 +60,18 @@ export function getEllipseArea(radiusX: number, radiusY: number): number {
   return Math.PI * radiusX * radiusY
 }
 
+export function isCircularAnnotation(annotation: Annotation): boolean {
+  // Circles are represented by ellipses with equal radii, allowing for rounding.
+  return (
+    annotation.type === 'ellipse' &&
+    Number.isFinite(annotation.radiusX) &&
+    Number.isFinite(annotation.radiusY) &&
+    annotation.radiusX > 0 &&
+    annotation.radiusY > 0 &&
+    Math.abs(annotation.radiusX - annotation.radiusY) <= 1e-6
+  )
+}
+
 export function getAnnotationArea(annotation: Annotation): number {
   if (annotation.type === 'ellipse') {
     return getEllipseArea(annotation.radiusX, annotation.radiusY)
@@ -198,7 +210,24 @@ export function resizeAnnotation(
 ): Annotation {
   const bounds = getAnnotationBounds(annotation)
 
-  if (bounds.width <= 0 || bounds.height <= 0) {
+  if (
+    ![
+      bounds.x,
+      bounds.y,
+      bounds.width,
+      bounds.height,
+      delta.x,
+      delta.y,
+      imageWidth,
+      imageHeight,
+      minimumSize,
+    ].every(Number.isFinite) ||
+    bounds.width <= 0 ||
+    bounds.height <= 0 ||
+    imageWidth <= 0 ||
+    imageHeight <= 0 ||
+    minimumSize <= 0
+  ) {
     return annotation
   }
 
@@ -213,34 +242,49 @@ export function resizeAnnotation(
   const resizeTop = handle.includes('top')
   const resizeBottom = handle.includes('bottom')
 
-  const isCornerHandle = (resizeLeft || resizeRight) && (resizeTop || resizeBottom)
+  const resizeHorizontally = resizeLeft || resizeRight
+  const resizeVertically = resizeTop || resizeBottom
+  const isCornerHandle = resizeHorizontally && resizeVertically
+  const isCircle = isCircularAnnotation(annotation)
 
   let left = bounds.x
   let top = bounds.y
   let right = bounds.x + bounds.width
   let bottom = bounds.y + bounds.height
 
-  if (preserveAspectRatio && isCornerHandle) {
-    const anchorX = resizeLeft ? right : left
-    const anchorY = resizeTop ? bottom : top
+  if (isCircle || (preserveAspectRatio && isCornerHandle)) {
+    const centerX = bounds.x + bounds.width / 2
+    const centerY = bounds.y + bounds.height / 2
+
+    // Corners keep the opposite corner fixed. Side handles keep the opposite
+    // edge fixed and expand or shrink symmetrically on the perpendicular axis.
+    const anchorX = resizeLeft ? right : resizeRight ? left : centerX
+    const anchorY = resizeTop ? bottom : resizeBottom ? top : centerY
 
     const directionX = resizeLeft ? -1 : 1
     const directionY = resizeTop ? -1 : 1
 
-    const requestedWidth = bounds.width + delta.x * directionX
-    const requestedHeight = bounds.height + delta.y * directionY
-
-    const widthScale = requestedWidth / bounds.width
-    const heightScale = requestedHeight / bounds.height
+    const widthScale = resizeHorizontally ? (bounds.width + delta.x * directionX) / bounds.width : 1
+    const heightScale = resizeVertically
+      ? (bounds.height + delta.y * directionY) / bounds.height
+      : 1
 
     const requestedScale =
       Math.abs(widthScale - 1) >= Math.abs(heightScale - 1) ? widthScale : heightScale
 
     const minimumScale = Math.max(minWidth / bounds.width, minHeight / bounds.height)
 
-    const maximumWidth = resizeLeft ? anchorX : imageWidth - anchorX
+    const maximumWidth = resizeHorizontally
+      ? resizeLeft
+        ? anchorX
+        : imageWidth - anchorX
+      : 2 * Math.min(centerX, imageWidth - centerX)
 
-    const maximumHeight = resizeTop ? anchorY : imageHeight - anchorY
+    const maximumHeight = resizeVertically
+      ? resizeTop
+        ? anchorY
+        : imageHeight - anchorY
+      : 2 * Math.min(centerY, imageHeight - centerY)
 
     const maximumScale = Math.min(maximumWidth / bounds.width, maximumHeight / bounds.height)
 
@@ -253,11 +297,11 @@ export function resizeAnnotation(
     const nextWidth = bounds.width * scale
     const nextHeight = bounds.height * scale
 
-    left = resizeLeft ? anchorX - nextWidth : anchorX
-    right = resizeLeft ? anchorX : anchorX + nextWidth
+    left = resizeLeft ? anchorX - nextWidth : resizeRight ? anchorX : centerX - nextWidth / 2
+    right = resizeLeft ? anchorX : resizeRight ? anchorX + nextWidth : centerX + nextWidth / 2
 
-    top = resizeTop ? anchorY - nextHeight : anchorY
-    bottom = resizeTop ? anchorY : anchorY + nextHeight
+    top = resizeTop ? anchorY - nextHeight : resizeBottom ? anchorY : centerY - nextHeight / 2
+    bottom = resizeTop ? anchorY : resizeBottom ? anchorY + nextHeight : centerY + nextHeight / 2
   } else {
     if (resizeLeft) {
       left = clamp(left + delta.x, 0, right - minWidth)
@@ -291,14 +335,17 @@ export function resizeAnnotation(
   }
 
   if (annotation.type === 'ellipse') {
+    // Using one radius keeps circular geometry exact after repeated resizes.
+    const circleRadius = Math.min(width, height) / 2
+
     return {
       ...annotation,
       center: {
         x: left + width / 2,
         y: top + height / 2,
       },
-      radiusX: width / 2,
-      radiusY: height / 2,
+      radiusX: isCircle ? circleRadius : width / 2,
+      radiusY: isCircle ? circleRadius : height / 2,
     }
   }
 
