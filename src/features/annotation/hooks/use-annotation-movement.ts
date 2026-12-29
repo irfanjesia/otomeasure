@@ -38,6 +38,7 @@ interface UseAnnotationMovementOptions {
   imageHeight: number
   transform: ViewportTransform
   isVertexEditMode: boolean
+  preserveResizeProportions: boolean
   getAnnotationId: (point: Point) => string | null
   getResizeHandle: (point: Point) => ResizeHandle | null
   getVertexIndex: (point: Point) => number | null
@@ -58,6 +59,7 @@ export function useAnnotationMovement({
   imageHeight,
   transform,
   isVertexEditMode,
+  preserveResizeProportions,
   getAnnotationId,
   getResizeHandle,
   getVertexIndex,
@@ -98,6 +100,7 @@ export function useAnnotationMovement({
     hiddenAnnotationIds,
     selectedAnnotationId,
     isVertexEditMode,
+    preserveResizeProportions,
     width,
     height,
     imageWidth,
@@ -260,7 +263,11 @@ export function useAnnotationMovement({
       return
     }
 
-    const annotation = getUpdatedAnnotation(session, point, event.shiftKey)
+    const annotation = getUpdatedAnnotation(
+      session,
+      point,
+      preserveResizeProportions || event.shiftKey,
+    )
 
     setPreview(annotation)
   }
@@ -299,7 +306,11 @@ export function useAnnotationMovement({
       return
     }
 
-    const annotation = getUpdatedAnnotation(session, point, event.shiftKey)
+    const annotation = getUpdatedAnnotation(
+      session,
+      point,
+      preserveResizeProportions || event.shiftKey,
+    )
 
     cancelMovement()
 

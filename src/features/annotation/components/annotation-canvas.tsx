@@ -5,7 +5,7 @@ import type {
   Ref,
 } from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import { ImageOff, LoaderCircle } from 'lucide-react'
+import { Circle, ImageOff, LoaderCircle, Lock } from 'lucide-react'
 import { Group, Layer, Stage } from 'react-konva'
 
 import { Button } from '@/components/ui/button'
@@ -116,6 +116,8 @@ export function AnnotationCanvas({
   })
 
   const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
+  const [constrainEllipseToCircle, setConstrainEllipseToCircle] = useState(false)
+  const [preserveResizeProportions, setPreserveResizeProportions] = useState(false)
   const [cursorState, setCursorState] = useState({
     cursor: 'default',
     context: '',
@@ -153,6 +155,7 @@ export function AnnotationCanvas({
 
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
   const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
+  const isCircleSelected = selectedAnnotation !== null && isCircularAnnotation(selectedAnnotation)
 
   const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
@@ -206,6 +209,7 @@ export function AnnotationCanvas({
     examinationImage,
     activeTool,
     activeTarget,
+    constrainEllipseToCircle,
     annotations,
     onAnnotationComplete,
     width,
@@ -268,6 +272,7 @@ export function AnnotationCanvas({
     imageHeight: examinationImage.height,
     transform,
     isVertexEditMode,
+    preserveResizeProportions,
     getAnnotationId,
     getResizeHandle,
     getVertexIndex,
@@ -444,15 +449,19 @@ export function AnnotationCanvas({
     ? movement.isEditingVertex
       ? 'Drag point · Esc to cancel'
       : movement.isResizing
-        ? selectedAnnotation && isCircularAnnotation(selectedAnnotation)
+        ? isCircleSelected
           ? 'Circle proportions locked · Esc to cancel'
-          : 'Shift + corner to keep proportions · Esc to cancel'
+          : preserveResizeProportions
+            ? 'Proportions locked · Esc to cancel'
+            : 'Shift + drag to keep proportions · Esc to cancel'
         : movement.isMoving
           ? 'Drag to move · Esc to cancel'
           : isVertexEditMode
             ? 'Drag boundary points · Esc to exit'
             : selectedAnnotationId
-              ? 'Drag to move · Use handles to resize'
+              ? isCircleSelected
+                ? 'Drag to move · Circle proportions locked'
+                : 'Drag to move · Use handles to resize'
               : annotations.length === 0
                 ? 'Choose a drawing tool to begin'
                 : 'Click or tap an annotation to select'
@@ -472,7 +481,7 @@ export function AnnotationCanvas({
   return (
     <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <p id={canvasLabelId} className="text-sm font-medium">
             Otoscopic image
           </p>
@@ -486,6 +495,7 @@ export function AnnotationCanvas({
               <Button
                 variant={isVertexEditMode ? 'ghost' : 'secondary'}
                 size="xs"
+                className="h-11 lg:pointer-fine:h-6"
                 disabled={movement.isMoving}
                 aria-pressed={!isVertexEditMode}
                 onClick={() => setVertexEditingId(null)}
@@ -496,6 +506,7 @@ export function AnnotationCanvas({
               <Button
                 variant={isVertexEditMode ? 'secondary' : 'ghost'}
                 size="xs"
+                className="h-11 lg:pointer-fine:h-6"
                 disabled={movement.isMoving}
                 aria-pressed={isVertexEditMode}
                 onClick={() => setVertexEditingId(selectedAnnotationId)}
@@ -503,6 +514,38 @@ export function AnnotationCanvas({
                 Edit points
               </Button>
             </div>
+          )}
+
+          {isEllipseMode && (
+            <Button
+              type="button"
+              variant={constrainEllipseToCircle ? 'secondary' : 'outline'}
+              size="sm"
+              className="h-11 lg:pointer-fine:h-7"
+              disabled={
+                !canRender || drawingBlocked || ellipseDraft !== null || isViewportNavigating
+              }
+              aria-pressed={constrainEllipseToCircle}
+              onClick={() => setConstrainEllipseToCircle((previous) => !previous)}
+            >
+              <Circle data-icon="inline-start" aria-hidden="true" />
+              Circle mode
+            </Button>
+          )}
+
+          {isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected && (
+            <Button
+              type="button"
+              variant={preserveResizeProportions ? 'secondary' : 'outline'}
+              size="sm"
+              className="h-11 lg:pointer-fine:h-7"
+              disabled={!canRender || movement.isMoving || isViewportNavigating}
+              aria-pressed={preserveResizeProportions}
+              onClick={() => setPreserveResizeProportions((previous) => !previous)}
+            >
+              <Lock data-icon="inline-start" aria-hidden="true" />
+              Lock proportions
+            </Button>
           )}
         </div>
 

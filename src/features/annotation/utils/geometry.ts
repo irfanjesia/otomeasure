@@ -244,7 +244,6 @@ export function resizeAnnotation(
 
   const resizeHorizontally = resizeLeft || resizeRight
   const resizeVertically = resizeTop || resizeBottom
-  const isCornerHandle = resizeHorizontally && resizeVertically
   const isCircle = isCircularAnnotation(annotation)
 
   let left = bounds.x
@@ -252,7 +251,7 @@ export function resizeAnnotation(
   let right = bounds.x + bounds.width
   let bottom = bounds.y + bounds.height
 
-  if (isCircle || (preserveAspectRatio && isCornerHandle)) {
+  if (isCircle || preserveAspectRatio) {
     const centerX = bounds.x + bounds.width / 2
     const centerY = bounds.y + bounds.height / 2
 

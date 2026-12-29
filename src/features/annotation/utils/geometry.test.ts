@@ -5,6 +5,7 @@ import {
   getAnnotationArea,
   getAnnotationBounds,
   getEllipseArea,
+  getEllipseGeometry,
   getPolygonArea,
   isCircularAnnotation,
   resizeAnnotation,
@@ -265,5 +266,96 @@ describe('resizeAnnotation geometry safeguards', () => {
     expect(resizeAnnotation(circle, 'right', delta, 0, 500)).toBe(circle)
     expect(resizeAnnotation(circle, 'right', delta, 500, NaN)).toBe(circle)
     expect(resizeAnnotation(circle, 'right', delta, 500, 500, -1)).toBe(circle)
+  })
+})
+
+describe('proportional drawing and side resizing', () => {
+  it('constrains ellipse drawing to a circle when requested', () => {
+    const start = { x: 100, y: 100 }
+    const end = { x: 160, y: 140 }
+
+    expect(getEllipseGeometry(start, end, true)).toEqual({
+      center: { x: 120, y: 120 },
+      radiusX: 20,
+      radiusY: 20,
+    })
+    expect(getEllipseGeometry(start, end)).toEqual({
+      center: { x: 130, y: 120 },
+      radiusX: 30,
+      radiusY: 20,
+    })
+  })
+
+  it('preserves a circular drawing when dragging in the opposite directions', () => {
+    expect(getEllipseGeometry({ x: 100, y: 100 }, { x: 40, y: 60 }, true)).toEqual({
+      center: { x: 80, y: 80 },
+      radiusX: 20,
+      radiusY: 20,
+    })
+  })
+
+  it('locks ellipse proportions on horizontal and vertical side handles', () => {
+    const ellipse = createEllipse('ellipse', 'membrane', 100, 100, 40, 20)
+
+    expect(resizeAnnotation(ellipse, 'right', { x: 80, y: 5 }, 500, 500, 4, true)).toEqual(
+      createEllipse('ellipse', 'membrane', 140, 100, 80, 40),
+    )
+    expect(resizeAnnotation(ellipse, 'top', { x: 10, y: -40 }, 500, 500, 4, true)).toEqual(
+      createEllipse('ellipse', 'membrane', 100, 80, 80, 40),
+    )
+  })
+
+  it.each(['polygon', 'freehand'] as const)('locks proportions for a %s side resize', (type) => {
+    const annotation = createPolygon(
+      'path',
+      'perforation',
+      [
+        { x: 50, y: 75 },
+        { x: 150, y: 75 },
+        { x: 150, y: 125 },
+        { x: 50, y: 125 },
+      ],
+      type,
+    )
+
+    const resized = resizeAnnotation(annotation, 'right', { x: 100, y: 10 }, 500, 500, 4, true)
+
+    expect(resized).toEqual(
+      createPolygon(
+        'path',
+        'perforation',
+        [
+          { x: 50, y: 50 },
+          { x: 250, y: 50 },
+          { x: 250, y: 150 },
+          { x: 50, y: 150 },
+        ],
+        type,
+      ),
+    )
+    expect(getAnnotationArea(resized)).toBeCloseTo(getAnnotationArea(annotation) * 4)
+  })
+
+  it('keeps proportional resizing within the perpendicular image bounds', () => {
+    const ellipse = createEllipse('ellipse', 'perforation', 50, 20, 20, 10)
+
+    const resized = resizeAnnotation(ellipse, 'right', { x: 500, y: 0 }, 200, 100, 4, true)
+
+    expect(resized).toEqual(createEllipse('ellipse', 'perforation', 70, 20, 40, 20))
+    expect(getAnnotationBounds(resized)).toEqual({ x: 30, y: 0, width: 80, height: 40 })
+  })
+
+  it('keeps a locked side resize unchanged when only the perpendicular axis moves', () => {
+    const ellipse = createEllipse('ellipse', 'membrane', 100, 100, 40, 20)
+
+    expect(resizeAnnotation(ellipse, 'left', { x: 0, y: 100 }, 500, 500, 4, true)).toBe(ellipse)
+  })
+
+  it('continues to allow independent side resizing when the lock is off', () => {
+    const annotation = createRectangle('path', 'membrane', 50, 75, 100, 50)
+
+    const resized = resizeAnnotation(annotation, 'right', { x: 100, y: 0 }, 500, 500)
+
+    expect(getAnnotationBounds(resized)).toEqual({ x: 50, y: 75, width: 200, height: 50 })
   })
 })
