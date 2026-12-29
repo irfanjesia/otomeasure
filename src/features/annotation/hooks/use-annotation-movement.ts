@@ -10,6 +10,7 @@ import {
   translateAnnotation,
 } from '../utils/geometry'
 import { shouldIgnoreKeyboardEvent } from '../utils/keyboard'
+import { insertPolygonVertex } from '../utils/polygon-vertices'
 import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
 
 import type {
@@ -31,6 +32,7 @@ interface MovementSession {
   hitId: string | null
   resizeHandle: ResizeHandle | null
   vertexIndex: number | null
+  insertionEdgeIndex: number | null
   moved: boolean
 }
 
@@ -49,6 +51,7 @@ interface UseAnnotationMovementOptions {
   getAnnotationId: (point: Point) => string | null
   getResizeHandle: (point: Point) => ResizeHandle | null
   getVertexIndex: (point: Point) => number | null
+  getInsertionEdgeIndex: (point: Point) => number | null
   onSelect: (id: string) => void
   onDeselect: () => void
   onUpdate: (annotation: Annotation) => void
@@ -71,6 +74,7 @@ export function useAnnotationMovement({
   getAnnotationId,
   getResizeHandle,
   getVertexIndex,
+  getInsertionEdgeIndex,
   onSelect,
   onDeselect,
   onUpdate,
@@ -82,6 +86,7 @@ export function useAnnotationMovement({
   const [isMoving, setIsMoving] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [isEditingVertex, setIsEditingVertex] = useState(false)
+  const [isInsertingVertex, setIsInsertingVertex] = useState(false)
 
   const cancelMovement = useCallback(() => {
     const session = sessionRef.current
@@ -94,6 +99,7 @@ export function useAnnotationMovement({
     setIsMoving(false)
     setIsResizing(false)
     setIsEditingVertex(false)
+    setIsInsertingVertex(false)
 
     if (session.element.hasPointerCapture(session.pointerId)) {
       session.element.releasePointerCapture(session.pointerId)
@@ -155,7 +161,7 @@ export function useAnnotationMovement({
   ): Annotation | null {
     const annotation = session.annotation
 
-    if (!annotation) return null
+    if (!annotation || session.insertionEdgeIndex !== null) return null
 
     const start = screenToImagePoint(session.start, transform)
     const end = screenToImagePoint(point, transform)
@@ -210,12 +216,19 @@ export function useAnnotationMovement({
 
     const vertexIndex = selectedAnnotationId && isVertexEditMode ? getVertexIndex(point) : null
 
+    const insertionEdgeIndex =
+      selectedAnnotationId && isVertexEditMode && vertexIndex === null
+        ? getInsertionEdgeIndex(point)
+        : null
+
     const resizeHandle = selectedAnnotationId && !isVertexEditMode ? getResizeHandle(point) : null
 
     const hitId =
-      vertexIndex !== null || resizeHandle !== null ? selectedAnnotationId : getAnnotationId(point)
+      vertexIndex !== null || insertionEdgeIndex !== null || resizeHandle !== null
+        ? selectedAnnotationId
+        : getAnnotationId(point)
 
-    const canTransform = !isVertexEditMode || vertexIndex !== null
+    const canTransform = !isVertexEditMode || vertexIndex !== null || insertionEdgeIndex !== null
 
     const annotation =
       canTransform && hitId !== null && hitId === selectedAnnotationId
@@ -232,6 +245,7 @@ export function useAnnotationMovement({
       hitId,
       resizeHandle,
       vertexIndex,
+      insertionEdgeIndex,
       moved: false,
     }
 
@@ -241,6 +255,7 @@ export function useAnnotationMovement({
       setIsMoving(true)
       setIsResizing(resizeHandle !== null)
       setIsEditingVertex(vertexIndex !== null)
+      setIsInsertingVertex(insertionEdgeIndex !== null)
     }
   }
 
@@ -268,7 +283,7 @@ export function useAnnotationMovement({
       session.moved = true
     }
 
-    if (!session.moved || !session.annotation) {
+    if (!session.moved || !session.annotation || session.insertionEdgeIndex !== null) {
       return
     }
 
@@ -306,6 +321,23 @@ export function useAnnotationMovement({
     }
 
     const hasMoved = session.moved || getPointDistance(session.start, point) >= MOVEMENT_THRESHOLD
+
+    if (session.insertionEdgeIndex !== null) {
+      const original = session.annotation
+      const edgeIndex = session.insertionEdgeIndex
+      const shouldInsert =
+        !hasMoved && original !== null && getInsertionEdgeIndex(point) === edgeIndex
+
+      cancelMovement()
+
+      if (!shouldInsert || !original) return
+
+      const inserted = insertPolygonVertex(original, edgeIndex, imageWidth, imageHeight)
+
+      if (inserted !== original) onUpdate(inserted)
+
+      return
+    }
 
     if (!hasMoved) {
       cancelMovement()
@@ -348,6 +380,7 @@ export function useAnnotationMovement({
     isMoving,
     isResizing,
     isEditingVertex,
+    isInsertingVertex,
     cancelMovement,
     handlePointerDown,
     handlePointerMove,

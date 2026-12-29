@@ -1,6 +1,42 @@
+import { getPointDistance } from './geometry'
 import { normalizeBoundary, validateAnnotationGeometry } from './geometry-validation'
 
 import type { Annotation, Point } from '../types/annotation'
+
+const INSERTION_HANDLE_SPACING = 26
+
+interface PolygonInsertionHandle {
+  edgeIndex: number
+  point: Point
+}
+
+export function getPolygonInsertionHandles(
+  annotation: Annotation,
+  scale: number,
+): PolygonInsertionHandle[] {
+  if (annotation.type !== 'polygon' || !Number.isFinite(scale) || scale <= 0) return []
+
+  const handles: PolygonInsertionHandle[] = []
+
+  // Reserve enough screen space to keep insertion and vertex hit targets distinct.
+  const minimumDistance = INSERTION_HANDLE_SPACING / scale
+
+  for (let edgeIndex = 0; edgeIndex < annotation.points.length; edgeIndex++) {
+    const point = getPolygonEdgeMidpoint(annotation, edgeIndex)
+
+    if (
+      !point ||
+      annotation.points.some((vertex) => getPointDistance(point, vertex) < minimumDistance) ||
+      handles.some((handle) => getPointDistance(point, handle.point) < minimumDistance)
+    ) {
+      continue
+    }
+
+    handles.push({ edgeIndex, point })
+  }
+
+  return handles
+}
 
 export function getPolygonEdgeMidpoint(annotation: Annotation, edgeIndex: number): Point | null {
   if (

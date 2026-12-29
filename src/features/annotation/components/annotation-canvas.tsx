@@ -266,6 +266,27 @@ export function AnnotationCanvas({
     return index
   }
 
+  function getInsertionEdgeIndex(point: Point): number | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-insertion-handle') {
+      return null
+    }
+
+    const index = Number(hit.id())
+
+    if (
+      selectedAnnotation?.type !== 'polygon' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= selectedAnnotation.points.length
+    ) {
+      return null
+    }
+
+    return index
+  }
+
   const movement = useAnnotationMovement({
     enabled: canRender && isSelectMode,
     annotations,
@@ -281,6 +302,7 @@ export function AnnotationCanvas({
     getAnnotationId,
     getResizeHandle,
     getVertexIndex,
+    getInsertionEdgeIndex,
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
     onUpdate: onAnnotationUpdate,
@@ -308,6 +330,10 @@ export function AnnotationCanvas({
 
     if (isVertexEditMode && getVertexIndex(point) !== null) {
       return 'grab'
+    }
+
+    if (isVertexEditMode && getInsertionEdgeIndex(point) !== null) {
+      return 'pointer'
     }
 
     if (!isVertexEditMode && selectedAnnotation) {
@@ -445,11 +471,13 @@ export function AnnotationCanvas({
     onViewportNavigationChange(isViewportNavigating)
   }, [isViewportNavigating, onViewportNavigationChange])
 
-  const selectCursor = movement.isEditingVertex
-    ? 'grabbing'
-    : movement.isMoving && !movement.isResizing
-      ? 'move'
-      : hoverCursor
+  const selectCursor = movement.isInsertingVertex
+    ? 'pointer'
+    : movement.isEditingVertex
+      ? 'grabbing'
+      : movement.isMoving && !movement.isResizing
+        ? 'move'
+        : hoverCursor
 
   const instruction = isSelectMode
     ? movement.isEditingVertex
@@ -461,9 +489,11 @@ export function AnnotationCanvas({
             ? 'Proportions locked · Esc to cancel'
             : 'Shift + drag to keep proportions · Esc to cancel'
         : movement.isMoving
-          ? 'Drag to move · Esc to cancel'
+          ? movement.isInsertingVertex
+            ? 'Release + to add point'
+            : 'Drag to move · Esc to cancel'
           : isVertexEditMode
-            ? 'Drag boundary points · Esc to exit'
+            ? 'Drag points · Tap + to add · Esc to exit'
             : selectedAnnotationId
               ? isCircleSelected
                 ? 'Drag to move · Circle proportions locked'

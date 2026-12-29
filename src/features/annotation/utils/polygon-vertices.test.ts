@@ -5,6 +5,7 @@ import { getAnnotationArea } from './geometry'
 import { validateAnnotationGeometry } from './geometry-validation'
 import {
   getPolygonEdgeMidpoint,
+  getPolygonInsertionHandles,
   insertPolygonVertex,
   removePolygonVertex,
 } from './polygon-vertices'
@@ -164,5 +165,53 @@ describe('polygon vertex editing safeguards', () => {
       expect(insertPolygonVertex(original, 0, width, IMAGE_SIZE)).toBe(original)
       expect(removePolygonVertex(original, 0, width, IMAGE_SIZE)).toBe(original)
     }
+  })
+})
+
+describe('polygon insertion handles', () => {
+  it('returns one midpoint for each sufficiently spaced edge including the closing edge', () => {
+    const polygon = createRectangle('boundary', 'membrane', 10, 20, 100, 80)
+
+    expect(getPolygonInsertionHandles(polygon, 1)).toEqual([
+      { edgeIndex: 0, point: { x: 60, y: 20 } },
+      { edgeIndex: 1, point: { x: 110, y: 60 } },
+      { edgeIndex: 2, point: { x: 60, y: 100 } },
+      { edgeIndex: 3, point: { x: 10, y: 60 } },
+    ])
+  })
+
+  it('hides crowded handles and reveals them when zooming in', () => {
+    const polygon = createRectangle('boundary', 'perforation', 10, 20, 40, 40)
+
+    expect(getPolygonInsertionHandles(polygon, 1)).toEqual([])
+    expect(getPolygonInsertionHandles(polygon, 2).map((handle) => handle.edgeIndex)).toEqual([
+      0, 1, 2, 3,
+    ])
+  })
+
+  it('avoids a midpoint near a non-adjacent vertex', () => {
+    const polygon = createPolygon('boundary', 'membrane', [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+      { x: 50, y: 10 },
+      { x: 0, y: 100 },
+    ])
+
+    const indices = getPolygonInsertionHandles(polygon, 1).map((handle) => handle.edgeIndex)
+
+    expect(indices.includes(0)).toBe(false)
+  })
+
+  it('does not expose insertion handles for invalid scales or non-polygon annotations', () => {
+    const polygon = createRectangle('boundary', 'membrane', 10, 20, 100, 80)
+
+    for (const scale of [0, -1, NaN, Infinity]) {
+      expect(getPolygonInsertionHandles(polygon, scale)).toEqual([])
+    }
+
+    expect(getPolygonInsertionHandles(createEllipse('ellipse', 'membrane', 50, 50, 40), 1)).toEqual(
+      [],
+    )
   })
 })
