@@ -2,7 +2,7 @@
 
 A browser-based tool for measuring tympanic membrane perforation percentages through interactive image annotation.
 
-[Launch OtoMeasure](https://irfanjesia.github.io/otomeasure/)
+[Launch OtoMeasure](https://otomeasure.web.app/)
 
 ## Overview
 
@@ -221,24 +221,24 @@ supported.
 
 ## Technology stack
 
-| Technology     | Purpose                                    |
-| -------------- | ------------------------------------------ |
-| React          | User interface                             |
-| TypeScript     | Type-safe development                      |
-| Vite           | Development server and build tooling       |
-| Tailwind CSS   | Styling and responsive layout              |
-| shadcn/ui      | UI components                              |
-| Base UI        | Accessible UI primitives                   |
-| Konva          | Interactive canvas rendering               |
-| React Konva    | React integration for Konva                |
-| Zustand        | Examination session state management       |
-| Lucide         | Icons                                      |
-| jsPDF          | PDF report generation                      |
-| Vitest         | Automated testing                          |
-| ESLint         | Static analysis and convention enforcement |
-| Prettier       | Code formatting                            |
-| GitHub Actions | Continuous integration and deployment      |
-| GitHub Pages   | Application hosting                        |
+| Technology       | Purpose                                    |
+| ---------------- | ------------------------------------------ |
+| React            | User interface                             |
+| TypeScript       | Type-safe development                      |
+| Vite             | Development server and build tooling       |
+| Tailwind CSS     | Styling and responsive layout              |
+| shadcn/ui        | UI components                              |
+| Base UI          | Accessible UI primitives                   |
+| Konva            | Interactive canvas rendering               |
+| React Konva      | React integration for Konva                |
+| Zustand          | Examination session state management       |
+| Lucide           | Icons                                      |
+| jsPDF            | PDF report generation                      |
+| Vitest           | Automated testing                          |
+| ESLint           | Static analysis and convention enforcement |
+| Prettier         | Code formatting                            |
+| GitHub Actions   | Continuous integration and deployment      |
+| Firebase Hosting | Static application hosting                 |
 
 ## Getting started
 
@@ -308,8 +308,10 @@ otomeasure/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
+├── .firebaserc
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
+├── firebase.json
 └── README.md
 ```
 
@@ -433,7 +435,11 @@ validation pipeline as uploaded images.
 
 ## Deployment
 
-OtoMeasure is deployed to GitHub Pages through GitHub Actions.
+OtoMeasure is hosted on Firebase Hosting using the Spark plan and deployed
+through GitHub Actions.
+
+The production application is available at
+[otomeasure.web.app](https://otomeasure.web.app/).
 
 The automated workflow validates:
 
@@ -443,7 +449,16 @@ The automated workflow validates:
 - Unit tests.
 - Production builds.
 
-Pull requests targeting the main branch or release branches undergo validation. Production deployment is restricted to the main branch outside pull request events.
+Pull requests targeting the main branch or release branches undergo
+validation. Production deployment is restricted to the main branch
+outside pull request events.
+
+The validated production build is deployed as static files from the
+`dist/` directory.
+
+Firebase is used exclusively for static application hosting. No Firebase
+SDK, authentication, database, or backend service is required.
+All examination data processing remains local to the browser.
 
 ## Changelog
 
