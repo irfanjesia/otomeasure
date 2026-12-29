@@ -33,12 +33,13 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
   const { earSide, images, loading } = examination
 
   const [pasteEar, setPasteEar] = useState<EarSide>('left')
+  const [cropEar, setCropEar] = useState<EarSide | null>(null)
 
   const isBilateral = earSide === 'bilateral'
   const isImageLoading = loading.left || loading.right
   const ready = getReadyExaminationSetup(examination)
   const isReady = ready !== null && !isImageLoading
-  const startable = getStartableExaminationSetup(examination)
+  const startable = cropEar === null ? getStartableExaminationSetup(examination) : null
 
   function handleStartExamination() {
     if (!startable) return
@@ -126,7 +127,18 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
                   >
                     <ImageUploadZone
                       label={side === 'left' ? 'Left ear image (AS)' : 'Right ear image (AD)'}
-                      pasteEnabled={isBilateral ? pasteEar === side : earSide === side}
+                      pasteEnabled={
+                        cropEar === null && (isBilateral ? pasteEar === side : earSide === side)
+                      }
+                      isCropOpen={cropEar === side}
+                      isCropDisabled={isImageLoading}
+                      onCropOpenChange={(open) => {
+                        setCropEar((previous) => {
+                          if (open) return previous ?? side
+
+                          return previous === side ? null : previous
+                        })
+                      }}
                       showPasteInstructions={!isBilateral}
                       image={images[side]}
                       isLoading={loading[side]}
