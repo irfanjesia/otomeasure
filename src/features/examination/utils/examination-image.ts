@@ -4,6 +4,12 @@ import {
   MAX_IMAGE_SIZE_MB,
 } from '../constants/examination'
 
+import type { ExaminationImage, ExaminationImageSource } from '../types/examination'
+
+export function getOriginalExaminationImage(image: ExaminationImage): ExaminationImageSource {
+  return image.preparation?.original ?? image
+}
+
 export function validateExaminationImageFile(file: File): string | null {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
     return 'Please select a JPG, JPEG, or PNG image.'
