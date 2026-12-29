@@ -64,7 +64,7 @@ export function AnnotationToolbar({
         <div
           role="group"
           aria-label="Navigation tools"
-          className="flex items-center gap-1 lg:flex-col"
+          className="flex items-center sm:gap-1 lg:flex-col"
         >
           {NAVIGATION_TOOLS.map(({ value, label, icon: Icon }) => (
             <Tooltip key={value}>
@@ -97,13 +97,13 @@ export function AnnotationToolbar({
 
         <div
           aria-hidden="true"
-          className="mx-1 h-6 w-px shrink-0 bg-border lg:mx-0 lg:my-1 lg:h-px lg:w-full"
+          className="mx-1 hidden h-6 w-px shrink-0 bg-border sm:block lg:mx-0 lg:my-1 lg:h-px lg:w-full"
         />
 
         <div
           role="group"
           aria-label="Drawing tools"
-          className="flex items-center gap-1 lg:flex-col"
+          className="flex items-center sm:gap-1 lg:flex-col"
         >
           {DRAWING_TOOLS.map(({ value, label, icon: Icon }) => (
             <Tooltip key={value}>
@@ -136,13 +136,13 @@ export function AnnotationToolbar({
 
         <div
           aria-hidden="true"
-          className="mx-1 h-6 w-px shrink-0 bg-border lg:mx-0 lg:my-1 lg:h-px lg:w-full"
+          className="mx-1 hidden h-6 w-px shrink-0 bg-border sm:block lg:mx-0 lg:my-1 lg:h-px lg:w-full"
         />
 
         <div
           role="group"
           aria-label="Annotation history"
-          className="flex items-center gap-1 lg:flex-col"
+          className="flex items-center sm:gap-1 lg:flex-col"
         >
           <Tooltip>
             <TooltipTrigger

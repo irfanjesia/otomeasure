@@ -26,6 +26,7 @@ interface UseCanvasInteractionOptions {
   examinationImage: ExaminationImage
   activeTool: DrawingTool
   activeTarget: AnnotationTarget
+  constrainEllipseToCircle: boolean
   annotations: Annotation[]
   onAnnotationComplete: (annotation: Annotation) => void
   width: number
@@ -38,6 +39,7 @@ export function useCanvasInteraction({
   examinationImage,
   activeTool,
   activeTarget,
+  constrainEllipseToCircle,
   annotations,
   onAnnotationComplete,
   width,
@@ -163,6 +165,7 @@ export function useCanvasInteraction({
   }, [
     activeTool,
     activeTarget,
+    constrainEllipseToCircle,
     cancelPanning,
     cancelDrawing,
     cancelPolygonDrawing,
@@ -517,7 +520,7 @@ export function useCanvasInteraction({
     }
 
     if (isEllipsePointer) {
-      updateEllipseDrawing(point, event.pointerId, event.shiftKey)
+      updateEllipseDrawing(point, event.pointerId, constrainEllipseToCircle || event.shiftKey)
 
       return
     }
@@ -611,7 +614,7 @@ export function useCanvasInteraction({
     }
 
     const annotation = isEllipsePointer
-      ? finishEllipseDrawing(point, event.pointerId, event.shiftKey)
+      ? finishEllipseDrawing(point, event.pointerId, constrainEllipseToCircle || event.shiftKey)
       : finishDrawing(point, event.pointerId)
 
     drawingTransformRef.current = null
@@ -669,7 +672,9 @@ export function useCanvasInteraction({
                 ? 'Redo to restore points or start a new boundary'
                 : 'Click or tap to place boundary points'
             : isEllipseMode
-              ? 'Drag to draw · Shift for circle'
+              ? constrainEllipseToCircle
+                ? 'Drag to draw circle'
+                : 'Drag to draw · Shift for circle'
               : 'Drag to trace · Esc to cancel'))
       : null
 

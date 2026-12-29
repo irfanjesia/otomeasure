@@ -8,9 +8,14 @@ import type { MeasurementResult } from '../types/measurement'
 interface MeasurementSummaryProps {
   measurement: MeasurementResult
   isInteractionActive: boolean
+  isPreview: boolean
 }
 
-export function MeasurementSummary({ measurement, isInteractionActive }: MeasurementSummaryProps) {
+export function MeasurementSummary({
+  measurement,
+  isInteractionActive,
+  isPreview,
+}: MeasurementSummaryProps) {
   const data = !isInteractionActive && measurement.status === 'ready' ? measurement.data : null
 
   const statusMessage = isInteractionActive
@@ -25,11 +30,13 @@ export function MeasurementSummary({ measurement, isInteractionActive }: Measure
               measurement.data.perforationCount === 1 ? 'perforation' : 'perforations'
             }`
 
-  const announcement = data
-    ? `Total perforation: ${formatPercentage(data.perforationPercentage)}. ${statusMessage}.`
-    : isInteractionActive
-      ? ''
-      : statusMessage
+  const announcement = isPreview
+    ? 'Editing measurement preview. Release to apply or cancel the edit.'
+    : data
+      ? `Total perforation: ${formatPercentage(data.perforationPercentage)}. ${statusMessage}.`
+      : isInteractionActive
+        ? ''
+        : statusMessage
 
   return (
     <Card className="gap-0 py-3">
@@ -76,7 +83,7 @@ export function MeasurementSummary({ measurement, isInteractionActive }: Measure
               : 'text-xs text-muted-foreground'
           }
         >
-          {statusMessage}
+          {isPreview ? `Preview · ${statusMessage}` : statusMessage}
         </p>
       </CardContent>
     </Card>

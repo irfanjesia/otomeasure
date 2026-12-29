@@ -36,8 +36,8 @@ export function CanvasControls({
   const magnifierDescriptionId = useId()
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t px-3 py-2 sm:justify-between">
-      <div className="flex w-full items-center justify-center gap-1 sm:w-auto">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-t px-1.5 py-2 @min-[460px]:gap-2 @min-[460px]:px-3">
+      <div className="flex min-w-0 items-center justify-center gap-0.5 @min-[460px]:gap-1">
         <Button
           variant="ghost"
           size="icon"
@@ -51,7 +51,7 @@ export function CanvasControls({
         </Button>
 
         <span
-          className="min-w-12 text-center text-xs font-medium tabular-nums"
+          className="min-w-9 text-center text-xs font-medium tabular-nums @min-[460px]:min-w-12"
           aria-label={`Zoom ${Math.round(zoom * 100)} percent relative to fit to view`}
           title="Zoom relative to fit to view"
         >
@@ -71,24 +71,24 @@ export function CanvasControls({
         </Button>
       </div>
 
-      <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto">
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5 @min-[460px]:gap-2">
         <Button
           variant="outline"
           size="sm"
-          className="h-11 lg:h-7"
+          className="h-11 w-11 lg:h-7 @min-[460px]:w-auto"
           disabled={disabled}
           onClick={onReset}
           aria-label="Fit image to view"
           title="Fit to view"
         >
-          <Maximize data-icon="inline-start" aria-hidden="true" />
-          Fit to view
+          <Maximize data-icon="inline-start" className="size-4" aria-hidden="true" />
+          <span className="hidden @min-[460px]:inline">Fit to view</span>
         </Button>
 
         <Button
           variant={magnifierSettings.enabled ? 'secondary' : 'outline'}
           size="sm"
-          className="h-11 lg:h-7"
+          className="h-11 w-11 lg:h-7 @min-[460px]:w-auto"
           disabled={magnifierDisabled}
           aria-label="Toggle magnifier"
           aria-describedby={magnifierSettings.enabled ? magnifierDescriptionId : undefined}
@@ -97,11 +97,15 @@ export function CanvasControls({
           title="Magnifier (M) — available with mouse or stylus input"
           onClick={onMagnifierToggle}
         >
-          <Search data-icon="inline-start" aria-hidden="true" />
-          Magnifier
+          <Search data-icon="inline-start" className="size-4" aria-hidden="true" />
+          <span className="hidden @min-[460px]:inline">Magnifier</span>
         </Button>
 
-        {magnifierSettings.enabled && (
+        <KeyboardShortcutsDialog />
+      </div>
+
+      {magnifierSettings.enabled && (
+        <div className="flex w-full justify-center">
           <div
             role="group"
             aria-label="Magnifier zoom"
@@ -122,10 +126,8 @@ export function CanvasControls({
               </Button>
             ))}
           </div>
-        )}
-
-        <KeyboardShortcutsDialog />
-      </div>
+        </div>
+      )}
 
       {magnifierSettings.enabled && (
         <p
