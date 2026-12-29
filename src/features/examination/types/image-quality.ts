@@ -22,3 +22,19 @@ export interface ImageQualityMetrics {
   // Sample-dependent edge detail estimate; higher values indicate stronger edges.
   laplacianVariance: number | null
 }
+
+export type ImageQualityAdvisoryCode =
+  | 'low-resolution'
+  | 'limited-opaque-coverage'
+  | 'low-brightness'
+  | 'high-brightness'
+  | 'many-dark-pixels'
+  | 'many-bright-pixels'
+  | 'low-contrast'
+  | 'limited-edge-detail'
+
+export interface ImageQualityAdvisory {
+  code: ImageQualityAdvisoryCode
+  title: string
+  description: string
+}
