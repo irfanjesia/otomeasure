@@ -155,6 +155,24 @@ describe('getFitToViewTransform', () => {
     expect(center.y).toBeCloseTo(240)
   })
 
+  it('reduces padding on a narrow viewport while keeping the entire image visible', () => {
+    const result = getFitToViewTransform(280, 280, 1000, 1000)
+
+    expect(result.scale).toBeCloseTo(0.252)
+    expect(result.position.x).toBeCloseTo(14)
+    expect(result.position.y).toBeCloseTo(14)
+  })
+
+  it('keeps the native image coordinate transform accurate on a narrow viewport', () => {
+    const transform = getFitToViewTransform(280, 320, 1000, 800)
+    const point = { x: 625, y: 475 }
+
+    const restored = screenToImagePoint(imageToScreenPoint(point, transform), transform)
+
+    expect(restored.x).toBeCloseTo(point.x)
+    expect(restored.y).toBeCloseTo(point.y)
+  })
+
   it('keeps a positive scale for very small viewports', () => {
     const result = getFitToViewTransform(20, 20, 1000, 1000)
 

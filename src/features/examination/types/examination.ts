@@ -7,10 +7,28 @@ export type ExaminationSide = EarSide | 'bilateral'
 
 export type ExaminationStep = 'setup' | 'otoscopy' | 'audiometry' | 'summary'
 
-export interface ExaminationImage {
+export interface ExaminationImageSource {
   file: File
   width: number
   height: number
+}
+
+// Crop bounds use integer pixels in the original decoded image.
+export interface ImageCrop {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface ExaminationImagePreparation {
+  original: ExaminationImageSource
+  crop: ImageCrop
+}
+
+// The active image remains the coordinate space for annotation and export.
+export interface ExaminationImage extends ExaminationImageSource {
+  preparation?: ExaminationImagePreparation
 }
 
 export interface ExaminationData {

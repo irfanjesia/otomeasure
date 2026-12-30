@@ -4,6 +4,33 @@ All notable changes to OtoMeasure are documented in this file.
 
 This project follows Semantic Versioning.
 
+## [1.3.0] - 2026-12-31
+
+This release focuses on image preparation, annotation refinement, and
+measurement consistency across unilateral and bilateral examinations.
+
+### Added
+
+- Image preparation with non-destructive cropping and image quality assessment.
+- Circle geometry constraints and touch-friendly proportional resizing controls.
+- Live measurement previews during annotation transformations.
+- Interactive polygon vertex insertion, selection, and removal.
+- Localized freehand boundary refinement with geometry validation.
+- Regression coverage for annotation transformations, boundary correction, and measurement consistency.
+
+### Changed
+
+- Improved responsive image preparation and annotation workspace layouts.
+- Refined canvas controls, clipboard guidance, and mobile scrolling behavior.
+- Preserved independent ear annotations and history during boundary correction.
+- Migrated production hosting from GitHub Pages to Firebase Hosting.
+
+### Export compatibility
+
+- PDF report layout, PNG presentation, CSV schema, and clipboard content remain unchanged.
+- Measurements and annotated image exports reflect the prepared image and completed annotations.
+- Image enhancement remains a viewing adjustment and does not alter exported measurements.
+
 ## [1.2.0] - 2026-12-16
 
 This release introduces bilateral examinations, independent ear findings,
@@ -176,6 +203,7 @@ Bundle size measurements refer to the main JavaScript chunk and do not represent
 - PDF, CSV, and annotated PNG exports.
 - Local browser-based image processing and measurement calculations.
 
+[1.3.0]: https://github.com/irfanjesia/otomeasure/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/irfanjesia/otomeasure/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/irfanjesia/otomeasure/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/irfanjesia/otomeasure/compare/v1.0.0...v1.1.0

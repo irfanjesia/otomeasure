@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Maximize, Minimize } from 'lucide-react'
 
@@ -15,16 +15,19 @@ import { DEFAULT_IMAGE_ENHANCEMENT } from '../constants/image-enhancement'
 import { useAnnotationHistoryShortcuts } from '../hooks/use-annotation-history-shortcuts'
 import { useAnnotationSelection } from '../hooks/use-annotation-selection'
 import { useAnnotationShortcuts } from '../hooks/use-annotation-shortcuts'
+import { getPreviewAnnotations } from '../utils/annotation-preview'
 import {
   createImageEnhancementSettings,
   hasImageEnhancement,
   updateImageEnhancementAdjustment,
 } from '../utils/image-enhancement'
+import { calculateMeasurement } from '../utils/measurement'
 import { formatPercentage } from '../utils/measurement-format'
 
 import type { useAnnotations } from '../hooks/use-annotations'
 import type {
   AnnotationTarget,
+  AnnotationTransformationPreview,
   DraftHistoryActions,
   DraftHistoryState,
   DrawingTool,
@@ -95,6 +98,8 @@ export function AnnotationWorkspace({
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false)
   const [isShowingOriginal, setIsShowingOriginal] = useState(false)
   const [isViewportNavigating, setIsViewportNavigating] = useState(false)
+  const [annotationPreview, setAnnotationPreview] =
+    useState<AnnotationTransformationPreview | null>(null)
   const [draftHistory, setDraftHistory] = useState<DraftHistoryState>({
     isActive: false,
     canUndo: false,
@@ -126,6 +131,32 @@ export function AnnotationWorkspace({
 
   const { selectedAnnotationId, selectAnnotation, clearSelection } =
     useAnnotationSelection(annotations)
+
+  const activePreview =
+    activeTool === 'select' &&
+    annotationPreview !== null &&
+    annotationPreview.annotation.id === selectedAnnotationId &&
+    !hiddenAnnotationIds.has(annotationPreview.annotation.id)
+      ? annotationPreview
+      : null
+
+  const displayedAnnotations = useMemo(
+    () => getPreviewAnnotations(annotations, activePreview),
+    [annotations, activePreview],
+  )
+
+  const isPreview = displayedAnnotations !== annotations
+
+  const displayedMeasurement = useMemo(
+    () =>
+      displayedAnnotations === annotations
+        ? measurement
+        : calculateMeasurement(displayedAnnotations, image.width, image.height),
+    [annotations, displayedAnnotations, measurement, image.width, image.height],
+  )
+
+  const isDrawingActive = draftHistory.isActive && activeTool !== 'select'
+
   const {
     isSupported: isFullscreenSupported,
     isFullscreen,
@@ -683,6 +714,7 @@ export function AnnotationWorkspace({
             activeTool={activeTool}
             activeTarget={activeTarget}
             annotations={annotations}
+            annotationPreview={isPreview ? (activePreview?.annotation ?? null) : null}
             annotationInput={annotationInput}
             selectedAnnotationId={selectedAnnotationId}
             hiddenAnnotationIds={hiddenAnnotationIds}
@@ -690,6 +722,7 @@ export function AnnotationWorkspace({
             onDraftHistoryChange={setDraftHistory}
             onAnnotationComplete={addAnnotation}
             onAnnotationUpdate={updateAnnotation}
+            onAnnotationPreviewChange={setAnnotationPreview}
             onAnnotationSelect={handleAnnotationSelect}
             onAnnotationDeselect={clearSelection}
             onViewportNavigationChange={setIsViewportNavigating}
@@ -699,8 +732,9 @@ export function AnnotationWorkspace({
         <div className="flex min-w-0 flex-col gap-3">
           <div className="shrink-0">
             <MeasurementSummary
-              measurement={measurement}
-              isInteractionActive={draftHistory.isActive}
+              measurement={displayedMeasurement}
+              isInteractionActive={isDrawingActive}
+              isPreview={isPreview}
             />
           </div>
 
@@ -733,9 +767,10 @@ export function AnnotationWorkspace({
             />
 
             <MeasurementPanel
-              measurement={measurement}
-              annotations={annotations}
-              isInteractionActive={draftHistory.isActive}
+              measurement={displayedMeasurement}
+              annotations={displayedAnnotations}
+              isInteractionActive={isDrawingActive}
+              isPreview={isPreview}
               onAnnotationSelect={handleMeasurementAnnotationSelect}
             />
           </div>

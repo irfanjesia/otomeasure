@@ -33,12 +33,13 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
   const { earSide, images, loading } = examination
 
   const [pasteEar, setPasteEar] = useState<EarSide>('left')
+  const [cropEar, setCropEar] = useState<EarSide | null>(null)
 
   const isBilateral = earSide === 'bilateral'
   const isImageLoading = loading.left || loading.right
   const ready = getReadyExaminationSetup(examination)
   const isReady = ready !== null && !isImageLoading
-  const startable = getStartableExaminationSetup(examination)
+  const startable = cropEar === null ? getStartableExaminationSetup(examination) : null
 
   function handleStartExamination() {
     if (!startable) return
@@ -126,7 +127,18 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
                   >
                     <ImageUploadZone
                       label={side === 'left' ? 'Left ear image (AS)' : 'Right ear image (AD)'}
-                      pasteEnabled={isBilateral ? pasteEar === side : earSide === side}
+                      pasteEnabled={
+                        cropEar === null && (isBilateral ? pasteEar === side : earSide === side)
+                      }
+                      isCropOpen={cropEar === side}
+                      isCropDisabled={isImageLoading}
+                      onCropOpenChange={(open) => {
+                        setCropEar((previous) => {
+                          if (open) return previous ?? side
+
+                          return previous === side ? null : previous
+                        })
+                      }}
                       showPasteInstructions={!isBilateral}
                       image={images[side]}
                       isLoading={loading[side]}
@@ -143,13 +155,16 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
 
               {isBilateral && (
                 <div className="mt-3 space-y-2 text-xs text-muted-foreground">
-                  <p className="flex flex-wrap items-center gap-1.5">
-                    <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-                    Paste using Ctrl / Cmd + V to{' '}
-                    {pasteEar === 'left' ? 'the left ear' : 'the right ear'}. Pasting replaces the
-                    image if one is already loaded.
-                  </p>
                   <p>Both images are required. You can switch between ears during otoscopy.</p>
+
+                  <p className="flex items-start gap-1.5">
+                    <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">
+                      Paste using Ctrl / Cmd + V to{' '}
+                      {pasteEar === 'left' ? 'the left ear' : 'the right ear'}. Pasting replaces the
+                      image if one is already loaded.
+                    </span>
+                  </p>
                 </div>
               )}
             </div>

@@ -1,15 +1,22 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
-import { ClipboardPaste, ImageUp, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ClipboardPaste, Crop, ImageUp, RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import { ACCEPTED_IMAGE_EXTENSIONS, MAX_IMAGE_SIZE_MB } from '../constants/examination'
 import { getClipboardImage, isEditablePasteTarget } from '../utils/clipboard-image'
-import { getImageDimensions, validateExaminationImageFile } from '../utils/examination-image'
+import {
+  getImageDimensions,
+  getOriginalExaminationImage,
+  validateExaminationImageFile,
+} from '../utils/examination-image'
 
 import type { ExaminationImage } from '../types/examination'
+
+import { ImageCropDialog } from './image-crop-dialog'
+import { ImageQualityPanel } from './image-quality-panel'
 
 interface ImageUploadZoneProps {
   label: string
@@ -17,6 +24,9 @@ interface ImageUploadZoneProps {
   showPasteInstructions?: boolean
   image: ExaminationImage | null
   isLoading: boolean
+  isCropOpen: boolean
+  isCropDisabled: boolean
+  onCropOpenChange: (open: boolean) => void
   onLoadingChange: (isLoading: boolean) => void
   onChange: (image: ExaminationImage | null) => void
 }
@@ -56,10 +66,14 @@ export function ImageUploadZone({
   showPasteInstructions = true,
   image,
   isLoading,
+  isCropOpen,
+  isCropDisabled,
+  onCropOpenChange,
   onLoadingChange,
   onChange,
 }: ImageUploadZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const cropButtonRef = useRef<HTMLButtonElement>(null)
   const requestId = useRef(0)
 
   const [isDragging, setIsDragging] = useState(false)
@@ -186,6 +200,14 @@ export function ImageUploadZone({
     }
   }
 
+  function handleRestoreOriginal() {
+    if (!image?.preparation || isCropDisabled || isCropOpen) return
+
+    onChange(getOriginalExaminationImage(image))
+    setError(null)
+    cropButtonRef.current?.focus()
+  }
+
   function handleRemove() {
     requestId.current += 1
 
@@ -211,48 +233,93 @@ export function ImageUploadZone({
       />
 
       {image ? (
-        <div className="space-y-3 rounded-lg border bg-card p-3">
+        <div className="@container space-y-3 rounded-lg border bg-card p-3">
           <ImagePreview image={image} />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 basis-40 space-y-1">
-              <p className="truncate text-sm font-medium">{image.file.name}</p>
+          <div className="grid gap-3 @min-[760px]:grid-cols-[minmax(0,1fr)_auto] @min-[760px]:items-center">
+            <div className="min-w-0 space-y-1">
+              <p className="truncate text-sm font-medium" title={image.file.name}>
+                {image.file.name}
+              </p>
 
               <p className="text-xs text-muted-foreground">
+                {image.preparation && 'Cropped · '}
                 {image.width} × {image.height} px
                 {' · '}
                 {(image.file.size / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div
+              className={cn(
+                'grid grid-cols-2 gap-2 @min-[760px]:flex @min-[760px]:flex-wrap',
+                image.preparation ? '@min-[560px]:grid-cols-4' : '@min-[360px]:grid-cols-3',
+              )}
+            >
+              <Button
+                ref={cropButtonRef}
+                type="button"
+                variant="outline"
+                className={cn(
+                  'h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm',
+                  !image.preparation && 'col-span-2 @min-[360px]:col-span-1',
+                )}
+                disabled={isCropDisabled}
+                onClick={() => onCropOpenChange(true)}
+              >
+                <Crop className="size-3.5" aria-hidden="true" />
+                {image.preparation ? 'Edit crop' : 'Crop image'}
+              </Button>
+
+              {image.preparation && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
+                  aria-label="Restore original"
+                  disabled={isCropDisabled}
+                  onClick={handleRestoreOriginal}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <span className="@min-[320px]:hidden">Restore</span>
+                  <span className="hidden @min-[320px]:inline">Restore original</span>
+                </Button>
+              )}
+
               <Button
                 type="button"
                 variant="outline"
+                className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
                 disabled={isLoading}
                 onClick={() => inputRef.current?.click()}
               >
                 <RefreshCw
-                  className={cn('size-4', isLoading && 'animate-spin')}
+                  className={cn('size-3.5', isLoading && 'animate-spin')}
                   aria-hidden="true"
                 />
-
                 {isLoading ? 'Replacing...' : 'Replace'}
               </Button>
 
-              <Button type="button" variant="destructive" onClick={handleRemove}>
-                <Trash2 className="size-4" aria-hidden="true" />
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-auto min-h-9 min-w-0 gap-1 px-2 py-1.5 text-xs whitespace-normal @min-[360px]:text-sm"
+                onClick={handleRemove}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
                 Remove
               </Button>
             </div>
           </div>
 
           {showPasteInstructions && pasteEnabled && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-              Paste another image to replace the current image.
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">Paste another image to replace the current image.</span>
             </p>
           )}
+
+          <ImageQualityPanel image={image} />
         </div>
       ) : (
         <div
@@ -288,17 +355,30 @@ export function ImageUploadZone({
           </p>
 
           {showPasteInstructions && pasteEnabled && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <ClipboardPaste className="size-3.5" aria-hidden="true" />
+            <div className="flex items-start justify-center gap-1.5 text-xs text-muted-foreground">
+              <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 
-              <span>Paste an image using</span>
-
-              <kbd className="rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium">
-                Ctrl / Cmd + V
-              </kbd>
+              <span className="min-w-0 text-left">
+                Paste an image using{' '}
+                <kbd className="inline-block rounded border bg-background px-1.5 py-0.5 font-sans text-[10px] font-medium whitespace-nowrap">
+                  Ctrl / Cmd + V
+                </kbd>
+              </span>
             </div>
           )}
         </div>
+      )}
+
+      {isCropOpen && image && (
+        <ImageCropDialog
+          image={image}
+          returnFocusRef={cropButtonRef}
+          onApply={(prepared) => {
+            setError(null)
+            onChange(prepared)
+          }}
+          onClose={() => onCropOpenChange(false)}
+        />
       )}
 
       {isLoading && (

@@ -42,13 +42,26 @@ All examination image processing and measurements are performed locally in the b
 - Freehand, polygon, and ellipse drawing tools.
 - Pan, zoom, and fit-to-view controls.
 - Annotation selection, movement, and resizing.
-- Polygon vertex editing.
+- Polygon vertex movement, insertion, and removal.
+- Localized freehand boundary refinement with zoom-aware precision.
+- Circle drawing and proportion-preserving resizing controls.
+- Live measurement previews during annotation transformations.
 - Annotation visibility management.
 - Undo and redo support.
 - Keyboard shortcuts.
 - Responsive desktop, tablet, and mobile layout.
 - Independent ear annotations, undo/redo history, and measurements in bilateral examinations.
 - Ear switching with measurement readiness indicators.
+
+### Image preparation
+
+- Non-destructive image cropping and crop reset before annotation.
+- Image quality assessment to support manual image review.
+- Independent image preparation for each examined ear.
+
+Cropping changes the image region used for annotation and measurement.
+Image quality assessment provides guidance only and does not establish
+clinical suitability or diagnostic accuracy.
 
 ### Image enhancement
 
@@ -64,8 +77,8 @@ modify the original examination image, annotation coordinates, or measurement
 calculations.
 
 Examination summary previews, PDF reports, and annotated PNG exports use
-the original image with completed annotation boundaries, regardless of
-the active enhancement settings.
+the prepared examination image with completed annotation boundaries,
+regardless of the active enhancement settings.
 
 ### Workspace productivity
 
@@ -137,7 +150,7 @@ annotation history, measurement calculations, or exported results.
 - Unified PDF reports with dedicated pages for each examined ear, per-ear audiometry findings, and separate shared notes pages.
 - Content-aware PDF pagination for multiple perforations and long notes.
 - Structured CSV examination data using a shared 22-column schema.
-- Original-resolution annotated PNG images, one per examined ear.
+- Annotated PNG images at the prepared image resolution, one per examined ear.
 - Standardized filenames containing the examination side and local export timestamp.
 - Automatic inclusion of patient initials in filenames when provided.
 - Dynamic filename preview before exporting.
@@ -371,6 +384,8 @@ Automated tests cover:
 
 - Annotation history management.
 - Geometry and area calculations.
+- Polygon vertex insertion and removal, and localized freehand refinement.
+- Annotation transformation previews, history, and measurement consistency.
 - Boundary validation.
 - Annotation containment and overlap detection.
 - Measurement calculations.

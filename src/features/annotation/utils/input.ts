@@ -1,6 +1,8 @@
 import { DEFAULT_ANNOTATION_INPUT_SETTINGS } from '../constants/input'
 
+import type { DrawingTool } from '../types/annotation'
 import type {
+  AnnotationInputMode,
   AnnotationInputSettings,
   PointerInputType,
   PointerInteraction,
@@ -9,6 +11,14 @@ import type {
 
 export function createAnnotationInputSettings(): AnnotationInputSettings {
   return { ...DEFAULT_ANNOTATION_INPUT_SETTINGS }
+}
+
+export function canScrollCanvasPage(
+  inputMode: AnnotationInputMode,
+  activeTool: DrawingTool,
+  hasSelectedAnnotation: boolean,
+): boolean {
+  return inputMode === 'standard' && activeTool === 'select' && !hasSelectedAnnotation
 }
 
 export function normalizePointerType(pointerType: string): PointerInputType {

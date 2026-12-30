@@ -10,6 +10,7 @@ interface AnnotationShapeProps {
   isDraft?: boolean
   isSelected?: boolean
   isSelectable?: boolean
+  allowPageScroll?: boolean
   scale?: number
   showBoundingBox?: boolean
   onSelect?: (id: string) => void
@@ -20,6 +21,7 @@ export function AnnotationShape({
   isDraft = false,
   isSelected = false,
   isSelectable = false,
+  allowPageScroll = false,
   scale = 1,
   showBoundingBox = true,
   onSelect,
@@ -34,6 +36,7 @@ export function AnnotationShape({
     strokeWidth: showSelection ? ANNOTATION_STROKE_WIDTH + 1 : ANNOTATION_STROKE_WIDTH,
     strokeScaleEnabled: false,
     listening: canSelect,
+    preventDefault: !allowPageScroll,
     fill: isDraft ? undefined : showSelection ? `${color}30` : `${color}15`,
   }
 
