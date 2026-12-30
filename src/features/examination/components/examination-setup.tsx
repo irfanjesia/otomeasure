@@ -155,13 +155,16 @@ export function ExaminationSetup({ examination, onChange, onStart }: Examination
 
               {isBilateral && (
                 <div className="mt-3 space-y-2 text-xs text-muted-foreground">
-                  <p className="flex flex-wrap items-center gap-1.5">
-                    <ClipboardPaste className="size-3.5 shrink-0" aria-hidden="true" />
-                    Paste using Ctrl / Cmd + V to{' '}
-                    {pasteEar === 'left' ? 'the left ear' : 'the right ear'}. Pasting replaces the
-                    image if one is already loaded.
-                  </p>
                   <p>Both images are required. You can switch between ears during otoscopy.</p>
+
+                  <p className="flex items-start gap-1.5">
+                    <ClipboardPaste className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">
+                      Paste using Ctrl / Cmd + V to{' '}
+                      {pasteEar === 'left' ? 'the left ear' : 'the right ear'}. Pasting replaces the
+                      image if one is already loaded.
+                    </span>
+                  </p>
                 </div>
               )}
             </div>

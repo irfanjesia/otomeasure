@@ -1,11 +1,11 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   Ref,
 } from 'react'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import { Circle, ImageOff, LoaderCircle, Lock } from 'lucide-react'
+import { Circle, ImageOff, LoaderCircle, Lock, Minus } from 'lucide-react'
 import { Group, Layer, Stage } from 'react-konva'
 
 import { Button } from '@/components/ui/button'
@@ -22,8 +22,12 @@ import { useContainerSize } from '../hooks/use-container-size'
 import { useLocalImage } from '../hooks/use-local-image'
 import { useTouchNavigation } from '../hooks/use-touch-navigation'
 import { useViewport } from '../hooks/use-viewport'
+import { getFreehandRefinementAnchor } from '../utils/freehand-refinement'
 import { isCircularAnnotation } from '../utils/geometry'
-import { getPointerScreenPoint } from '../utils/viewport'
+import { canScrollCanvasPage } from '../utils/input'
+import { hasOpenDialog } from '../utils/keyboard'
+import { removePolygonVertex, resolvePolygonVertexIndex } from '../utils/polygon-vertices'
+import { getPointerScreenPoint, screenToImagePoint } from '../utils/viewport'
 
 import type {
   Annotation,
@@ -37,6 +41,7 @@ import type {
 } from '../types/annotation'
 import type { ImageEnhancementSettings } from '../types/image-enhancement'
 import type { AnnotationInputSettings } from '../types/input'
+import type { PolygonVertexSelection } from '../utils/polygon-vertices'
 
 import { AnnotationMagnifier } from './annotation-magnifier'
 import { AnnotationResizeHandles } from './annotation-resize-handles'
@@ -120,7 +125,8 @@ export function AnnotationCanvas({
     onZoom: zoomBy,
   })
 
-  const [vertexEditingId, setVertexEditingId] = useState<string | null>(null)
+  const [boundaryEditingId, setBoundaryEditingId] = useState<string | null>(null)
+  const [vertexSelection, setVertexSelection] = useState<PolygonVertexSelection | null>(null)
   const [constrainEllipseToCircle, setConstrainEllipseToCircle] = useState(false)
   const [preserveResizeProportions, setPreserveResizeProportions] = useState(false)
   const [cursorState, setCursorState] = useState({
@@ -158,11 +164,42 @@ export function AnnotationCanvas({
         annotation.id === selectedAnnotationId && !hiddenAnnotationIds.has(annotation.id),
     ) ?? null
 
+  const allowPageScroll = canScrollCanvasPage(
+    annotationInput.mode,
+    activeTool,
+    selectedAnnotation !== null,
+  )
+
   const isPolygonSelected = isSelectMode && selectedAnnotation?.type === 'polygon'
-  const isVertexEditMode = isPolygonSelected && vertexEditingId === selectedAnnotationId
+  const isFreehandSelected = isSelectMode && selectedAnnotation?.type === 'freehand'
+  const isVertexEditMode = isPolygonSelected && boundaryEditingId === selectedAnnotationId
+  const isFreehandRefineMode = isFreehandSelected && boundaryEditingId === selectedAnnotationId
+  const isBoundaryEditMode = isVertexEditMode || isFreehandRefineMode
   const isCircleSelected = selectedAnnotation !== null && isCircularAnnotation(selectedAnnotation)
 
-  const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isVertexEditMode}`
+  const selectedVertexIndex = isVertexEditMode
+    ? resolvePolygonVertexIndex(selectedAnnotation, vertexSelection)
+    : null
+
+  // A vertex index belongs to an exact boundary snapshot, not just its annotation ID.
+  if (vertexSelection !== null && selectedVertexIndex === null) {
+    setVertexSelection(null)
+  }
+
+  const removalCandidate = useMemo(() => {
+    if (selectedAnnotation === null || selectedVertexIndex === null) return null
+
+    const updated = removePolygonVertex(
+      selectedAnnotation,
+      selectedVertexIndex,
+      examinationImage.width,
+      examinationImage.height,
+    )
+
+    return updated === selectedAnnotation ? null : updated
+  }, [selectedAnnotation, selectedVertexIndex, examinationImage.width, examinationImage.height])
+
+  const cursorContext = `${activeTool}:${selectedAnnotationId ?? ''}:${isBoundaryEditMode}`
   const hoverCursor = cursorState.context === cursorContext ? cursorState.cursor : 'default'
 
   function setHoverCursor(cursor: string) {
@@ -266,6 +303,37 @@ export function AnnotationCanvas({
     return index
   }
 
+  function getInsertionEdgeIndex(point: Point): number | null {
+    const hit = stageRef.current?.getIntersection(point)
+
+    if (!hit || hit.name() !== 'annotation-insertion-handle') {
+      return null
+    }
+
+    const index = Number(hit.id())
+
+    if (
+      selectedAnnotation?.type !== 'polygon' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= selectedAnnotation.points.length
+    ) {
+      return null
+    }
+
+    return index
+  }
+
+  function getFreehandAnchor(point: Point) {
+    if (!isFreehandRefineMode || !selectedAnnotation) return null
+
+    return getFreehandRefinementAnchor(
+      selectedAnnotation,
+      screenToImagePoint(point, transform),
+      transform.scale,
+    )
+  }
+
   const movement = useAnnotationMovement({
     enabled: canRender && isSelectMode,
     annotations,
@@ -277,19 +345,28 @@ export function AnnotationCanvas({
     imageHeight: examinationImage.height,
     transform,
     isVertexEditMode,
+    isFreehandRefineMode,
     preserveResizeProportions,
     getAnnotationId,
     getResizeHandle,
     getVertexIndex,
+    getFreehandAnchor,
+    getInsertionEdgeIndex,
     onSelect: onAnnotationSelect,
     onDeselect: onAnnotationDeselect,
+    onVertexSelect: setVertexSelection,
     onUpdate: onAnnotationUpdate,
     onPreviewChange: onAnnotationPreviewChange,
     onEscape: () => {
       setHoverCursor('default')
 
-      if (isVertexEditMode) {
-        setVertexEditingId(null)
+      if (isBoundaryEditMode) {
+        if (selectedVertexIndex !== null) {
+          setVertexSelection(null)
+          return
+        }
+
+        setBoundaryEditingId(null)
         return
       }
 
@@ -306,11 +383,19 @@ export function AnnotationCanvas({
 
     if (!point) return 'default'
 
+    if (isFreehandRefineMode && getFreehandAnchor(point) !== null) {
+      return 'grab'
+    }
+
     if (isVertexEditMode && getVertexIndex(point) !== null) {
       return 'grab'
     }
 
-    if (!isVertexEditMode && selectedAnnotation) {
+    if (isVertexEditMode && getInsertionEdgeIndex(point) !== null) {
+      return 'pointer'
+    }
+
+    if (!isBoundaryEditMode && selectedAnnotation) {
       const resizeHandle = getResizeHandle(point)
 
       if (resizeHandle) {
@@ -325,7 +410,7 @@ export function AnnotationCanvas({
     }
 
     if (annotationId === selectedAnnotationId) {
-      return isVertexEditMode ? 'default' : 'move'
+      return isBoundaryEditMode ? 'default' : 'move'
     }
 
     return 'pointer'
@@ -386,6 +471,21 @@ export function AnnotationCanvas({
     setHoverCursor,
   })
 
+  function handleRemoveSelectedVertex() {
+    if (
+      !canRender ||
+      !removalCandidate ||
+      movement.isMoving ||
+      isViewportNavigating ||
+      hasOpenDialog()
+    ) {
+      return
+    }
+
+    onAnnotationUpdate(removalCandidate)
+    setVertexSelection(null)
+  }
+
   function handleCanvasKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (
       event.defaultPrevented ||
@@ -395,13 +495,19 @@ export function AnnotationCanvas({
       event.metaKey ||
       event.altKey ||
       event.shiftKey ||
-      event.target !== event.currentTarget ||
-      !canRender
+      event.target !== event.currentTarget
     ) {
       return
     }
 
-    if (event.key.toLowerCase() === 'm') {
+    if (isBoundaryEditMode && (event.key === 'Delete' || event.key === 'Backspace')) {
+      // Do not let the workspace's object deletion shortcut remove the entire boundary.
+      event.preventDefault()
+      if (isVertexEditMode) handleRemoveSelectedVertex()
+      return
+    }
+
+    if (canRender && event.key.toLowerCase() === 'm') {
       event.preventDefault()
       handleMagnifierToggle()
     }
@@ -445,15 +551,28 @@ export function AnnotationCanvas({
     onViewportNavigationChange(isViewportNavigating)
   }, [isViewportNavigating, onViewportNavigationChange])
 
-  const selectCursor = movement.isEditingVertex
-    ? 'grabbing'
-    : movement.isMoving && !movement.isResizing
-      ? 'move'
-      : hoverCursor
+  const selectCursor = movement.isInsertingVertex
+    ? 'pointer'
+    : movement.isEditingVertex || movement.isRefiningFreehand
+      ? 'grabbing'
+      : movement.isMoving && !movement.isResizing
+        ? 'move'
+        : hoverCursor
+
+  const vertexInstruction =
+    selectedVertexIndex === null
+      ? 'Tap or drag points · Tap + to add'
+      : removalCandidate !== null
+        ? 'Drag or remove selected point · Esc to clear'
+        : selectedAnnotation?.type === 'polygon' && selectedAnnotation.points.length <= 3
+          ? 'Minimum 3 points · Drag to adjust'
+          : 'Point cannot be removed safely · Drag to adjust'
 
   const instruction = isSelectMode
-    ? movement.isEditingVertex
-      ? 'Drag point · Esc to cancel'
+    ? movement.isEditingVertex || movement.isRefiningFreehand
+      ? movement.isRefiningFreehand
+        ? 'Drag boundary · Esc to cancel'
+        : 'Drag point · Esc to cancel'
       : movement.isResizing
         ? isCircleSelected
           ? 'Circle proportions locked · Esc to cancel'
@@ -461,16 +580,20 @@ export function AnnotationCanvas({
             ? 'Proportions locked · Esc to cancel'
             : 'Shift + drag to keep proportions · Esc to cancel'
         : movement.isMoving
-          ? 'Drag to move · Esc to cancel'
+          ? movement.isInsertingVertex
+            ? 'Release + to add point'
+            : 'Drag to move · Esc to cancel'
           : isVertexEditMode
-            ? 'Drag boundary points · Esc to exit'
-            : selectedAnnotationId
-              ? isCircleSelected
-                ? 'Drag to move · Circle proportions locked'
-                : 'Drag to move · Use handles to resize'
-              : annotations.length === 0
-                ? 'Choose a drawing tool to begin'
-                : 'Click or tap an annotation to select'
+            ? vertexInstruction
+            : isFreehandRefineMode
+              ? 'Drag along the boundary · Esc to exit'
+              : selectedAnnotationId
+                ? isCircleSelected
+                  ? 'Drag to move · Circle proportions locked'
+                  : 'Drag to move · Use handles to resize'
+                : annotations.length === 0
+                  ? 'Choose a drawing tool to begin'
+                  : 'Click or tap an annotation to select'
     : canvasMessage
 
   const instructionMessage =
@@ -496,37 +619,59 @@ export function AnnotationCanvas({
         </p>
 
         {(isPolygonSelected ||
+          isFreehandSelected ||
           isEllipseMode ||
-          (isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected)) && (
+          (isSelectMode && selectedAnnotation && !isBoundaryEditMode && !isCircleSelected)) && (
           <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-1.5 @min-[560px]:col-span-1 @min-[560px]:col-start-2 @min-[560px]:row-start-1">
-            {isPolygonSelected && (
+            {(isPolygonSelected || isFreehandSelected) && (
               <div
                 role="group"
-                aria-label="Polygon editing mode"
+                aria-label={isPolygonSelected ? 'Polygon editing mode' : 'Freehand editing mode'}
                 className="flex flex-1 items-center gap-1 rounded-lg border bg-muted/50 p-0.5 @min-[560px]:flex-none"
               >
                 <Button
-                  variant={isVertexEditMode ? 'ghost' : 'secondary'}
+                  variant={isBoundaryEditMode ? 'ghost' : 'secondary'}
                   size="xs"
                   className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-6"
                   disabled={movement.isMoving}
-                  aria-pressed={!isVertexEditMode}
-                  onClick={() => setVertexEditingId(null)}
+                  aria-pressed={!isBoundaryEditMode}
+                  onClick={() => setBoundaryEditingId(null)}
                 >
                   Transform
                 </Button>
 
                 <Button
-                  variant={isVertexEditMode ? 'secondary' : 'ghost'}
+                  variant={isBoundaryEditMode ? 'secondary' : 'ghost'}
                   size="xs"
                   className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-6"
                   disabled={movement.isMoving}
-                  aria-pressed={isVertexEditMode}
-                  onClick={() => setVertexEditingId(selectedAnnotationId)}
+                  aria-pressed={isBoundaryEditMode}
+                  onClick={() => setBoundaryEditingId(selectedAnnotationId)}
                 >
-                  Edit points
+                  {isPolygonSelected ? 'Edit points' : 'Refine boundary'}
                 </Button>
               </div>
+            )}
+
+            {isVertexEditMode && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                className="h-11 flex-1 @min-[560px]:flex-none lg:pointer-fine:h-7"
+                disabled={
+                  !canRender ||
+                  removalCandidate === null ||
+                  movement.isMoving ||
+                  isViewportNavigating
+                }
+                aria-label="Remove selected point"
+                aria-keyshortcuts="Delete Backspace"
+                onClick={handleRemoveSelectedVertex}
+              >
+                <Minus data-icon="inline-start" aria-hidden="true" />
+                Remove point
+              </Button>
             )}
 
             {isEllipseMode && (
@@ -546,7 +691,7 @@ export function AnnotationCanvas({
               </Button>
             )}
 
-            {isSelectMode && selectedAnnotation && !isVertexEditMode && !isCircleSelected && (
+            {isSelectMode && selectedAnnotation && !isBoundaryEditMode && !isCircleSelected && (
               <Button
                 type="button"
                 variant={preserveResizeProportions ? 'secondary' : 'outline'}
@@ -588,10 +733,10 @@ export function AnnotationCanvas({
         className={cn(
           'relative max-h-[clamp(240px,65dvh,640px)] min-h-60 w-full shrink-0 overflow-hidden bg-[#101923] [contain:size] sm:max-h-[clamp(280px,65dvh,640px)] sm:min-h-70 md:max-h-[clamp(320px,65dvh,640px)] md:min-h-80 lg:max-h-[clamp(360px,calc(100dvh-320px),900px)] lg:min-h-90 [html:fullscreen_&]:h-[clamp(240px,calc(100dvh-200px),1200px)] [html:fullscreen_&]:max-h-none [html:fullscreen_&]:min-h-0',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset',
-          isSelectMode && 'cursor-default touch-none',
-          isPanMode && 'cursor-grab touch-none',
+          allowPageScroll ? 'touch-pan-y' : 'touch-none',
+          isSelectMode && 'cursor-default',
+          isPanMode && 'cursor-grab',
           isPanning && 'cursor-grabbing',
-          isDrawingMode && 'touch-none',
           isDrawingMode && !drawingBlocked && 'cursor-crosshair',
           isDrawingMode && drawingBlocked && 'cursor-not-allowed',
         )}
@@ -672,7 +817,8 @@ export function AnnotationCanvas({
                         annotation={displayedAnnotation}
                         isSelected={annotation.id === selectedAnnotationId}
                         isSelectable={isSelectMode}
-                        showBoundingBox={!isVertexEditMode}
+                        allowPageScroll={allowPageScroll}
+                        showBoundingBox={!isBoundaryEditMode}
                         scale={transform.scale}
                       />
                     )
@@ -696,10 +842,12 @@ export function AnnotationCanvas({
 
                 {isSelectMode &&
                   displayedSelectedAnnotation &&
+                  !isFreehandRefineMode &&
                   (isVertexEditMode ? (
                     <AnnotationVertexHandles
                       annotation={displayedSelectedAnnotation}
                       scale={transform.scale}
+                      selectedVertexIndex={selectedVertexIndex}
                     />
                   ) : (
                     <AnnotationResizeHandles
