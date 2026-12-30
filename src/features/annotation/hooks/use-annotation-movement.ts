@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
+import { refineFreehandBoundary } from '../utils/freehand-refinement'
 import {
   constrainAnnotationTranslation,
   getPointDistance,
@@ -20,6 +21,7 @@ import type {
   ResizeHandle,
   ViewportTransform,
 } from '../types/annotation'
+import type { FreehandRefinementAnchor } from '../utils/freehand-refinement'
 import type { PolygonVertexSelection } from '../utils/polygon-vertices'
 
 const MOVEMENT_THRESHOLD = 4
@@ -33,6 +35,7 @@ interface MovementSession {
   hitId: string | null
   resizeHandle: ResizeHandle | null
   vertexIndex: number | null
+  freehandAnchor: FreehandRefinementAnchor | null
   insertionEdgeIndex: number | null
   moved: boolean
 }
@@ -48,10 +51,12 @@ interface UseAnnotationMovementOptions {
   imageHeight: number
   transform: ViewportTransform
   isVertexEditMode: boolean
+  isFreehandRefineMode: boolean
   preserveResizeProportions: boolean
   getAnnotationId: (point: Point) => string | null
   getResizeHandle: (point: Point) => ResizeHandle | null
   getVertexIndex: (point: Point) => number | null
+  getFreehandAnchor: (point: Point) => FreehandRefinementAnchor | null
   getInsertionEdgeIndex: (point: Point) => number | null
   onSelect: (id: string) => void
   onDeselect: () => void
@@ -72,10 +77,12 @@ export function useAnnotationMovement({
   imageHeight,
   transform,
   isVertexEditMode,
+  isFreehandRefineMode,
   preserveResizeProportions,
   getAnnotationId,
   getResizeHandle,
   getVertexIndex,
+  getFreehandAnchor,
   getInsertionEdgeIndex,
   onSelect,
   onDeselect,
@@ -89,6 +96,7 @@ export function useAnnotationMovement({
   const [isMoving, setIsMoving] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
   const [isEditingVertex, setIsEditingVertex] = useState(false)
+  const [isRefiningFreehand, setIsRefiningFreehand] = useState(false)
   const [isInsertingVertex, setIsInsertingVertex] = useState(false)
 
   const cancelMovement = useCallback(() => {
@@ -102,6 +110,7 @@ export function useAnnotationMovement({
     setIsMoving(false)
     setIsResizing(false)
     setIsEditingVertex(false)
+    setIsRefiningFreehand(false)
     setIsInsertingVertex(false)
 
     if (session.element.hasPointerCapture(session.pointerId)) {
@@ -117,6 +126,7 @@ export function useAnnotationMovement({
     hiddenAnnotationIds,
     selectedAnnotationId,
     isVertexEditMode,
+    isFreehandRefineMode,
     preserveResizeProportions,
     width,
     height,
@@ -178,6 +188,17 @@ export function useAnnotationMovement({
       return annotation
     }
 
+    if (session.freehandAnchor !== null) {
+      return refineFreehandBoundary(
+        annotation,
+        session.freehandAnchor,
+        delta,
+        transform.scale,
+        imageWidth,
+        imageHeight,
+      )
+    }
+
     if (session.vertexIndex !== null) {
       return movePolygonVertex(annotation, session.vertexIndex, delta, imageWidth, imageHeight)
     }
@@ -224,14 +245,25 @@ export function useAnnotationMovement({
         ? getInsertionEdgeIndex(point)
         : null
 
-    const resizeHandle = selectedAnnotationId && !isVertexEditMode ? getResizeHandle(point) : null
+    const freehandAnchor =
+      selectedAnnotationId && isFreehandRefineMode ? getFreehandAnchor(point) : null
+
+    const isBoundaryEditMode = isVertexEditMode || isFreehandRefineMode
+    const resizeHandle = selectedAnnotationId && !isBoundaryEditMode ? getResizeHandle(point) : null
 
     const hitId =
-      vertexIndex !== null || insertionEdgeIndex !== null || resizeHandle !== null
+      vertexIndex !== null ||
+      insertionEdgeIndex !== null ||
+      freehandAnchor !== null ||
+      resizeHandle !== null
         ? selectedAnnotationId
         : getAnnotationId(point)
 
-    const canTransform = !isVertexEditMode || vertexIndex !== null || insertionEdgeIndex !== null
+    const canTransform =
+      !isBoundaryEditMode ||
+      vertexIndex !== null ||
+      insertionEdgeIndex !== null ||
+      freehandAnchor !== null
 
     const annotation =
       canTransform && hitId !== null && hitId === selectedAnnotationId
@@ -248,6 +280,7 @@ export function useAnnotationMovement({
       hitId,
       resizeHandle,
       vertexIndex,
+      freehandAnchor,
       insertionEdgeIndex,
       moved: false,
     }
@@ -258,6 +291,7 @@ export function useAnnotationMovement({
       setIsMoving(true)
       setIsResizing(resizeHandle !== null)
       setIsEditingVertex(vertexIndex !== null)
+      setIsRefiningFreehand(freehandAnchor !== null)
       setIsInsertingVertex(insertionEdgeIndex !== null)
     }
   }
@@ -400,6 +434,7 @@ export function useAnnotationMovement({
     isMoving,
     isResizing,
     isEditingVertex,
+    isRefiningFreehand,
     isInsertingVertex,
     cancelMovement,
     handlePointerDown,

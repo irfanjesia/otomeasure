@@ -30,7 +30,7 @@ const SHORTCUT_GROUPS = [
       { label: 'Remove last polygon draft point', keys: 'Backspace' },
       { label: 'Remove selected boundary point', keys: 'Delete / Backspace' },
       { label: 'Cancel or exit editing', keys: 'Esc' },
-      { label: 'Delete selected object (outside point editing)', keys: 'Delete' },
+      { label: 'Delete selected object (outside boundary editing)', keys: 'Delete' },
       { label: 'Constrain ellipse or resize', keys: 'Shift + drag' },
     ],
   },
