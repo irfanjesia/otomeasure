@@ -32,6 +32,91 @@ prompt-guided segmentation.
 Final model selection depends on licensing, model size,
 browser compatibility, performance, and segmentation quality.
 
+## Model Asset Evaluation
+
+### Baseline Candidate
+
+The initial inference prototype will evaluate the float32
+MobileSAM ONNX distribution published by Comet3D.
+
+- Repository: comet3d/mobile-sam-onnx
+- Provider: Hugging Face Hub
+- Published license: Apache 2.0
+- Revision: 4b24ff094257737e02352ddb264b6abc9d39dfdf
+- Authentication required: No
+
+### Model Assets
+
+| Asset                   | Size (bytes) | Download duration |
+| ----------------------- | -----------: | ----------------: |
+| mobile-sam-encoder.onnx |   27,982,937 |      3.54 seconds |
+| mobile-sam-decoder.onnx |   16,462,477 |      1.69 seconds |
+| Total                   |   44,445,414 |      5.23 seconds |
+
+The combined model size exceeds the preferred 30 MB target
+but is acceptable for baseline feasibility experiments.
+
+Quantized alternatives will be evaluated if necessary.
+
+### Asset Integrity
+
+Encoder SHA-256:
+
+`bee5fb7c94907c8c43677502d4511cd64c58bd9d18038e1735e45f2cf17f4792`
+
+Decoder SHA-256:
+
+`20b226be3b52997e60f321bc6f84f415aefa4ef2904dbf0d5e41973db154a6b9`
+
+Both downloaded file sizes and SHA-256 checksums match the
+published Git LFS metadata for the pinned repository revision.
+
+### Browser Download Validation
+
+Validation performed on December 31, 2026, using desktop
+Chrome and the local OtoMeasure development environment.
+
+| Check                        | Result   |
+| ---------------------------- | -------- |
+| Public repository access     | Passed   |
+| Metadata API access          | Passed   |
+| Version-pinned asset URLs    | Passed   |
+| Cross-origin HEAD requests   | Passed   |
+| Cross-origin GET requests    | Passed   |
+| Storage redirects            | Passed   |
+| Unauthenticated downloads    | Passed   |
+| File size verification       | Passed   |
+| SHA-256 verification         | Passed   |
+| Preferred model size         | Exceeded |
+| Firebase model data transfer | None     |
+
+The observed download duration represents a single test
+and is not a guaranteed production performance result.
+
+### Licensing and Attribution
+
+The upstream MobileSAM repository and the selected model
+repository declare the Apache 2.0 license.
+
+The provenance and redistribution terms of the converted
+model weights must be confirmed before production integration.
+
+Applicable license notices and attribution must be preserved.
+
+### Preliminary Decision
+
+Hugging Face Hub is provisionally selected for the isolated
+inference prototype.
+
+The Comet3D MobileSAM ONNX distribution is provisionally
+selected as the baseline model.
+
+Neither selection constitutes production approval.
+
+Browser inference compatibility, runtime performance,
+model caching, licensing, and clinical segmentation
+suitability remain subject to further evaluation.
+
 ## Proposed Runtime
 
 - ONNX Runtime Web
@@ -227,6 +312,7 @@ examiners before production release.
 - https://huggingface.co/docs/hub/storage-limits
 - https://huggingface.co/docs/hub/rate-limits
 - https://huggingface.co/docs/hub/models-downloading
+- https://huggingface.co/comet3d/mobile-sam-onnx
 
 ## Feasibility Decision
 
