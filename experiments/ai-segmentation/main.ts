@@ -4,6 +4,8 @@ import { encodeImage } from './image-encoder'
 import { preprocessImage } from './image-preprocessing'
 import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
 import { decodeMask } from './mask-decoder'
+import { postprocessMask } from './mask-postprocessing'
+import { renderMaskOverlay } from './mask-visualization'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
 import { downloadModelAsset } from './model-loader'
 
@@ -263,16 +265,25 @@ initializeButton?.addEventListener('click', () => {
 })
 
 const imageInput = document.querySelector<HTMLInputElement>('#image-input')
-
 const imagePreview = document.querySelector<HTMLImageElement>('#image-preview')
-
 const preprocessButton = document.querySelector<HTMLButtonElement>('#preprocess-image')
+const maskPreview = document.querySelector<HTMLCanvasElement>('#mask-preview')
 
 let selectedImage: File | null = null
 let previewUrl: string | null = null
 
+function clearMaskPreview() {
+  if (!maskPreview) return
+
+  maskPreview.hidden = true
+  maskPreview.width = 0
+  maskPreview.height = 0
+}
+
 imageInput?.addEventListener('change', () => {
   selectedImage = imageInput.files?.[0] ?? null
+
+  clearMaskPreview()
 
   if (previewUrl) {
     URL.revokeObjectURL(previewUrl)
@@ -495,6 +506,8 @@ encodeButton?.addEventListener('click', () => {
 async function testMaskDecoding() {
   if (!selectedImage || !decodeButton || !output) return
 
+  clearMaskPreview()
+
   decodeButton.disabled = true
 
   if (imageInput) imageInput.disabled = true
@@ -569,6 +582,18 @@ async function testMaskDecoding() {
 
     const decoded = await decodeMask(decoderSession, embedding, [prompt], preprocessed.transform)
 
+    output.textContent = 'Postprocessing segmentation mask...'
+
+    const processedMask = postprocessMask(decoded.logits, preprocessed.transform)
+
+    output.textContent = 'Rendering segmentation overlay...'
+
+    if (maskPreview) {
+      await renderMaskOverlay(maskPreview, selectedImage, processedMask)
+
+      maskPreview.hidden = false
+    }
+
     let minimum = Infinity
     let maximum = -Infinity
     let positivePixels = 0
@@ -601,11 +626,17 @@ async function testMaskDecoding() {
         maskMaximum: maximum,
         maskFinite: decoded.logits.every(Number.isFinite),
         positivePixels,
+        postprocessingSeconds: processedMask.postprocessingSeconds,
+        restoredMaskDimensions: [processedMask.height, processedMask.width],
+        restoredMaskElements: processedMask.data.length,
+        restoredPositivePixels: processedMask.positivePixels,
       },
       null,
       2,
     )
   } catch (error) {
+    clearMaskPreview()
+
     output.textContent = error instanceof Error ? error.message : String(error)
 
     updateProgress(0)
