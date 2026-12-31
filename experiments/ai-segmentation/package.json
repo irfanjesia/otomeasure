@@ -1,0 +1,9 @@
+{
+  "name": "otomeasure-ai-segmentation-experiment",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}
