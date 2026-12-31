@@ -3,11 +3,12 @@ import * as ort from 'onnxruntime-web'
 import { encodeImage } from './image-encoder'
 import { preprocessImage } from './image-preprocessing'
 import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
-import { decodeMask } from './mask-decoder'
+import { decodeMask, type SegmentationPrompt } from './mask-decoder'
 import { postprocessMask } from './mask-postprocessing'
 import { renderMaskOverlay } from './mask-visualization'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
 import { downloadModelAsset } from './model-loader'
+import { getImagePrompt, renderPromptMarkers } from './prompt-selection'
 
 const button = document.querySelector<HTMLButtonElement>('#test-runtime')
 const output = document.querySelector<HTMLPreElement>('#output')
@@ -17,13 +18,15 @@ ort.env.wasm.numThreads = 1
 async function testRuntime() {
   if (!button || !output) return
 
+  setPromptsLocked(true)
+
   button.disabled = true
+
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
-  if (decodeButton) decodeButton.disabled = true
 
   output.textContent = 'Checking runtime...'
 
@@ -56,7 +59,8 @@ async function testRuntime() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
-    if (decodeButton) decodeButton.disabled = !selectedImage
+
+    setPromptsLocked(false)
   }
 }
 
@@ -85,7 +89,10 @@ function updateProgress(loaded: number) {
 
 async function downloadModels() {
   if (!downloadButton || !cancelButton || !output) return
+
   if (downloadController) return
+
+  setPromptsLocked(true)
 
   const controller = new AbortController()
   downloadController = controller
@@ -100,7 +107,6 @@ async function downloadModels() {
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
-  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -161,7 +167,8 @@ async function downloadModels() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
-    if (decodeButton) decodeButton.disabled = !selectedImage
+
+    setPromptsLocked(false)
   }
 }
 
@@ -180,6 +187,8 @@ async function initializeSessions() {
     return
   }
 
+  setPromptsLocked(true)
+
   initializeButton.disabled = true
   downloadButton.disabled = true
   cancelButton.disabled = true
@@ -188,7 +197,6 @@ async function initializeSessions() {
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
-  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -256,7 +264,8 @@ async function initializeSessions() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
-    if (decodeButton) decodeButton.disabled = !selectedImage
+
+    setPromptsLocked(false)
   }
 }
 
@@ -272,6 +281,103 @@ const maskPreview = document.querySelector<HTMLCanvasElement>('#mask-preview')
 let selectedImage: File | null = null
 let previewUrl: string | null = null
 
+const promptPreview = document.querySelector<HTMLDivElement>('#prompt-preview')
+const promptMarkers = document.querySelector<HTMLDivElement>('#prompt-markers')
+const promptCount = document.querySelector<HTMLParagraphElement>('#prompt-count')
+const undoPromptButton = document.querySelector<HTMLButtonElement>('#undo-prompt')
+const clearPromptsButton = document.querySelector<HTMLButtonElement>('#clear-prompts')
+
+const promptLabelInputs = document.querySelectorAll<HTMLInputElement>('input[name="prompt-label"]')
+
+let prompts: SegmentationPrompt[] = []
+let promptsLocked = false
+
+function updatePromptControls() {
+  const hasPositivePrompt = prompts.some((prompt) => prompt.label === 1)
+  const disabled = promptsLocked || !selectedImage
+
+  if (decodeButton) {
+    decodeButton.disabled = disabled || !hasPositivePrompt
+  }
+
+  if (undoPromptButton) {
+    undoPromptButton.disabled = disabled || prompts.length === 0
+  }
+
+  if (clearPromptsButton) {
+    clearPromptsButton.disabled = disabled || prompts.length === 0
+  }
+
+  for (const input of promptLabelInputs) {
+    input.disabled = disabled
+  }
+
+  if (imagePreview) {
+    imagePreview.style.cursor = disabled ? 'default' : 'crosshair'
+  }
+
+  if (promptCount) {
+    const positive = prompts.filter((prompt) => prompt.label === 1).length
+    const negative = prompts.length - positive
+
+    promptCount.textContent = `${prompts.length} points selected (${positive} positive, ${negative} negative)`
+  }
+
+  if (promptMarkers && imagePreview) {
+    renderPromptMarkers(promptMarkers, imagePreview, prompts)
+  }
+}
+
+function setPromptsLocked(locked: boolean) {
+  promptsLocked = locked
+
+  updatePromptControls()
+}
+
+function invalidateSegmentation() {
+  clearMaskPreview()
+
+  if (output) {
+    output.textContent = 'Select at least one positive point, then decode the mask.'
+  }
+
+  updatePromptControls()
+}
+
+imagePreview?.addEventListener('click', (event) => {
+  if (!selectedImage || promptsLocked) return
+
+  const selectedLabel = document.querySelector<HTMLInputElement>(
+    'input[name="prompt-label"]:checked',
+  )
+
+  const label = selectedLabel?.value === '0' ? 0 : 1
+
+  const prompt = getImagePrompt(event, imagePreview, label)
+
+  if (!prompt) return
+
+  prompts.push(prompt)
+
+  invalidateSegmentation()
+})
+
+undoPromptButton?.addEventListener('click', () => {
+  if (promptsLocked || prompts.length === 0) return
+
+  prompts.pop()
+
+  invalidateSegmentation()
+})
+
+clearPromptsButton?.addEventListener('click', () => {
+  if (promptsLocked) return
+
+  prompts = []
+
+  invalidateSegmentation()
+})
+
 function clearMaskPreview() {
   if (!maskPreview) return
 
@@ -283,11 +389,17 @@ function clearMaskPreview() {
 imageInput?.addEventListener('change', () => {
   selectedImage = imageInput.files?.[0] ?? null
 
+  prompts = []
+
   clearMaskPreview()
 
   if (previewUrl) {
     URL.revokeObjectURL(previewUrl)
     previewUrl = null
+  }
+
+  if (promptPreview) {
+    promptPreview.hidden = !selectedImage
   }
 
   if (imagePreview) {
@@ -310,13 +422,13 @@ imageInput?.addEventListener('change', () => {
     encodeButton.disabled = !selectedImage
   }
 
-  if (decodeButton) {
-    decodeButton.disabled = !selectedImage
-  }
+  invalidateSegmentation()
 })
 
 async function testImagePreprocessing() {
   if (!selectedImage || !preprocessButton || !output) return
+
+  setPromptsLocked(true)
 
   preprocessButton.disabled = true
 
@@ -325,7 +437,6 @@ async function testImagePreprocessing() {
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
-  if (decodeButton) decodeButton.disabled = true
 
   output.textContent = 'Preprocessing image...'
 
@@ -361,7 +472,8 @@ async function testImagePreprocessing() {
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
     if (encodeButton) encodeButton.disabled = !selectedImage
-    if (decodeButton) decodeButton.disabled = !selectedImage
+
+    setPromptsLocked(false)
   }
 }
 
@@ -381,6 +493,8 @@ const decodeButton = document.querySelector<HTMLButtonElement>('#decode-mask')
 async function testImageEncoding() {
   if (!selectedImage || !encodeButton || !output) return
 
+  setPromptsLocked(true)
+
   encodeButton.disabled = true
 
   if (imageInput) imageInput.disabled = true
@@ -388,7 +502,6 @@ async function testImageEncoding() {
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
-  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -493,9 +606,7 @@ async function testImageEncoding() {
       preprocessButton.disabled = !selectedImage
     }
 
-    if (decodeButton) {
-      decodeButton.disabled = !selectedImage
-    }
+    setPromptsLocked(false)
   }
 }
 
@@ -504,11 +615,21 @@ encodeButton?.addEventListener('click', () => {
 })
 
 async function testMaskDecoding() {
-  if (!selectedImage || !decodeButton || !output) return
+  if (
+    !selectedImage ||
+    !decodeButton ||
+    !output ||
+    promptsLocked ||
+    !prompts.some((prompt) => prompt.label === 1)
+  ) {
+    return
+  }
+
+  const activePrompts = prompts.map((prompt) => ({ ...prompt }))
+
+  setPromptsLocked(true)
 
   clearMaskPreview()
-
-  decodeButton.disabled = true
 
   if (imageInput) imageInput.disabled = true
   if (button) button.disabled = true
@@ -572,15 +693,14 @@ async function testMaskDecoding() {
 
     decoderSession = decoder.session
 
-    const prompt = {
-      x: preprocessed.transform.originalWidth / 2,
-      y: preprocessed.transform.originalHeight / 2,
-      label: 1 as const,
-    }
-
     output.textContent = 'Running mask decoder inference...'
 
-    const decoded = await decodeMask(decoderSession, embedding, [prompt], preprocessed.transform)
+    const decoded = await decodeMask(
+      decoderSession,
+      embedding,
+      activePrompts,
+      preprocessed.transform,
+    )
 
     output.textContent = 'Postprocessing segmentation mask...'
 
@@ -617,7 +737,8 @@ async function testMaskDecoding() {
         encodingSeconds: encoded.encodingSeconds,
         decodingSeconds: decoded.decodingSeconds,
         transform: preprocessed.transform,
-        prompt,
+        prompts: activePrompts,
+        promptCount: activePrompts.length,
         maskIndex: decoded.maskIndex,
         predictedIoU: decoded.predictedIoU,
         maskDimensions: [256, 256],
@@ -656,17 +777,19 @@ async function testMaskDecoding() {
       }
     }
 
-    decodeButton.disabled = !selectedImage
-
     if (imageInput) imageInput.disabled = false
     if (button) button.disabled = false
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
+
+    setPromptsLocked(false)
   }
 }
 
 decodeButton?.addEventListener('click', () => {
   void testMaskDecoding()
 })
+
+updatePromptControls()

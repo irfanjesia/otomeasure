@@ -48,13 +48,48 @@
       <button id="decode-mask" type="button" disabled>Decode mask</button>
 
       <p>
+        <label>
+          <input type="radio" name="prompt-label" value="1" checked />
+          Positive point
+        </label>
+
+        <label>
+          <input type="radio" name="prompt-label" value="0" />
+          Negative point
+        </label>
+
+        <button id="undo-prompt" type="button" disabled>Undo point</button>
+
+        <button id="clear-prompts" type="button" disabled>Clear points</button>
+      </p>
+
+      <p id="prompt-count" aria-live="polite">0 points selected</p>
+
+      <div
+        id="prompt-preview"
+        hidden
+        style="position: relative; width: fit-content; max-width: 100%"
+      >
         <img
           id="image-preview"
           alt="Selected image preview"
           hidden
-          style="max-width: 320px; max-height: 320px; object-fit: contain"
+          style="
+            display: block;
+            max-width: min(320px, 100%);
+            max-height: 320px;
+            width: auto;
+            height: auto;
+            cursor: crosshair;
+          "
         />
-      </p>
+
+        <div
+          id="prompt-markers"
+          aria-hidden="true"
+          style="position: absolute; inset: 0; pointer-events: none"
+        ></div>
+      </div>
 
       <h2>Segmentation result</h2>
 
