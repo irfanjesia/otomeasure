@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web'
 
+import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
 import { downloadModelAsset } from './model-loader'
 
@@ -12,6 +13,9 @@ async function testRuntime() {
   if (!button || !output) return
 
   button.disabled = true
+  if (downloadButton) downloadButton.disabled = true
+  if (initializeButton) initializeButton.disabled = true
+
   output.textContent = 'Checking runtime...'
 
   try {
@@ -37,6 +41,9 @@ async function testRuntime() {
     output.textContent = error instanceof Error ? error.message : String(error)
   } finally {
     button.disabled = false
+
+    if (downloadButton) downloadButton.disabled = false
+    if (initializeButton) initializeButton.disabled = false
   }
 }
 
@@ -76,6 +83,7 @@ async function downloadModels() {
   cancelButton.disabled = false
 
   if (button) button.disabled = true
+  if (initializeButton) initializeButton.disabled = true
 
   updateProgress(0)
 
@@ -132,6 +140,7 @@ async function downloadModels() {
     cancelButton.disabled = true
 
     if (button) button.disabled = false
+    if (initializeButton) initializeButton.disabled = false
   }
 }
 
@@ -141,4 +150,87 @@ downloadButton?.addEventListener('click', () => {
 
 cancelButton?.addEventListener('click', () => {
   downloadController?.abort()
+})
+
+const initializeButton = document.querySelector<HTMLButtonElement>('#initialize-sessions')
+
+async function initializeSessions() {
+  if (!initializeButton || !downloadButton || !cancelButton || !output || downloadController) {
+    return
+  }
+
+  initializeButton.disabled = true
+  downloadButton.disabled = true
+  cancelButton.disabled = true
+
+  if (button) button.disabled = true
+
+  updateProgress(0)
+
+  let completedBytes = 0
+
+  const sessions: ort.InferenceSession[] = []
+  const results = []
+
+  const startedAt = performance.now()
+
+  try {
+    for (const [name, asset] of Object.entries(MODEL_ASSETS)) {
+      output.textContent = `Downloading and verifying ${name}...`
+
+      const buffer = await downloadModelAsset(asset, {
+        signal: AbortSignal.timeout(180_000),
+        onProgress: (loaded) => {
+          updateProgress(completedBytes + loaded)
+        },
+      })
+
+      completedBytes += buffer.byteLength
+
+      output.textContent = `Initializing ${name} session...`
+
+      const { session, initializationSeconds } = await initializeInferenceSession(buffer)
+
+      sessions.push(session)
+
+      results.push({
+        model: name,
+        initializationSeconds,
+        ...inspectInferenceSession(session),
+      })
+    }
+
+    output.textContent = JSON.stringify(
+      {
+        status: 'passed',
+        executionProvider: 'wasm',
+        wasmThreads: ort.env.wasm.numThreads,
+        totalDurationSeconds: Number(((performance.now() - startedAt) / 1000).toFixed(2)),
+        sessions: results,
+      },
+      null,
+      2,
+    )
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : String(error)
+
+    updateProgress(0)
+  } finally {
+    const cleanup = await Promise.allSettled(sessions.map((session) => session.release()))
+
+    for (const result of cleanup) {
+      if (result.status === 'rejected') {
+        console.warn('Session cleanup failed:', result.reason)
+      }
+    }
+
+    initializeButton.disabled = false
+    downloadButton.disabled = false
+
+    if (button) button.disabled = false
+  }
+}
+
+initializeButton?.addEventListener('click', () => {
+  void initializeSessions()
 })
