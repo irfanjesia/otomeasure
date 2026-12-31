@@ -3,6 +3,7 @@ import * as ort from 'onnxruntime-web'
 import { encodeImage } from './image-encoder'
 import { preprocessImage } from './image-preprocessing'
 import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
+import { decodeMask } from './mask-decoder'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
 import { downloadModelAsset } from './model-loader'
 
@@ -20,6 +21,7 @@ async function testRuntime() {
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
+  if (decodeButton) decodeButton.disabled = true
 
   output.textContent = 'Checking runtime...'
 
@@ -52,6 +54,7 @@ async function testRuntime() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
+    if (decodeButton) decodeButton.disabled = !selectedImage
   }
 }
 
@@ -95,6 +98,7 @@ async function downloadModels() {
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
+  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -155,6 +159,7 @@ async function downloadModels() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
+    if (decodeButton) decodeButton.disabled = !selectedImage
   }
 }
 
@@ -181,6 +186,7 @@ async function initializeSessions() {
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
+  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -248,6 +254,7 @@ async function initializeSessions() {
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
     if (encodeButton) encodeButton.disabled = !selectedImage
+    if (decodeButton) decodeButton.disabled = !selectedImage
   }
 }
 
@@ -291,6 +298,10 @@ imageInput?.addEventListener('change', () => {
   if (encodeButton) {
     encodeButton.disabled = !selectedImage
   }
+
+  if (decodeButton) {
+    decodeButton.disabled = !selectedImage
+  }
 })
 
 async function testImagePreprocessing() {
@@ -303,6 +314,7 @@ async function testImagePreprocessing() {
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
   if (encodeButton) encodeButton.disabled = true
+  if (decodeButton) decodeButton.disabled = true
 
   output.textContent = 'Preprocessing image...'
 
@@ -338,6 +350,7 @@ async function testImagePreprocessing() {
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
     if (encodeButton) encodeButton.disabled = !selectedImage
+    if (decodeButton) decodeButton.disabled = !selectedImage
   }
 }
 
@@ -352,6 +365,7 @@ window.addEventListener('pagehide', () => {
 })
 
 const encodeButton = document.querySelector<HTMLButtonElement>('#encode-image')
+const decodeButton = document.querySelector<HTMLButtonElement>('#decode-mask')
 
 async function testImageEncoding() {
   if (!selectedImage || !encodeButton || !output) return
@@ -363,6 +377,7 @@ async function testImageEncoding() {
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
+  if (decodeButton) decodeButton.disabled = true
 
   updateProgress(0)
 
@@ -462,12 +477,165 @@ async function testImageEncoding() {
     if (button) button.disabled = false
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
+
     if (preprocessButton) {
       preprocessButton.disabled = !selectedImage
+    }
+
+    if (decodeButton) {
+      decodeButton.disabled = !selectedImage
     }
   }
 }
 
 encodeButton?.addEventListener('click', () => {
   void testImageEncoding()
+})
+
+async function testMaskDecoding() {
+  if (!selectedImage || !decodeButton || !output) return
+
+  decodeButton.disabled = true
+
+  if (imageInput) imageInput.disabled = true
+  if (button) button.disabled = true
+  if (downloadButton) downloadButton.disabled = true
+  if (initializeButton) initializeButton.disabled = true
+  if (preprocessButton) preprocessButton.disabled = true
+  if (encodeButton) encodeButton.disabled = true
+
+  updateProgress(0)
+
+  let encoderSession: ort.InferenceSession | null = null
+  let decoderSession: ort.InferenceSession | null = null
+
+  let imageTensor: ort.Tensor | null = null
+  let embedding: ort.Tensor | null = null
+
+  let completedBytes = 0
+
+  try {
+    output.textContent = 'Downloading and verifying encoder...'
+
+    const encoderBuffer = await downloadModelAsset(MODEL_ASSETS.encoder, {
+      signal: AbortSignal.timeout(180_000),
+      onProgress: (loaded) => {
+        updateProgress(loaded)
+      },
+    })
+
+    completedBytes += encoderBuffer.byteLength
+
+    output.textContent = 'Initializing encoder session...'
+
+    const encoder = await initializeInferenceSession(encoderBuffer)
+
+    encoderSession = encoder.session
+
+    output.textContent = 'Preprocessing image...'
+
+    const preprocessed = await preprocessImage(selectedImage)
+
+    imageTensor = preprocessed.tensor
+
+    output.textContent = 'Running image encoder inference...'
+
+    const encoded = await encodeImage(encoderSession, imageTensor)
+
+    embedding = encoded.embedding
+
+    output.textContent = 'Downloading and verifying decoder...'
+
+    const decoderBuffer = await downloadModelAsset(MODEL_ASSETS.decoder, {
+      signal: AbortSignal.timeout(180_000),
+      onProgress: (loaded) => {
+        updateProgress(completedBytes + loaded)
+      },
+    })
+
+    output.textContent = 'Initializing decoder session...'
+
+    const decoder = await initializeInferenceSession(decoderBuffer)
+
+    decoderSession = decoder.session
+
+    const prompt = {
+      x: preprocessed.transform.originalWidth / 2,
+      y: preprocessed.transform.originalHeight / 2,
+      label: 1 as const,
+    }
+
+    output.textContent = 'Running mask decoder inference...'
+
+    const decoded = await decodeMask(decoderSession, embedding, [prompt], preprocessed.transform)
+
+    let minimum = Infinity
+    let maximum = -Infinity
+    let positivePixels = 0
+
+    for (const value of decoded.logits) {
+      minimum = Math.min(minimum, value)
+      maximum = Math.max(maximum, value)
+
+      if (value > 0) {
+        positivePixels++
+      }
+    }
+
+    output.textContent = JSON.stringify(
+      {
+        status: 'passed',
+        executionProvider: 'wasm',
+        encoderInitializationSeconds: encoder.initializationSeconds,
+        decoderInitializationSeconds: decoder.initializationSeconds,
+        preprocessingSeconds: preprocessed.preprocessingSeconds,
+        encodingSeconds: encoded.encodingSeconds,
+        decodingSeconds: decoded.decodingSeconds,
+        transform: preprocessed.transform,
+        prompt,
+        maskIndex: decoded.maskIndex,
+        predictedIoU: decoded.predictedIoU,
+        maskDimensions: [256, 256],
+        maskElements: decoded.logits.length,
+        maskMinimum: minimum,
+        maskMaximum: maximum,
+        maskFinite: decoded.logits.every(Number.isFinite),
+        positivePixels,
+      },
+      null,
+      2,
+    )
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : String(error)
+
+    updateProgress(0)
+  } finally {
+    imageTensor?.dispose()
+    embedding?.dispose()
+
+    const sessions = [encoderSession, decoderSession].filter(
+      (session): session is ort.InferenceSession => session !== null,
+    )
+
+    const cleanup = await Promise.allSettled(sessions.map((session) => session.release()))
+
+    for (const result of cleanup) {
+      if (result.status === 'rejected') {
+        console.warn('Session cleanup failed:', result.reason)
+      }
+    }
+
+    decodeButton.disabled = !selectedImage
+
+    if (imageInput) imageInput.disabled = false
+    if (button) button.disabled = false
+    if (downloadButton) downloadButton.disabled = false
+    if (initializeButton) initializeButton.disabled = false
+    if (preprocessButton) preprocessButton.disabled = !selectedImage
+    if (encodeButton) encodeButton.disabled = !selectedImage
+  }
+}
+
+decodeButton?.addEventListener('click', () => {
+  void testMaskDecoding()
 })
