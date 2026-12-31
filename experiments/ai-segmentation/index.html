@@ -18,6 +18,21 @@
 
       <button id="test-runtime" type="button">Test runtime</button>
 
+      <button id="download-models" type="button">Download and verify models</button>
+
+      <button id="cancel-download" type="button" disabled>Cancel download</button>
+
+      <p>
+        <progress
+          id="download-progress"
+          value="0"
+          max="100"
+          aria-label="Model download progress"
+        ></progress>
+
+        <span id="download-percentage">0%</span>
+      </p>
+
       <pre id="output" aria-live="polite">Ready.</pre>
     </main>
 
