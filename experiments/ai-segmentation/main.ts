@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web'
 
+import { encodeImage } from './image-encoder'
 import { preprocessImage } from './image-preprocessing'
 import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
@@ -18,6 +19,7 @@ async function testRuntime() {
   if (initializeButton) initializeButton.disabled = true
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
+  if (encodeButton) encodeButton.disabled = true
 
   output.textContent = 'Checking runtime...'
 
@@ -49,6 +51,7 @@ async function testRuntime() {
     if (initializeButton) initializeButton.disabled = false
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
+    if (encodeButton) encodeButton.disabled = !selectedImage
   }
 }
 
@@ -91,6 +94,7 @@ async function downloadModels() {
   if (initializeButton) initializeButton.disabled = true
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
+  if (encodeButton) encodeButton.disabled = true
 
   updateProgress(0)
 
@@ -150,6 +154,7 @@ async function downloadModels() {
     if (initializeButton) initializeButton.disabled = false
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
+    if (encodeButton) encodeButton.disabled = !selectedImage
   }
 }
 
@@ -175,6 +180,7 @@ async function initializeSessions() {
   if (button) button.disabled = true
   if (imageInput) imageInput.disabled = true
   if (preprocessButton) preprocessButton.disabled = true
+  if (encodeButton) encodeButton.disabled = true
 
   updateProgress(0)
 
@@ -241,6 +247,7 @@ async function initializeSessions() {
     if (button) button.disabled = false
     if (imageInput) imageInput.disabled = false
     if (preprocessButton) preprocessButton.disabled = !selectedImage
+    if (encodeButton) encodeButton.disabled = !selectedImage
   }
 }
 
@@ -280,6 +287,10 @@ imageInput?.addEventListener('change', () => {
   if (preprocessButton) {
     preprocessButton.disabled = !selectedImage
   }
+
+  if (encodeButton) {
+    encodeButton.disabled = !selectedImage
+  }
 })
 
 async function testImagePreprocessing() {
@@ -291,6 +302,7 @@ async function testImagePreprocessing() {
   if (button) button.disabled = true
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
+  if (encodeButton) encodeButton.disabled = true
 
   output.textContent = 'Preprocessing image...'
 
@@ -325,6 +337,7 @@ async function testImagePreprocessing() {
     if (button) button.disabled = false
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
+    if (encodeButton) encodeButton.disabled = !selectedImage
   }
 }
 
@@ -336,4 +349,125 @@ window.addEventListener('pagehide', () => {
   if (previewUrl) {
     URL.revokeObjectURL(previewUrl)
   }
+})
+
+const encodeButton = document.querySelector<HTMLButtonElement>('#encode-image')
+
+async function testImageEncoding() {
+  if (!selectedImage || !encodeButton || !output) return
+
+  encodeButton.disabled = true
+
+  if (imageInput) imageInput.disabled = true
+  if (button) button.disabled = true
+  if (downloadButton) downloadButton.disabled = true
+  if (initializeButton) initializeButton.disabled = true
+  if (preprocessButton) preprocessButton.disabled = true
+
+  updateProgress(0)
+
+  let session: ort.InferenceSession | null = null
+  let imageTensor: ort.Tensor | null = null
+  let embedding: ort.Tensor | null = null
+
+  try {
+    output.textContent = 'Downloading and verifying encoder...'
+
+    const buffer = await downloadModelAsset(MODEL_ASSETS.encoder, {
+      signal: AbortSignal.timeout(180_000),
+      onProgress: (loaded) => {
+        const value = (loaded / MODEL_ASSETS.encoder.bytes) * 100
+
+        if (progress) progress.value = value
+        if (percentage) {
+          percentage.textContent = `${Math.floor(value)}%`
+        }
+      },
+    })
+
+    output.textContent = 'Initializing encoder session...'
+
+    const initialized = await initializeInferenceSession(buffer)
+
+    session = initialized.session
+
+    output.textContent = 'Preprocessing image...'
+
+    const preprocessed = await preprocessImage(selectedImage)
+
+    imageTensor = preprocessed.tensor
+
+    output.textContent = 'Running image encoder inference...'
+
+    const encoded = await encodeImage(session, imageTensor)
+
+    embedding = encoded.embedding
+
+    const values = embedding.data as Float32Array
+
+    let minimum = Infinity
+    let maximum = -Infinity
+    let finite = true
+
+    for (const value of values) {
+      if (!Number.isFinite(value)) {
+        finite = false
+        break
+      }
+
+      minimum = Math.min(minimum, value)
+      maximum = Math.max(maximum, value)
+    }
+
+    if (!finite) {
+      throw new Error('Encoder produced non-finite values.')
+    }
+
+    output.textContent = JSON.stringify(
+      {
+        status: 'passed',
+        executionProvider: 'wasm',
+        initializationSeconds: initialized.initializationSeconds,
+        preprocessingSeconds: preprocessed.preprocessingSeconds,
+        encodingSeconds: encoded.encodingSeconds,
+        transform: preprocessed.transform,
+        embeddingType: embedding.type,
+        embeddingDimensions: embedding.dims,
+        embeddingElements: embedding.size,
+        embeddingBytes: embedding.size * Float32Array.BYTES_PER_ELEMENT,
+        embeddingMinimum: minimum,
+        embeddingMaximum: maximum,
+        embeddingFinite: finite,
+      },
+      null,
+      2,
+    )
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : String(error)
+
+    updateProgress(0)
+  } finally {
+    imageTensor?.dispose()
+    embedding?.dispose()
+
+    try {
+      await session?.release()
+    } catch (error) {
+      console.warn('Encoder session cleanup failed:', error)
+    }
+
+    encodeButton.disabled = !selectedImage
+
+    if (imageInput) imageInput.disabled = false
+    if (button) button.disabled = false
+    if (downloadButton) downloadButton.disabled = false
+    if (initializeButton) initializeButton.disabled = false
+    if (preprocessButton) {
+      preprocessButton.disabled = !selectedImage
+    }
+  }
+}
+
+encodeButton?.addEventListener('click', () => {
+  void testImageEncoding()
 })
