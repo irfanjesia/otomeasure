@@ -118,6 +118,47 @@ The final provider must satisfy the following requirements:
 - No transmission of patient images.
 - Acceptable availability and download performance.
 
+### Distribution Provider Evaluation
+
+GitHub Releases and Hugging Face Hub are the initial candidates
+for independent model asset distribution.
+
+| Criterion             | GitHub Releases                       | Hugging Face Hub             |
+| --------------------- | ------------------------------------- | ---------------------------- |
+| Public distribution   | Free                                  | Free                         |
+| Storage               | No total release size limit           | Best-effort public storage   |
+| Individual file size  | Under 2 GiB                           | Up to 500 GB                 |
+| Bandwidth             | No documented release bandwidth quota | Subject to provider policies |
+| Request limits        | General platform restrictions         | Explicit Hub rate limits     |
+| Versioning            | Release tags                          | Repository revisions         |
+| Browser compatibility | Requires validation                   | Requires validation          |
+
+Hugging Face Hub is the primary candidate for browser-based
+model download evaluation.
+
+GitHub Releases remains an alternative candidate.
+
+Provider selection is provisional until direct browser downloads,
+cross-origin compatibility, licensing, and download reliability
+have been validated.
+
+Model asset requests must:
+
+- Use HTTPS.
+- Reference a fixed model version or repository revision.
+- Require no user authentication or embedded credentials.
+- Verify expected file sizes and SHA-256 checksums.
+- Support cancellation and bounded retry behavior.
+- Handle provider rate limits and outages gracefully.
+- Avoid proxying model downloads through Firebase.
+- Avoid transmitting patient or examination information.
+
+Heavy inference runtime assets should also be evaluated for
+independent distribution to minimize Firebase data transfer.
+
+No paid provider subscription or external inference service
+may be required.
+
 ### Model Loading and Caching
 
 - Download model assets only after explicit examiner interaction.
@@ -182,6 +223,10 @@ examiners before production release.
 - https://github.com/facebookresearch/segment-anything
 - https://onnxruntime.ai/docs/tutorials/web/
 - https://firebase.google.com/docs/hosting/usage-quotas-pricing
+- https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
+- https://huggingface.co/docs/hub/storage-limits
+- https://huggingface.co/docs/hub/rate-limits
+- https://huggingface.co/docs/hub/models-downloading
 
 ## Feasibility Decision
 
