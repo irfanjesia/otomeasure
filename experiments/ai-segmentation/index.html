@@ -35,6 +35,23 @@
         <span id="download-percentage">0%</span>
       </p>
 
+      <hr />
+
+      <h2>Image preprocessing</h2>
+
+      <input id="image-input" type="file" accept="image/*" />
+
+      <button id="preprocess-image" type="button" disabled>Preprocess image</button>
+
+      <p>
+        <img
+          id="image-preview"
+          alt="Selected image preview"
+          hidden
+          style="max-width: 320px; max-height: 320px; object-fit: contain"
+        />
+      </p>
+
       <pre id="output" aria-live="polite">Ready.</pre>
     </main>
 

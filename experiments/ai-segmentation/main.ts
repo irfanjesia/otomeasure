@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web'
 
+import { preprocessImage } from './image-preprocessing'
 import { initializeInferenceSession, inspectInferenceSession } from './inference-session'
 import { MODEL_ASSETS, TOTAL_MODEL_BYTES } from './model-config'
 import { downloadModelAsset } from './model-loader'
@@ -15,6 +16,8 @@ async function testRuntime() {
   button.disabled = true
   if (downloadButton) downloadButton.disabled = true
   if (initializeButton) initializeButton.disabled = true
+  if (imageInput) imageInput.disabled = true
+  if (preprocessButton) preprocessButton.disabled = true
 
   output.textContent = 'Checking runtime...'
 
@@ -44,6 +47,8 @@ async function testRuntime() {
 
     if (downloadButton) downloadButton.disabled = false
     if (initializeButton) initializeButton.disabled = false
+    if (imageInput) imageInput.disabled = false
+    if (preprocessButton) preprocessButton.disabled = !selectedImage
   }
 }
 
@@ -84,6 +89,8 @@ async function downloadModels() {
 
   if (button) button.disabled = true
   if (initializeButton) initializeButton.disabled = true
+  if (imageInput) imageInput.disabled = true
+  if (preprocessButton) preprocessButton.disabled = true
 
   updateProgress(0)
 
@@ -141,6 +148,8 @@ async function downloadModels() {
 
     if (button) button.disabled = false
     if (initializeButton) initializeButton.disabled = false
+    if (imageInput) imageInput.disabled = false
+    if (preprocessButton) preprocessButton.disabled = !selectedImage
   }
 }
 
@@ -164,6 +173,8 @@ async function initializeSessions() {
   cancelButton.disabled = true
 
   if (button) button.disabled = true
+  if (imageInput) imageInput.disabled = true
+  if (preprocessButton) preprocessButton.disabled = true
 
   updateProgress(0)
 
@@ -228,9 +239,101 @@ async function initializeSessions() {
     downloadButton.disabled = false
 
     if (button) button.disabled = false
+    if (imageInput) imageInput.disabled = false
+    if (preprocessButton) preprocessButton.disabled = !selectedImage
   }
 }
 
 initializeButton?.addEventListener('click', () => {
   void initializeSessions()
+})
+
+const imageInput = document.querySelector<HTMLInputElement>('#image-input')
+
+const imagePreview = document.querySelector<HTMLImageElement>('#image-preview')
+
+const preprocessButton = document.querySelector<HTMLButtonElement>('#preprocess-image')
+
+let selectedImage: File | null = null
+let previewUrl: string | null = null
+
+imageInput?.addEventListener('change', () => {
+  selectedImage = imageInput.files?.[0] ?? null
+
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl)
+    previewUrl = null
+  }
+
+  if (imagePreview) {
+    imagePreview.removeAttribute('src')
+    imagePreview.hidden = true
+
+    if (selectedImage) {
+      previewUrl = URL.createObjectURL(selectedImage)
+
+      imagePreview.src = previewUrl
+      imagePreview.hidden = false
+    }
+  }
+
+  if (preprocessButton) {
+    preprocessButton.disabled = !selectedImage
+  }
+})
+
+async function testImagePreprocessing() {
+  if (!selectedImage || !preprocessButton || !output) return
+
+  preprocessButton.disabled = true
+
+  if (imageInput) imageInput.disabled = true
+  if (button) button.disabled = true
+  if (downloadButton) downloadButton.disabled = true
+  if (initializeButton) initializeButton.disabled = true
+
+  output.textContent = 'Preprocessing image...'
+
+  let tensor: ort.Tensor | null = null
+
+  try {
+    const result = await preprocessImage(selectedImage)
+
+    tensor = result.tensor
+
+    output.textContent = JSON.stringify(
+      {
+        status: 'passed',
+        preprocessingSeconds: result.preprocessingSeconds,
+        transform: result.transform,
+        tensorType: tensor.type,
+        tensorDimensions: tensor.dims,
+        tensorElements: tensor.size,
+        tensorBytes: tensor.size * Float32Array.BYTES_PER_ELEMENT,
+      },
+      null,
+      2,
+    )
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : String(error)
+  } finally {
+    tensor?.dispose()
+
+    preprocessButton.disabled = !selectedImage
+
+    if (imageInput) imageInput.disabled = false
+    if (button) button.disabled = false
+    if (downloadButton) downloadButton.disabled = false
+    if (initializeButton) initializeButton.disabled = false
+  }
+}
+
+preprocessButton?.addEventListener('click', () => {
+  void testImagePreprocessing()
+})
+
+window.addEventListener('pagehide', () => {
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl)
+  }
 })
